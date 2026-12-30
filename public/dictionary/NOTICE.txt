@@ -1,0 +1,6 @@
+words.dict is derived from the OpenRussian dictionary (https://en.openrussian.org),
+https://github.com/Badestrand/russian-dictionary at commit 50e210c4803237779cb562bc1abcea529066031c.
+License: Creative Commons Attribution-ShareAlike 4.0 International,
+https://creativecommons.org/licenses/by-sa/4.0/. words.dict is available under the same license.
+Changes: scripts/dictionary.ts keeps the more frequent words, shortens each
+translation to its first meaning, removes stress marks and compresses the result.

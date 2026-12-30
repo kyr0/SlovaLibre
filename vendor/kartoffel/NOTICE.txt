@@ -1,0 +1,20 @@
+German voice
+
+Model: Kartoffel-TinyVoca-Nano v0.3.3 by Sebastian Bodza
+https://huggingface.co/SebastianBodza/Kartoffel-TinyVoca-Nano/tree/fe5ae11e83c24ca3f5fd30f23a6337f861838108
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+The browser downloads the unchanged ONNX files and the pronunciation network from Hugging Face.
+
+Pronunciation: dizione, in the German version that ships with the model
+https://github.com/n4ze3m/dizione, Apache License 2.0, see LICENSE-dizione.txt
+lexicon.tsv.gz is its dictionary, built from German Wiktionary and WikiPron, compressed and otherwise unchanged.
+The word lists in tables/ are unchanged copies. g2p.json gives the position of each tensor in the published g2p.npz.
+
+Changes: SlovaLibre rewrote the Python code of dizione in TypeScript, in src/local/kartoffel/. The new code is part of
+SlovaLibre and licensed under GPL-3.0-only. german.ts also corrects the pronunciation of a few words.
+The JavaScript version by Martin Rauscher served as a reference for tests. parts.ts divides long texts by the same
+rules as that version, in code of its own. No file of it is included.
+https://github.com/Hades32sBot/Hades32sBot.github.io/tree/main/tiny-kartoffel
+
+Inference: ONNX Runtime Web, MIT License, Copyright Microsoft Corporation.

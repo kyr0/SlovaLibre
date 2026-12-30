@@ -1,0 +1,134 @@
+import { cheerCard } from "./cheer-view"
+import { letters, letterWords, type Word } from "./learning/alphabet"
+import { goal, localDay, perDay, scoreOf, summary } from "./learning/challenge"
+import { picture } from "./learning/content"
+import { rules } from "./learning/rules"
+import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, packButton, s, t } from "./ui"
+
+export const letterWord = (index = s.letter) => letters[index].words[s.picks[index]]
+/** The word before or after the current one, through all letters. */
+export function wordStep(step: -1 | 1) {
+  const at = letterWords.indexOf(letterWord()) + step
+  return letterWords[at] ? { letter: Math.floor(at / 3), pick: at % 3 } : undefined
+}
+
+/** A word with its accent. The letter to learn is marked. */
+export function accented(stressed: string, letter = "") {
+  return Array.from(stressed.matchAll(/(.)(\u0301?)/gsu), ([, char, accent]) => {
+    const sign = accent ? `<span class="stress">${esc(char)}</span>` : esc(char)
+    return char.toLowerCase() === letter.toLowerCase() ? `<mark>${sign}</mark>` : sign
+  }).join("")
+}
+
+function points(word: Word) {
+  const { total, today } = scoreOf(s.scores, word.ru, localDay())
+  const done = total >= goal
+  const label =
+    t(`${total} of ${goal} repetitions, ${today} of ${perDay} today`, `${total} von ${goal} Wiederholungen, heute ${today} von ${perDay}`)
+  return `<div class="abc-points" role="img" aria-label="${label}" title="${label}" data-done="${done}">
+    <span class="abc-ring" style="--part:${total / goal}">${done ? icon("Check") : total}</span>
+    <span class="abc-today">${Array.from({ length: perDay }, (_, i) => `<i data-on="${i < today}"></i>`).join("")}</span>
+  </div>`
+}
+function row(index: number) {
+  const entry = letters[index]
+  const word = letterWord(index)
+  const speaking = s.playing && !s.hit && s.letter === index
+  const hit = s.hit?.words.includes(word) ? `data-hit="${s.hit.serial % 2}"` : ""
+  const small = entry.letter.toLowerCase()
+  const listen = t("Read aloud", "Vorlesen") + ": " + word.ru
+  return `<tr key="abc-${index}" id="abc-row-${index}" data-current="${s.letter === index}" ${hit}>
+    <th scope="row"><span class="abc-letter" lang="ru">${entry.letter}<span>${small}</span></span><small>${esc(entry[s.lang])}</small></th>
+    <td class="abc-word"><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="ru">${accented(word.stressed, entry.letter)}</strong><small>${esc(word[s.lang])}</small></span></td>
+    <td class="abc-listen">${ib("abc-say-" + index, speaking ? "AudioLines" : "Volume2", esc(listen), "", "secondary")}</td>
+    <td class="abc-cycle"><div>${ib("abc-prev-" + index, "ChevronLeft", t("Previous word", "Voriges Wort"))}<span>${s.picks[index] + 1}/3</span>${ib("abc-next-" + index, "ChevronRight", t("Next word", "Nächstes Wort"))}</div></td>
+    <td>${points(word)}</td>
+  </tr>`
+}
+function cheer() {
+  if (!s.hit) return ""
+  const { words, counted, serial, praise } = s.hit
+  const word = words.at(-1)!
+  const { total } = scoreOf(s.scores, word.ru, localDay())
+  const all = summary(s.scores, letterWords.map((w) => w.ru), localDay())
+  const won =
+    counted > 0 && total >= goal
+      ? all.mastered === letterWords.length
+        ? t("Challenge complete!", "Challenge geschafft!")
+        : t("Word mastered!", "Wort gemeistert!")
+      : undefined
+  const note = counted
+    ? `<b>+${counted}</b> ${total} / ${goal}`
+    : total >= goal
+      ? t("Already mastered", "Schon gemeistert")
+      : t("Right! Today’s 3 are done", "Richtig! Heute sind die 3 voll")
+  return cheerCard({ serial, word, praise, won, note })
+}
+function hint() {
+  if (s.starting) return s.live
+  if (s.checking) return t("Checking…", "Prüfe…")
+  if (s.heard) return s.heard
+  if (s.recording) return t("Listening…", "Ich höre zu…")
+  if (s.live) return t("Speak now: any word from the table.", "Jetzt sprechen: ein Wort aus der Tabelle.")
+  return t(
+    `Say or type a word from the table. ${perDay} repetitions count per day, the goal is ${goal}.`,
+    `Sag oder schreib ein Wort aus der Tabelle. ${perDay} Wiederholungen zählen pro Tag, Ziel sind ${goal}.`,
+  )
+}
+function table() {
+  const head = [
+    t("Letter", "Buchstabe"),
+    t("Word", "Wort"),
+    t("Listen", "Hören"),
+    t("Examples", "Beispiele"),
+    t("Points", "Punkte"),
+  ]
+  return `<div id="abc" role="tabpanel" aria-labelledby="tab-letters" tabindex="0">
+    <table><thead><tr>${head.map((label) => `<th scope="col">${label}</th>`).join("")}</tr></thead>
+    <tbody>${letters.map((_, i) => row(i)).join("")}</tbody></table>
+  </div>${cheer()}
+  <div class="abc-footer">
+    <p id="abc-status" role="status" data-hit="${!!s.hit}">${esc(hint())}</p>
+    ${s.live && !s.starting ? `<progress class="progress" id="level" max="1" value="0" aria-label="${t("Microphone", "Mikrofon")}"></progress>` : ""}
+    <form id="abc-composer" aria-label="${t("Practice a word", "Ein Wort üben")}">
+      ${micButton(t("Speak words", "Wörter sprechen"))}
+      <input id="abc-text" type="text" class="input" lang="ru" autocomplete="off" maxlength="80" aria-label="${t("A Russian word", "Ein russisches Wort")}" aria-describedby="abc-status" placeholder="${t("Type a word…", "Wort schreiben…")}" ${keyMode()}>
+      ${floatingKeys()}
+      <button class="btn" type="submit" data-size="icon" aria-label="${t("Check", "Prüfen")}">${icon("Send")}</button>
+    </form>
+    ${packButton()}
+  </div>`
+}
+function guide() {
+  return `<div id="abc" class="abc-rules" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">${rules
+    .map(
+      (rule, i) => `<article key="rule-${i}"><h3><span>${i + 1}</span>${esc(rule.title[s.lang])}</h3><p>${esc(rule.text[s.lang])}</p>
+      <ul>${rule.examples
+        .map((example, j) => {
+          const speaking = s.playing && s.example === example
+          return `<li>${btn(
+            `rule-${i}-${j}`,
+            `${icon(speaking ? "AudioLines" : "Volume2")}<span><strong lang="ru">${accented(example.stressed)}</strong>${example.sound ? `<span class="abc-sound" lang="ru">[${esc(example.sound)}]</span>` : ""}<small>${esc(example[s.lang])}</small></span>`,
+            "outline",
+            `title="${t("Read aloud", "Vorlesen")}"`,
+          )}</li>`
+        })
+        .join("")}</ul></article>`,
+    )
+    .join("")}</div>`
+}
+export function alphabet() {
+  const tab = (id: typeof s.tab, label: string) =>
+    btn("tab-" + id, label, "ghost", `id="tab-${id}" role="tab" aria-selected="${s.tab === id}" aria-controls="abc"`)
+  const { points, max, mastered, days, today } = summary(s.scores, letterWords.map((w) => w.ru), localDay())
+  const number = (n: number) => n.toLocaleString(s.lang)
+  const left = days
+    ? t(`at least ${days} more ${days === 1 ? "day" : "days"}`, `noch mindestens ${days} ${days === 1 ? "Tag" : "Tage"}`)
+    : t("challenge complete", "Challenge geschafft")
+  return `<div class="card-header abc-head">
+    <div class="tabs" role="tablist" aria-label="${t("Alphabet", "Alphabet")}">${tab("letters", t("Alphabet", "Alphabet"))}${tab("rules", t("Special rules", "Sonderregeln"))}</div>
+    <div class="abc-total" title="${t("Successful repetitions", "Erfolgreiche Wiederholungen")}">${icon("Trophy")}<strong>${number(points)}</strong> / ${number(max)}</div>
+    <progress class="progress" data-size="xs" max="${max}" value="${points}" aria-label="${t("Points", "Punkte")}"></progress>
+    <small>${t(`${mastered} of ${letterWords.length} words mastered · ${today} today · ${left}`, `${mastered} von ${letterWords.length} Wörtern gemeistert · heute ${today} · ${left}`)}</small>
+  </div>${s.tab === "letters" ? table() : guide()}`
+}

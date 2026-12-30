@@ -1,0 +1,124 @@
+import type { BrowserTTS } from "../../vendor/speech/lib/nano"
+import type { Teacher } from "../learning/dialogue"
+import type { Mood } from "../learning/content"
+import { delivery } from "./delivery"
+import { speakGerman, type Report } from "./kartoffel"
+import { missingBytes } from "./kartoffel/files"
+import { identify, type Language } from "./language"
+
+type Library = typeof import("../../vendor/speech/lib/nano")
+let module: Promise<Library> | undefined
+type Engine = { tts: BrowserTTS; warm?: Promise<void> }
+// A runtime instance holds one voice model. Masha and Maxim alternate in a dialogue, so each keeps an own one.
+const engines = new Map<string, Engine>()
+function engineFor(lib: Library, teacher: Teacher, language: Language) {
+  const key = language === "ru" ? teacher : "translation"
+  const engine = engines.get(key) ?? { tts: new lib.BrowserTTS() }
+  engines.set(key, engine)
+  return engine
+}
+/** Load a Russian voice before it is needed, so that the first line starts at once. */
+export async function warmVoice(teacher: Teacher) {
+  const lib = await speechLibrary()
+  const engine = engineFor(lib, teacher, "ru")
+  if (engine.warm || engine.tts.busy) return engine.warm
+  // An interrupted line stops the worker, so ask again each time. A loaded voice is ready at once.
+  engine.warm = engine.tts
+    .prepare("ru", voiceOf(lib, teacher, "ru"))
+    .catch(() => {})
+    .finally(() => (engine.warm = undefined))
+  return engine.warm
+}
+export function speechLibrary() {
+  return (module ??= (import(new URL("tts/nano.js", document.baseURI).href) as Promise<Library>).catch(
+    (error) => {
+      module = undefined
+      throw error
+    },
+  ))
+}
+export const voiceKey = (teacher: Teacher, language: Language) => "volna:voice:" + teacher + ":" + language
+/** The stored voice, unless it would give Maxim a woman's voice or Masha a man's. */
+export function voiceOf(lib: Library, teacher: Teacher, language: Language) {
+  const speaker = teacher === "anya" ? ("F" as const) : ("M" as const)
+  const voice = localStorage.getItem(voiceKey(teacher, language))
+  return voice && lib.speakers[language][speaker].includes(voice) ? { voice } : { speaker }
+}
+/** Whether this voice can speak without a download. */
+export async function voiceStored(teacher: Teacher, language: Language) {
+  if (language === "de") return !(await missingBytes())
+  const lib = await speechLibrary()
+  const { voice = lib.speakers[language][teacher === "anya" ? "F" : "M"][0] } = voiceOf(lib, teacher, language)
+  const probe = new lib.BrowserTTS()
+  try {
+    // The English voices share their files, so their entry names no voice.
+    return (await probe.cacheInfo()).entries.some((e) => e.ready && e.language === language && (e.voice ?? voice) === voice)
+  } finally {
+    probe.dispose()
+  }
+}
+/** The Russian voices speak too fast for learners. At this pace of the voice model the player shows 1×. */
+const pace: Partial<Record<Language, number>> = { ru: 0.85 }
+/** Semitones. The library lowers both Russian voices by three. Maxim sounds good that way, Masha gets rough. */
+const pitch: Record<Teacher, number> = { anya: 0, maxim: -3 }
+export async function synthesize(
+  text: string,
+  teacher: Teacher,
+  signal: AbortSignal,
+  onProgress: Report,
+  language?: Language,
+) {
+  const lang = language ?? (await identify(text))
+  signal.throwIfAborted()
+  if (!lang) throw new Error("Unidentified speech")
+  const manner = delivery()
+  if (lang === "de") return speakGerman(text, teacher, manner, signal, onProgress)
+  const lib = await speechLibrary()
+  signal.throwIfAborted()
+  const engine = engineFor(lib, teacher, lang)
+  // The runtime rejects a second job while it still loads.
+  await engine.warm
+  signal.throwIfAborted()
+  return engine.tts.synthesize(text, {
+    language: lang,
+    ...voiceOf(lib, teacher, lang),
+    speed: (pace[lang] ?? 1) * manner.speed,
+    // The English voices have no control for pitch and melody and ignore both.
+    pitch: pitch[teacher] + manner.pitch,
+    range: manner.range,
+    signal,
+    onProgress,
+  })
+}
+
+// BrowserTTS accepts complete phrases. Consume cumulative prefixes but enqueue
+// each sentence once, as soon as its boundary is stable.
+export class Sentences {
+  private sent = ""
+  private mood?: Mood
+  constructor(private submit: (text: string, mood: Mood) => void) {}
+  tone(mood: Mood) {
+    this.mood = mood
+  }
+  update(text: string, final = false) {
+    if (!text.startsWith(this.sent)) return
+    let rest = text.slice(this.sent.length)
+    while (rest) {
+      const punctuation = rest.match(/^.*?[.!?…]+[»”"]?(?=\s|$)/su)?.[0]
+      let phrase = punctuation ?? (final ? rest : "")
+      if (phrase.length > 560 || (!phrase && rest.length > 560)) {
+        const part = rest.slice(0, 560)
+        phrase = part.slice(0, part.lastIndexOf(" ") > 0 ? part.lastIndexOf(" ") : 560)
+      }
+      if (!phrase) break
+      this.sent += phrase
+      rest = rest.slice(phrase.length)
+      if (!/\p{L}/u.test(phrase)) continue
+      this.submit(
+        phrase.trim(),
+        this.mood ?? (phrase.includes("?") ? "curious" : phrase.includes("!") ? "happy" : "neutral"),
+      )
+      this.mood = undefined
+    }
+  }
+}

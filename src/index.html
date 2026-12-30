@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>SlovaLibre · Russian practice</title>
+    <meta name="description" content="Practice spoken Russian with Masha or Maxim. Set the words free." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SlovaLibre" />
+    <meta property="og:title" content="SlovaLibre · Russian practice" />
+    <meta property="og:description" content="Practice spoken Russian with Masha or Maxim. Set the words free." />
+    <meta property="og:image" content="og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="SlovaLibre" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+    <link rel="mask-icon" href="icons/safari-pinned-tab.svg" color="#000000" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="preload" href="latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="cyrillic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="components.css" />
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body>
+    <header><div class="wrap flex items-center justify-between" id="top"></div></header>
+    <main class="wrap">
+      <div id="heading" class="flex items-center justify-between"></div>
+      <div id="workspace">
+        <section id="stage" class="card" aria-label="Russian tutor">
+          <div id="avatar"></div>
+          <div id="stageTop" class="flex items-center justify-between"></div>
+          <div id="overlay"></div>
+        </section>
+        <section class="card" id="panel" aria-label="Practice"></section>
+      </div>
+      <div id="notice" role="status" hidden></div>
+    </main>
+    <div id="dialogs"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
