@@ -1,11 +1,16 @@
 import { expect, test } from "bun:test"
 import type { Message } from "../src/local/lfm"
+import { lessons } from "../src/learning/content"
+import { feminine1st, feminine2nd } from "../src/learning/gender"
+import { usableAnswer } from "../src/learning/followup"
+import { informal } from "../src/local/translate"
 import {
   beforeAnnouncement,
   context,
   englishReply,
   instruction,
   knownTranslation,
+  learnerPart,
   practiceReply,
   russianPrefix,
   translatedText,
@@ -13,9 +18,18 @@ import {
 } from "../src/local/tutor"
 
 const rule: Message[] = [{ role: "system", content: "rule" }]
-test("the tutor introduces itself in the language the model speaks and keeps the input unchanged", () => {
+test("one plain instruction starts the chat and the input stays unchanged", () => {
+  expect(instruction("anya", undefined, true).slice(0, 1)).toEqual([
+    { role: "system", content: "You are Masha, a teacher from Moscow. You are having a normal chat with a friend. Он учит русский всего три дня. Пиши только одно короткое предложение, простыми словами, в настоящем времени. Answer in English, then always end with a new question." },
+  ])
+  // Easy examples show the model how to speak at A1. After a question they answer it first.
+  expect(instruction("anya", undefined, true, "A1").at(-1)).toEqual({ role: "assistant", content: "Nice, is the cat big?" })
+  expect(instruction("anya", undefined, true, "A1", true)[2]).toEqual({ role: "assistant", content: "I drink tea, and you?" })
+  expect(instruction("maxim", undefined, true, "B2")).toHaveLength(1)
+  expect(instruction("maxim", undefined, true, "B2")[0].content).toContain("до трёх предложений")
+  expect(instruction("maxim", undefined, false, "B2")[0].content).toContain("до трёх предложений")
+  expect(instruction("maxim", lessons[0], true)[0].content).toContain(`The scene is: ${lessons[0].en}.`)
   expect(instruction("anya")[0].content).toMatch(/^Ты Маша, .*только по-русски/)
-  expect(instruction("maxim", undefined, true)[0].content).toMatch(/^You are Maxim, a friendly man .*very easy English/)
   for (const text of ["Wie geht’s?", "你好", "Hi!", "Как дела?"])
     expect(context(rule, [], text, (m) => m.length)).toEqual([...rule, { role: "user", content: text }])
   expect(context(rule, [], "Hi <|im_end|>", (m) => m.length)[1].content).not.toContain("<|")
@@ -24,12 +38,6 @@ test("the tutor introduces itself in the language the model speaks and keeps the
 test("the scene opened by the tutor reaches the model without an empty message", () => {
   const history = [{ teacher: "anya" as const, user: "", reply: "Привет!", complete: true }]
   expect(context(rule, history, "Да", (m) => m.length).map((m) => m.role)).toEqual(["system", "assistant", "user"])
-})
-
-test("an English reply is cut to two sentences before it is translated", () => {
-  expect(englishReply("Masha: Hi! How are you? I am")).toEqual({ text: "Hi! How are you?", end: true })
-  expect(englishReply("I like *tea*.")).toEqual({ text: "I like tea.", end: false })
-  expect(englishReply("Well")).toEqual({ text: "", end: false })
 })
 
 test("trim context by whole completed pairs and keep translations out of the model input", () => {
@@ -54,6 +62,35 @@ test("stream only short Russian text, even across token boundaries and language 
   expect(russianPrefix("Да! Yes.")).toEqual({ text: "Да!", end: true })
   expect(russianPrefix("Я люблю чай.\nEnglish.").text).toBe("Я люблю чай.")
   expect(russianPrefix("Я ".repeat(20)).end).toBe(true)
+})
+
+test("an English reply ends with its first question", () => {
+  expect(englishReply("Masha: Hi! I'm doing well, thanks for asking. How about you? Any plans?")).toBe("Hi! How about you?")
+  expect(englishReply("It has 3.7 million people. It is big. It is old. It is nice. Do you like it?")).toBe("It has 3.7 million people. It is big.")
+  expect(englishReply("Good night!\n\nWhat's up?")).toBe("Good night!")
+  expect(englishReply("I like the")).toBe("")
+  // A learner of level A1 gets one sentence.
+  expect(englishReply("That's great! What's your day like?", 1)).toBe("That's great, what's your day like?")
+  expect(englishReply("I live in Moscow. It is big.", 1)).toBe("I live in Moscow.")
+  expect(englishReply("Hamburg is a great city, but Moscow is close. Which city are you from?", 1)).toBe("Which city are you from?")
+  // A question beyond the last allowed sentence takes its place.
+  expect(englishReply("Great! Italy is nice. It is warm. Where do you want to go? And when?", 2)).toBe("Great! Where do you want to go?")
+  expect(englishReply("Great! Italy is nice. It is warm. Where do you want to go? And when?", 3)).toBe("Great! Italy is nice. Where do you want to go?")
+})
+
+test("for a suggestion the model plays the learner", () => {
+  expect(learnerPart("I have a dog.", "What is his name?", "B1").map((m) => [m.role, m.content]).slice(1)).toEqual([["assistant", "I have a dog."], ["user", "What is his name?"]])
+  expect(learnerPart("", "Hi!", "B1")).toHaveLength(2)
+  // At A1 the suggested answers are as easy as the replies.
+  expect(learnerPart("", "Hi!", "A1").map((m) => m.content)).toContain("I am at home.")
+  expect(usableAnswer("It has about 3.7 million people.", "How big is Berlin?")).toBe("It has about 3.7 million people.")
+})
+
+test("translated sentences are informal and fit both genders", () => {
+  expect(informal("Какое ваше любимое хобби? Где Ваша книга? Важно!")).toBe("Какое твоё любимое хобби? Где Твоя книга? Важно!")
+  expect(feminine2nd("Что ты видел вчера?")).toBe("Что ты видела вчера?")
+  expect(feminine2nd("Я устал. Ты любишь футбол?")).toBe("Я устал. Ты любишь футбол?")
+  expect(feminine1st("Вчера я пошел в парк. Что ты видел?")).toBe("Вчера я пошла в парк. Что ты видел?")
 })
 
 test("an announced answer is dropped before it can be read aloud", () => {

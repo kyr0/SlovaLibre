@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { glossary, lessons, meaningIn, plain } from "../src/learning/content"
+import { firstWords, glossary, lessons, meaningIn, plain, sentenceOf } from "../src/learning/content"
 import { personalize } from "../src/learning/gender"
 import { annotate, senses } from "../src/learning/glosses"
 
@@ -21,7 +21,8 @@ test("every word of every lesson shows exactly one meaning", () => {
 test("written meanings belong to lines that contain the word", () => {
   for (const [word, lines] of Object.entries(senses))
     for (const id of Object.keys(lines).filter(Boolean)) {
-      const found = scenes.flatMap((l) => l.lines).filter((line) => line.id === id)
+      // "a0" stands for every sentence of the first words.
+      const found = [...scenes.flatMap((l) => l.lines), ...firstWords.map((p) => sentenceOf(p)!)].filter((line) => line.id === id || line.id.startsWith(id + "-"))
       expect([word, id, found.some((line) => glossary(line.ru).some((p) => p.word && plain(p.text) === word))]).toEqual([word, id, true])
     }
 })

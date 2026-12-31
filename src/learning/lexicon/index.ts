@@ -4,6 +4,7 @@ import { first } from "./lessons-01-34"
 import { middle } from "./lessons-35-67"
 import { last } from "./lessons-68-100"
 import { easiest } from "./lessons-basics"
+import { essential } from "./essentials"
 
 export const additions: Phrase[] = []
 export const cues = new Map<string, string>()
@@ -13,13 +14,15 @@ function rows(text: string, width: number) {
   return text
     .trim()
     .split("\n")
+    .filter(Boolean)
     .map((row) => {
       const values = row.split("|").map((x) => x.trim())
       if (values.length !== width || values.some((x) => !x)) throw Error("Incomplete vocabulary row " + row)
       return values
     })
 }
-for (const part of [easiest, first, middle, last]) {
+const none = { pictures: "", scenes: "" }
+for (const part of [easiest, first, middle, last, { ...none, ...essential }]) {
   for (const [ru, en, de, image] of rows(part.entries, 4)) {
     const id = wordId(ru)
     if (tokens(ru)[0] !== ru || cues.has(id)) throw Error("Invalid or repeated word " + ru)

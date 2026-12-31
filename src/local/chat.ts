@@ -5,7 +5,7 @@ import { annotate } from "../learning/glosses"
 import type { Native } from "../learning/content"
 import { quickReply, undecided } from "../learning/followup"
 import { nextLine } from "../learning/rehearsal"
-import { s, panel, render, stage, transcript, t, notify } from "../ui"
+import { learnerGender, s, panel, render, stage, transcript, t, notify } from "../ui"
 
 let model: Tutor | undefined
 let loading: AbortController | undefined
@@ -138,67 +138,23 @@ export async function removeModel() {
   refresh()
 }
 
-// VERIFIED: A tapped suggestion is read aloud first. Its answer is written meanwhile, and shown and spoken once it is this turn's.
-function propose(turn: Turn, signal: AbortSignal) {
-  if (!model) throw new Error("No model loaded")
+export async function answer(turn: Turn, signal: AbortSignal, speak: (text: string) => void) {
   suggestion?.abort()
   const tutor = model
-  const input = turn.user
-  const owner = new AbortController()
-  let latest = "",
-    output: ((text: string) => void) | undefined
   const history = s.messages.slice(0, -1)
   const scene = s.scenario
-  const result = interpreter().then((help) =>
-    tutor.reply(
-      history,
-      input,
-      turn.teacher,
-      scene,
-      AbortSignal.any([signal, owner.signal]),
-      (text) => {
-        latest = text
-        output?.(text)
-      },
-      help,
-    ),
-  )
-  // The learner may interrupt before anybody waits for the answer.
-  void result.catch(() => {})
-  return {
-    turn,
-    input,
-    owner,
-    commit(update: (text: string) => void) {
-      output = update
-      if (latest) update(latest)
-      return result
-    },
-  }
-}
-let candidate: ReturnType<typeof propose> | undefined
-export function speculate(turn: Turn, signal: AbortSignal) {
-  if (!model || !turn.user || signal.aborted) return
-  candidate?.owner.abort()
-  candidate = propose(turn, signal)
-}
-
-export async function answer(turn: Turn, signal: AbortSignal, speak: (text: string) => void) {
   try {
-    let draft = candidate
-    candidate = undefined
-    if (draft?.turn !== turn || draft.input !== turn.user) {
-      draft?.owner.abort()
-      draft = propose(turn, signal)
-    }
-    const result = await draft.commit((text) => {
+    if (!tutor) throw new Error("No model loaded")
+    const help = await interpreter()
+    const update = (text: string) => {
       if (signal.aborted) return
       speak(text)
       turn.reply = text
       transcript()
       const subtitle = document.getElementById("russian")
       if (subtitle) subtitle.textContent = text
-    })
+    }
+    const result = await tutor.reply(history, turn.user, turn.teacher, scene, signal, update, help, learnerGender(), s.level)
     signal.throwIfAborted()
     Object.assign(turn, result, { complete: true })
   } catch (error) {
@@ -227,7 +183,7 @@ export async function suggestNext(turn: Turn) {
   const { signal } = (suggestion = new AbortController())
   if (!model || (s.scenario && nextLine(s.scenario, s.messages)) || quickReply(turn.reply, 0)) return
   const help = await interpreter()
-  const line = help && (await model?.suggest(turn, signal, help).catch(() => undefined))
+  const line = help && (await model?.suggest(turn, signal, help, s.level).catch(() => undefined))
   const german = line && s.lang === "de" ? await fromRussian(line.ru, "de").catch(() => undefined) : undefined
   if (signal.aborted) return
   turn.next = line ? { ...line, de: german ?? line.en } : undecided

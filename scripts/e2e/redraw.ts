@@ -5,7 +5,8 @@ import { run } from "./page"
 await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, async ({ page, url, serveModels, click }) => {
   await serveModels()
   await page.goto(url)
-  await page.waitForSelector("#lesson-composer")
+  await page.waitForSelector("#abc")
+  await click("lessons")
   const mark = (...selectors: string[]) =>
     page.evaluate((selectors) => {
       for (const selector of selectors) (document.querySelector(selector) as any).marked = true
@@ -79,7 +80,11 @@ await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, as
   await kept("#lesson-session", "#lesson-text")
   assert.ok((await fromEnd()) < 2, "The dialogue comes back with its newest message")
   // A change that adds no message keeps the button away from the newest one.
-  await click("save-0")
+  // The first message is out of view. A click by Playwright would scroll up to it, and then the button is right to appear.
+  await page.locator('[data-action="save-2"]').evaluate((e) => (e as HTMLElement).click())
+  await page.waitForSelector('[data-action="save-2"][aria-pressed="true"]', { state: "attached" })
+  await page.waitForTimeout(300)
+  assert.ok((await fromEnd()) < 2, "The dialogue stays at its newest message")
   assert.equal(await latest.evaluate((e) => (e as HTMLElement).inert), true)
   assert.deepEqual(await moving("nextLesson"), [])
   assert.equal(await page.locator("#panel .session").count(), 1)

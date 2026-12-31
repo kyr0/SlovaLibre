@@ -3,6 +3,7 @@ import { greetings, version } from "./dialogue"
 import { additions } from "./lexicon"
 import { tokens } from "./token"
 import { basics } from "./basics"
+import { essentials } from "./essentials"
 import { starters } from "./starters"
 import { children, teens } from "./family"
 import { home, food } from "./household"
@@ -69,8 +70,24 @@ export const spokenLines = (l: Lesson) => [
   ...l.lines,
   ...l.lines.filter((p) => greetings[p.id]).map((p) => version(p, "maxim")),
 ]
-export const phrases = [...lessons.flatMap(spokenLines), ...words]
 const byForm = new Map(words.map((p) => [p.ru.normalize("NFC").toLowerCase(), p]))
+const sentences = new Map<string, Phrase>()
+/** The words of level A0 in learning order. Each one has a short sentence of its own. */
+export const firstWords = essentials.flatMap(([group, rows]) =>
+  rows
+    .trim()
+    .split("\n")
+    .map((row, i) => {
+      const [form, ru, en, de] = row.split("|")
+      const card = byForm.get(form)
+      if (!card || !de || sentences.has(card.id)) throw Error("Invalid or repeated first word " + row)
+      sentences.set(card.id, { id: `a0-${group}-${i}`, ru, en, de, mood: "neutral" })
+      return card
+    }),
+)
+export const phrases = [...lessons.flatMap(spokenLines), ...words, ...sentences.values()]
+/** The sentence of a word of level A0. */
+export const sentenceOf = (p: Phrase) => sentences.get(p.id)
 export const plain = (word: string) => word.normalize("NFC").replaceAll("\u0301", "").toLowerCase()
 const withoutYo = new Map(words.map((p) => [plain(p.ru).replaceAll("ё", "е"), p]))
 // A dialogue line recast to the other gender means the same as the written form.
@@ -127,8 +144,10 @@ export const picture = (p: Phrase) => sceneImages.get(p.id) ?? "/pictures/" + (p
 /** Replace a word with a gap. Only mask whole forms, including repeats. */
 export const withGap = (text: string, form: string) =>
   text.replace(/[а-яё]+(?:-[а-яё]+)*/giu, (word) => (word.toLowerCase() === form.toLowerCase() ? "___" : word))
-/** Use a real example in the selected lesson/topic. */
+/** Use a real example in the selected lesson/topic. Elsewhere a word of level A0 has its own simple sentence. */
 export function exampleFor(p: Phrase, scope: string, current: Lesson) {
+  const simple = sentenceOf(p)
+  if (simple && scope !== "lesson" && !topics.some((t) => t.id === scope)) return { line: simple, blank: withGap(simple.ru, p.ru) }
   const examplesForWord = examples.get(p.id)
   const matches = (lesson: Lesson) =>
     scope === "lesson" ? lesson === current : !scope || topicOf(lesson).id === scope
@@ -172,13 +191,14 @@ export function matchesCard(p: Phrase, query: string) {
     .split(" ")
     .every((term) => text.includes(term))
 }
-/** A view of one shared deck. Filtering never copies a review or changes its due date. */
+/** A view of one shared deck, with the words of level A0 first. Filtering never copies a review or changes its due date. */
 export function cardsFor(
   scope: string,
   current: Lesson,
   saved: ReadonlyMap<string, unknown>,
   spokenOnly = false,
 ) {
+  const first = scope === "" || scope === "a0" ? firstWords : []
   const scenes =
     scope === "lesson"
       ? [current]
@@ -186,7 +206,7 @@ export function cardsFor(
         ? lessons
         : (topics.find((t) => t.id === scope)?.scenes ?? [])
   const forms = scenes.flatMap(spokenWords)
-  if (spokenOnly) return [...new Set(forms)]
+  if (spokenOnly) return [...new Set([...first, ...forms])]
   const selected = scenes.flatMap((l) => spokenLines(l).filter((p) => saved.has(p.id)))
-  return [...new Set([...selected, ...scenes.flatMap((l) => l.words), ...forms])]
+  return [...new Set([...first, ...selected, ...scenes.flatMap((l) => l.words), ...forms])]
 }

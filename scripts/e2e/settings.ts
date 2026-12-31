@@ -6,7 +6,8 @@ import { run, saidText } from "./page"
 const args = ["--disable-webgl", "--disable-webgpu", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + resolve("test/fixtures/russian.wav")]
 await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }, microphone: false }, async ({ page, faults, url, serveModels, click, noOverflow }) => {
   await page.goto(url)
-  await page.waitForSelector("#lesson-composer")
+  await page.waitForSelector("#abc")
+  await click("lessons")
   // Logo, icons, manifest and preview picture all load.
   assert((await page.locator('#brand img[alt="SlovaLibre"]').evaluate((e) => (e as HTMLImageElement).naturalWidth)) > 0)
   const broken = await page.evaluate(async () => {
@@ -46,13 +47,14 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
   assert.deepEqual(await facts(), [
     "Detects when you speak · 2 MB",
     "Russian · Understands your voice · 33 MB",
+    "German · Understands your voice · 32 MB",
     "Russian · Reads aloud · 102 MB",
     "German · Reads aloud · 30 MB",
     "English · Reads aloud · 23 MB",
     "Answers in chat · 219 MB",
   ])
-  assert.equal(await list.locator('[data-ready="false"] [data-action^="pack-"]').count(), 5)
-  assert.match(await page.innerText('[data-action="download-packs"]'), /19\d\sMB/)
+  assert.equal(await list.locator('[data-ready="false"] [data-action^="pack-"]').count(), 6)
+  assert.match(await page.innerText('[data-action="download-packs"]'), /22\d\sMB/)
   assert.equal(await page.locator("#pack-total, [data-action=clear-packs]").count(), 0)
   await noOverflow()
   await fits()
@@ -60,7 +62,7 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
   await list.locator('[data-pack="vad"][data-ready="true"]').waitFor()
   await click("pack-tts-de")
   await list.locator('[data-pack="tts-de"][data-ready="true"]').waitFor()
-  assert.equal((await facts())[3], "German · Reads aloud · 30 MB")
+  assert.equal((await facts())[4], "German · Reads aloud · 30 MB")
   assert.match(await page.innerText("#pack-total"), /32\sMB/)
   // A chat model left by an earlier version is listed and can be removed on its own.
   const stored = () => page.evaluate(async () => (await caches.keys()).filter((n) => /lfm|silero|lid|kartoffel/.test(n)))
@@ -104,7 +106,8 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
   // The recognizer hears the sentence from the microphone of the browser and writes it into the field. A second one follows it.
   await page.evaluate(() => localStorage.setItem("lesson", "cafe"))
   await page.reload()
-  await page.waitForSelector("#lesson-composer")
+  await page.waitForSelector("#abc")
+  await click("lessons")
   assert.equal(await page.locator("#silence").inputValue(), "60")
   await click("mic")
   const heard = (times: number) =>

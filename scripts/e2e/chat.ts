@@ -1,10 +1,8 @@
 import { strict as assert } from "node:assert"
 import { lessons } from "../../src/learning/content"
-import { plain, run, saidText } from "./page"
+import { gpu, hasGraphicsChip, plain, run, saidText } from "./page"
 
-// The chat model needs a real graphics chip. On macOS a browser without a window reaches it only through Metal.
-const args = ["--enable-unsafe-webgpu", "--enable-webgl", "--ignore-gpu-blocklist", process.platform === "darwin" ? "--use-angle=metal" : "--enable-unsafe-swiftshader"]
-await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, url, serveModels, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
+await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ page, url, serveModels, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
   await serveModels()
   await page.goto(url)
   // The still image fades out above the live model.
@@ -13,6 +11,7 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   await click("teacher-maxim")
   assert.equal(await page.locator('#teacher [aria-selected="true"]').innerText(), "Maxim")
   await page.waitForSelector("#avatar[data-teacher=maxim] canvas", { timeout: 45000 })
+  await click("lessons")
   await reads("Привет!", () => click("line-0"))
   await quiet()
   assert.equal(await page.locator("#avatar canvas").count(), 1)
@@ -22,16 +21,22 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   await page.evaluate(() => localStorage.setItem("lesson", "free-piano"))
   await page.reload()
 
-  const usable = await page.evaluate(async () => {
-    const adapter = await (navigator as any).gpu?.requestAdapter()
-    return !!adapter && adapter.info.architecture !== "swiftshader"
-  })
+  const usable = await hasGraphicsChip(page)
   await click("chat")
   await page.waitForSelector('[data-action="load-model"]')
   if (!usable) {
     console.warn(new Date().toISOString(), "WARN no graphics chip, so nothing of the chat was tested")
     return { chat: false }
   }
+  // The level is chosen in the page header, also before the model is there, and stays.
+  const level = page.locator("#chat-level")
+  assert.equal(await level.inputValue(), "A1")
+  assert.deepEqual(await level.locator("option").allInnerTexts(), ["A1", "A2", "B1", "B2"])
+  await level.selectOption("B2")
+  await page.reload()
+  await click("chat")
+  assert.equal(await level.inputValue(), "B2")
+  await level.selectOption("A1")
   await click("load-model")
   await page.waitForSelector("#message", { timeout: 60000 })
   const turns = page.locator("#log .exchange")
@@ -45,7 +50,7 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
       { timeout: 60000 },
     )
   // The start of a free chat suggests two sentences. The name of the learner comes from the settings.
-  assert.equal(await page.locator("#intro .suggestion .offer-send ruby").first().isVisible(), true)
+  assert.equal(await page.locator("#intro .suggestion .offer-take ruby").first().isVisible(), true)
   assert.equal(await page.locator("#intro .suggestion .message-name").innerText(), "Du könntest sagen")
   await setting(() => page.locator("#learner-name").fill(" Alex <b> "))
   assert.equal(await page.locator("#intro .suggestion .message-name").innerText(), "Alex <b> könnte sagen")
@@ -60,6 +65,15 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   assert.equal(await page.locator("#log [lang=de]").count(), 0)
   await page.locator("#translation").check()
   assert((await page.locator("#log [lang=de]").count()) > 2)
+  // A quick translation is no message: the model does not answer it, and the suggestions for a start stay.
+  await page.fill("#message", "Да")
+  await click("quick")
+  assert.equal(await page.locator("#composer[data-quick]").count(), 1)
+  await page.fill("#message", "Mir ist kalt.")
+  await reads("Мне холодно.", () => page.press("#message", "Enter"))
+  assert.deepEqual([await page.locator("#log .quick").count(), await turns.count(), await page.locator("#intro").count()], [1, 0, 1])
+  assert.deepEqual([await page.locator("#composer[data-quick]").count(), await page.inputValue("#message")], [0, "Да"])
+  await quiet()
 
   // The model on this device answers. What the learner writes is never read as HTML.
   await page.fill("#message", "<b>Привет</b>")
@@ -89,14 +103,32 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   await say(nice)
   await page.waitForTimeout(2500)
   assert.equal(await page.inputValue("#message"), own)
+  assert.equal(await turns.count(), 1)
+  // The enlarged portrait covers the field, so there a sentence goes by itself. The text comes back afterwards.
+  await click("expand")
+  await say(nice)
+  await answered(2)
+  assert.equal(plain((await saidText(turns.nth(1).locator('[data-variant="tinted"] p[lang=ru]')))!), plain(nice))
+  await page.keyboard.press("Escape")
+  assert.equal(await page.inputValue("#message"), own)
+  assert.equal(await page.evaluate(() => localStorage.getItem("volna:autoSend")), null)
+  await quiet()
   await click("mic")
   assert.equal(await page.inputValue("#message"), own)
-  assert.equal(await turns.count(), 1)
+  assert.equal(await turns.count(), 2)
   await page.press("#message", "Enter")
-  await answered(2)
-  assert.equal(await saidText(page.locator('#log .exchange:nth-of-type(2) [data-variant="tinted"] p[lang=ru]')), own)
+  await answered(3)
+  assert.equal(await saidText(turns.nth(2).locator('[data-variant="tinted"] p[lang=ru]')), own)
+  await quiet()
+  // In the middle of the talk it stands behind the last message.
+  await click("quick")
+  await page.fill("#message", "Mir ist kalt.")
+  await page.press("#message", "Enter")
+  await page.locator("#log .exchange + .quick").waitFor()
+  assert.equal(await turns.count(), 3)
   await click("restart-chat")
   assert.equal(await turns.count(), 0)
+  assert.equal(await page.locator("#log .quick").count(), 0)
 
   // A scene: the tutor opens with its first line and the learner gets a suggestion.
   await click("roleplay")
@@ -116,10 +148,18 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   await reads(offer, () => page.locator("#log .offer-line > [data-action=hear-cue]").click())
   await page.locator("#log .offer-line > [data-action=listen-cue]").click()
   assert.equal(await turns.count(), 1)
-  // A tap reads the suggestion aloud and sends it. It also counts while the keyboard is open.
+  // A tap writes the suggestion into the message field. It stays there until the learner sends the text, and then it goes at once.
   await page.locator("#message").focus()
   assert.equal(await page.locator("#floating-keys").isVisible(), true)
   await click("cue")
+  assert.equal(await page.inputValue("#message"), offer)
+  assert.equal(await page.locator("#floating-keys").count(), 0)
+  assert.deepEqual([await turns.count(), await hint.count()], [1, 1])
+  await page.keyboard.press("Enter")
+  assert.deepEqual([await turns.count(), await hint.count()], [2, 0])
+  // The next one waits until the teacher has spoken.
+  await quiet()
+  await hint.waitFor()
   await answered(2)
   assert.equal(await saidText(page.locator('#log [data-variant="tinted"] p[lang=ru]')), offer)
   // Both sides show word meanings, and each speaker stands behind the text that it reads.
@@ -127,7 +167,7 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   assert.equal(await page.locator('[data-action="listen-said-1"]').count(), 1)
   assert.equal(await page.locator('.message-header [data-action^="listen-"]').count(), 0)
   assert.equal(await page.locator('p[lang="ru"] [data-action^="listen-reply-"]').count(), 2)
-  // The meaning of a tapped suggestion stays below the learner's message and can be read aloud.
+  // The meaning of a suggestion stays below the learner's message and can be read aloud.
   await page.waitForSelector('[data-action="listen-mine-1"]:enabled')
   const mine = (await saidText(page.locator('#log .exchange p[lang="de"]:has([data-action="listen-mine-1"])')))!
   await reads(mine, () => click("listen-mine-1"))

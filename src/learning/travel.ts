@@ -202,7 +202,7 @@ encouraging|Ещё нет, у вас есть время.|Not yet, you have time
 
 посадка|boarding|Boarding
 рейс|flight|Flug
-выход|gate|Gate
+выход|exit, gate|Ausgang, Gate
 рядом с кафе|next to the café|neben dem Café
 ещё нет|not yet|noch nicht
 у вас есть время|you have time|Sie haben noch Zeit

@@ -79,7 +79,7 @@ curious|Мы вместе чистим зубы?|Are we brushing our teeth toget
 happy|Конечно, давай вместе!|Sure, let’s do it together!|Klar, machen wir das zusammen!
 
 зубная щётка|toothbrush|Zahnbürste
-твоя|yours|deine
+твоя|your, yours|deine
 синяя|blue|blau
 паста кончилась|we’re out of toothpaste|die Zahnpasta ist alle
 новый тюбик|a new tube|eine neue Tube

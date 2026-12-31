@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { hearings, readings } from "../src/local/asr"
+import { corrected, hearings, readings } from "../src/local/asr"
 import { packFor } from "../vendor/tinyasr/asr/index"
 
 test("ASR ships its Russian model address and its browser ABI", async () => {
@@ -32,6 +32,13 @@ test("the repetition disappears from the text and nothing else does", () => {
   expect(hearings("Кот.")[0]).toBe("Кот.")
   expect(hearings("Кот кит")[0]).toBe("Кот кит")
   expect(hearings(" ")[0]).toBe("")
+})
+
+test("the misheard greeting is corrected and nothing else", () => {
+  expect(corrected("Привет, как Деда")).toBe("Привет, как дела")
+  expect(corrected("Как деда? Как деда?")).toBe("Как дела? Как дела?")
+  expect(corrected("Как у тебя дело?")).toBe("Как у тебя дела?")
+  for (const text of ["Как деда зовут?", "Это мой деда.", "Как дела?"]) expect(corrected(text)).toBe(text)
 })
 
 test("two different hearings of a repeated word both count", () => {

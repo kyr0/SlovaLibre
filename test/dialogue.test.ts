@@ -34,6 +34,22 @@ test("a reply keeps its text and recording, and a wrong one can be accepted", ()
   expect(d.accept()).toBeFalse()
   expect(d.turn).toBe(4)
 })
+test("a dialogue succeeds when every line was right in the end, not with a skipped one", () => {
+  const { lines } = lessons[0]
+  const play = (skip: boolean) => {
+    const d = new Dialogue(lessons[0])
+    for (let i = 1; i < lines.length; i += 2) {
+      expect(d.succeeded).toBeFalse()
+      if (i === 1) d.answer("Не знаю")
+      if (i > 1 || !skip) d.answer(lines[i].ru)
+      else d.accept()
+    }
+    expect(d.finished).toBeTrue()
+    return d.succeeded
+  }
+  expect(play(false)).toBeTrue()
+  expect(play(true)).toBeFalse()
+})
 test("both teachers have separate, reviewable introductions", () => {
   for (const [id, line, ru] of [
     ["hello", 0, "Привет, я Максим!"],

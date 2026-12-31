@@ -15,6 +15,9 @@ export function newCard(id: string, now: number): Review {
   return { id, due: now, interval: 0, reps: 0, ease: 2.5, lapses: 0 }
 }
 
+/** The last answer was right. A wrong one brings the card back after a minute. */
+export const isKnown = (card: Review | undefined) => !!card && card.interval > minute
+
 /** SM-2-style adaptive intervals. The buttons preview this same transition. */
 export function review(previous: Review | undefined, id: string, rating: Rating, now: number): Review {
   const card = previous ?? newCard(id, now)

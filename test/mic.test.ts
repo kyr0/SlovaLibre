@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import { createFramer, type MicFrame } from "../src/voice/mic-frames"
 import { createVoiceDetector } from "defuss-vad/silero-node"
 import { MicGate, detectorOptions } from "../src/voice/mic-gate"
-import { seconds, speechFrames } from "../src/voice/note"
+import { seconds, speechOnly } from "../src/voice/note"
 
 function frames(signal: Float32Array, rate: number, block: number) {
   const out: MicFrame[] = []
@@ -204,13 +204,16 @@ test("a voice message loses its silence, but none of its speech", async () => {
   const voiced: boolean[] = []
   for (const { vad } of audio) voiced.push((await session.process(vad)).isVoice)
   await session.destroy()
-  const keep = speechFrames(voiced)
-  const kept = audio.filter((_, i) => keep[i]).map((f) => f.pcm)
+  const kept = speechOnly(audio.map((f) => f.pcm), voiced)
   const energy = (list: Int16Array[]) => list.reduce((sum, f) => sum + f.reduce((a, v) => a + (v / 32768) ** 2, 0), 0)
   expect(energy(kept) / energy(audio.map((f) => f.pcm))).toBeGreaterThan(0.995)
   // Twice 1.5 s of speech plus margins, out of more than 14 s.
   expect(seconds(audio.map((f) => f.pcm))).toBeGreaterThan(14)
   expect(seconds(kept)).toBeLessThan(5.1)
   expect(seconds(kept)).toBeGreaterThan(3)
-  expect(speechFrames([false, false])).toEqual([false, false])
+  // It starts and ends with speech: at most two quiet frames of 32 ms remain on each side.
+  const loud = kept.map((frame) => Math.sqrt(energy([frame]) / frame.length) > 0.004)
+  expect(loud.indexOf(true)).toBeLessThanOrEqual(2)
+  expect(loud.toReversed().indexOf(true)).toBeLessThanOrEqual(2)
+  expect(speechOnly(kept.slice(0, 2), [false, false])).toEqual([])
 }, 20000)

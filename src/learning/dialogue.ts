@@ -35,6 +35,10 @@ export class Dialogue {
   get finished() {
     return this.turn >= this.lesson.lines.length
   }
+  /** Every line of the learner was right in the end. "Continue" after a wrong one does not count. */
+  get succeeded() {
+    return this.finished && this.lesson.lines.every((_, line) => line % 2 === 0 || this.replies.some((reply) => reply.line === line && reply.matched))
+  }
   get expected(): Phrase | undefined {
     return this.lesson.lines[this.turn + 1]
   }

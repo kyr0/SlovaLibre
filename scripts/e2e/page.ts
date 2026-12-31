@@ -1,4 +1,4 @@
-import { chromium, type Locator } from "playwright-core"
+import { chromium, type Locator, type Page } from "playwright-core"
 import { strict as assert } from "node:assert"
 import { modelFile } from "../model-cache"
 import { serveSite } from "../site"
@@ -24,6 +24,13 @@ type Options = {
   /** Chrome's own test microphone plays its file. Otherwise the test speaks with say(). */
   microphone?: boolean
 }
+/** The chat model needs a real graphics chip. On macOS a browser without a window reaches it only through Metal. */
+export const gpu = ["--enable-unsafe-webgpu", "--enable-webgl", "--ignore-gpu-blocklist", process.platform === "darwin" ? "--use-angle=metal" : "--enable-unsafe-swiftshader"]
+export const hasGraphicsChip = (page: Page) =>
+  page.evaluate(async () => {
+    const adapter = await (navigator as any).gpu?.requestAdapter()
+    return !!adapter && adapter.info.architecture !== "swiftshader"
+  })
 /** The built site in a new browser, with the real models and a microphone that the test speaks into. */
 export async function openSite({ args = ["--disable-webgl"], size = { width: 920, height: 730 }, base = "/", microphone = true }: Options = {}) {
   const site = serveSite({
@@ -105,19 +112,21 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
   const quiet = () =>
     page.waitForFunction(() => document.querySelector("#transport") && !document.querySelector('#transport :is([data-action="stop"], [data-icon="Pause"])'))
   const clips = new Map<string, [string, number]>()
-  /** Let a Russian voice prepare what the learner is going to say. */
+  /** Texts for say(). A Russian voice reads them, or an English one if they are in Latin letters. */
   async function rehearse(...texts: string[]) {
     for (const text of texts) {
-      const clip = await page.evaluate(async (text) => {
+      // Other languages stand in front: "de:Guten Tag".
+      const [, language = /[a-z]/i.test(text) ? "en" : "ru", words] = /^(?:([a-z]{2}):)?(.*)$/s.exec(text)!
+      const clip = await page.evaluate(async ([language, text]) => {
         const w = window as any
         w.maker ??= new (await import(new URL("tts/nano.js", document.baseURI).href)).BrowserTTS()
-        const { samples, sampleRate } = await w.maker.synthesize(text, { language: "ru", speaker: "F", speed: 0.85 })
+        const { samples, sampleRate } = await w.maker.synthesize(text, { language, speaker: "F", speed: 0.85 })
         const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength)
         let binary = ""
         for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
         w.spoken = []
         return [btoa(binary), sampleRate] as [string, number]
-      }, text)
+      }, [language, words])
       clips.set(text, clip)
     }
     await page.evaluate(() => {

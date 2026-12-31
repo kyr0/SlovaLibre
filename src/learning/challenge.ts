@@ -31,9 +31,8 @@ function daysFor({ total, today }: Score) {
 export function summary(scores: Scores, ids: string[], day: string) {
   const all = ids.map((id) => scoreOf(scores, id, day))
   return {
-    points: all.reduce((sum, score) => sum + score.total, 0),
-    max: ids.length * goal,
     today: all.reduce((sum, score) => sum + score.today, 0),
+    started: all.filter((score) => score.total > 0).length,
     mastered: all.filter((score) => score.total >= goal).length,
     days: Math.max(0, ...all.map(daysFor)),
   }
@@ -53,6 +52,16 @@ export function readScores(stored: string | null): Scores {
     )
   } catch {
     return {}
+  }
+}
+
+/** IDs of the dialogues that were played through. Each one counts once. */
+export function readPlayed(stored: string | null): Set<string> {
+  try {
+    const ids = JSON.parse(stored ?? "[]")
+    return new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [])
+  } catch {
+    return new Set()
   }
 }
 

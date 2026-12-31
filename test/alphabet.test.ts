@@ -76,7 +76,9 @@ test("three repetitions count per day, so 21 take at least seven days", () => {
   }
   expect(days).toBe(7)
   expect(repeat(scores, "кот", "2027-05-01").counted).toBeFalse()
-  expect(summary(scores, ["кот"], "2027-05-01")).toEqual({ points: 21, max: 21, today: 0, mastered: 1, days: 0 })
+  expect(summary(scores, ["кот"], "2027-05-01")).toEqual({ today: 0, started: 1, mastered: 1, days: 0 })
+  // One right repetition is enough for the score in the page header.
+  expect(summary({ кот: { total: 1, day: "2026-12-30", today: 1 } }, ["кот", "кит"], "2026-12-30").started).toBe(1)
 })
 
 test("the remaining days follow the word that needs most practice", () => {

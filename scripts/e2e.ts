@@ -2,7 +2,7 @@
 import "./bun-version"
 import { readdir, rm } from "node:fs/promises"
 
-const parts = (await readdir("scripts/e2e")).filter((file) => file !== "page.ts" && file.endsWith(".ts")).map((file) => file.slice(0, -3))
+const parts = (await readdir("scripts/e2e")).filter((file) => file.endsWith(".ts") && !file.endsWith("page.ts")).map((file) => file.slice(0, -3))
 for (const file of await readdir("output").catch(() => [])) if (file.startsWith("e2e-")) await rm("output/" + file)
 const results = await Promise.all(
   parts.map(async (part) => {

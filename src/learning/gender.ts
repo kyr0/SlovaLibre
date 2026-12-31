@@ -91,10 +91,10 @@ const short: Record<string, string> = {
 }
 const shorts = Object.keys(short).join("|")
 const verb = `[а-яё]*(?:[аеиоуыюя]л(?:ся)?|ш[её]л|[вмч]ёл)|${shorts}`
-// Up to two adverbs may stand in between. After a verb such as "люблю", a word in -л is a noun: "Я люблю футбол".
+// Up to two adverbs may stand in between. After a verb such as "люблю" or "любишь", a word in -л is a noun: "Я люблю футбол".
 // More forms can follow: "я был рад", "я должен был", "я проснулся и пошёл".
-const aboutMe = new RegExp(
-  `(?<![а-яё])(я (?:(?![а-яё]*[юу] )[а-яё]+ ){0,2}?)(${verb})(?![а-яё])( (?:(?:очень|так|уже|совсем|немного|всегда) )?(?:был|${shorts})(?![а-яё]))?( и (?:${verb})(?![а-яё]))?`,
+const about = (who: "я" | "ты") => new RegExp(
+  `(?<![а-яё])(${who} (?:(?![а-яё]*(?:[юу]|шь|шься) )[а-яё]+ ){0,2}?)(${verb})(?![а-яё])( (?:(?:очень|так|уже|совсем|немного|всегда) )?(?:был|${shorts})(?![а-яё]))?( и (?:${verb})(?![а-яё]))?`,
   "giu",
 )
 const feminineForm = (word: string) =>
@@ -105,11 +105,14 @@ const feminineForm = (word: string) =>
     .replace(/ёл$/u, "ела")
     .replace(/л(ся)?$/u, (_, self) => (self ? "лась" : "ла"))
 const lastWord = (text = "") => text.replace(/[а-яё]+$/iu, feminineForm)
-/** A translated sentence as a woman says it about herself. Translators write "Я устал" for everyone. */
-export const feminine1st = (ru: string) =>
-  ru.replace(aboutMe, (_, start: string, word: string, state?: string, second?: string) =>
+const feminineAfter = (who: RegExp) => (ru: string) =>
+  ru.replace(who, (_, start: string, word: string, state?: string, second?: string) =>
     start + feminineForm(word) + lastWord(state) + lastWord(second),
   )
+/** A translated sentence as a woman says it about herself. Translators write "Я устал" for everyone. */
+export const feminine1st = feminineAfter(about("я"))
+/** The same for a sentence to a woman: "Что ты видела?" */
+export const feminine2nd = feminineAfter(about("ты"))
 
 /** The same scene with the teacher and, once chosen, the learner in roles of their own gender. */
 export function personalize(lesson: Lesson, teacher: Gender, learner?: Gender): Lesson {

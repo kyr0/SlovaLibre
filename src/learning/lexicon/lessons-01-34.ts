@@ -45,7 +45,7 @@ export const first = {
 картой|by card|mit Karte|💳
 пойдём|let’s go|gehen wir|🚶
 в|in, into|in, hinein|📥
-будет|there will be|es wird geben|🔮
+будет|it will be, there will be|es wird sein, es wird geben|🔮
 как|how|wie|❓
 жаль|what a pity|schade|😔
 может|maybe|vielleicht|🤔
@@ -97,7 +97,7 @@ export const first = {
 одна|one|eine|☝️
 меня|me|mich|🙋
 папа|dad|Papa|👨
-устала|I’m tired|ich bin müde|🥱
+устала|tired|müde|🥱
 возьми|take it|nimm es|🫴
 тебя|you|dich|🫵
 понесу|I’ll carry|ich trage|🫂
@@ -145,7 +145,7 @@ export const first = {
 упал|I fell|ich bin hingefallen|🤕
 болит|it hurts|es tut weh|🤕
 посмотреть|to have a look|anschauen|👀
-осторожно|carefully|vorsichtig|⚠️
+осторожно|carefully, careful|vorsichtig, Vorsicht|⚠️
 хорошо|good, okay|gut, in Ordnung|👌
 буду|I will be|ich werde sein|🔜
 осторожна|careful|vorsichtig|🩹
@@ -308,9 +308,9 @@ export const first = {
 из-за|because of|wegen|🔗
 кошки|cat|Katze|🐱
 сидела|she was sitting|sie saß|🪑
-хочет|she wants|sie möchte|🙋‍♀️
+хочет|wants|möchte|🙋‍♀️
 работы|work|Arbeit|💼
-было|there was|es gab|⏪
+было|it was, there was|es war, es gab|⏪
 много|a lot|viel|📚
 дела|things, affairs|Dinge, Angelegenheiten|🗂️
 закончила|I finished|ich bin fertig geworden|🏁
@@ -320,7 +320,7 @@ export const first = {
 алло|hello|hallo|📞
 задержусь|I’ll be late|ich komme später|⌛
 офисе|office|Büro|🏢
-еду|I’m on my way|ich bin unterwegs|🚗
+еду|I’m going, I’m on my way|ich fahre, ich bin unterwegs|🚗
 жди|wait|warte|⏳
 ешь|eat|iss|🍽️
 без|without|ohne|➖

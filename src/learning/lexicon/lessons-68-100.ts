@@ -9,7 +9,7 @@ export const last = {
 субтитры|subtitles|Untertitel|💬
 включить|to switch on|einschalten|🔌
 радио|radio|Radio|📻
-знаю|I know|ich kenne|💡
+знаю|I know|ich weiß, ich kenne|💡
 эту|this one|diese|👉
 песню|song|Lied|🎵
 поёт|is singing|singt|🎤
@@ -26,7 +26,7 @@ export const last = {
 нами|us|uns|👥
 собаки|the dog’s|des Hundes|🐶
 зайдёшь|will you come over|kommst du vorbei|🏡
-нам|to us|zu uns|👋
+нам|us, to us|uns, zu uns|👋
 воскресенье|Sunday|Sonntag|🗓️
 удовольствием|pleasure|Vergnügen|😊
 принести|to bring|mitbringen|🛍️
@@ -65,7 +65,7 @@ export const last = {
 принять|to accept|annehmen|🤲
 вернётесь|you’ll come back|Sie kommen zurück|🔙
 около|around|ungefähr|🕕
-плохо|poorly|schlecht|👎
+плохо|badly, bad|schlecht|👎
 страшного|terrible|Schlimmes|😨
 понимаю|I understand|ich verstehe|💡
 повторить|to repeat|wiederholen|🔁

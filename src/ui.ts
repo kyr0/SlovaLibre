@@ -1,13 +1,16 @@
-import { alphabet, letterWord, wordStep } from "./alphabet-view"
+import { alphabet, basicsScore, tableWord, wordStep } from "./alphabet-view"
 import { letters } from "./learning/alphabet"
 import { cheerCard } from "./cheer-view"
-import { localDay, readScores, tallyOf } from "./learning/challenge"
+import { localDay, readPlayed, readScores, tallyOf } from "./learning/challenge"
+import { levels, readLevel } from "./learning/level"
 import type { Example } from "./learning/rules"
+import type { SheetId } from "./learning/sheets"
 import { packs, type Status } from "./local/packs"
 import { chatModels, type ChatModel } from "./local/lfm"
 import { wordMeanings } from "./local/translate"
 import { annotate } from "./learning/glosses"
 import { quickReply } from "./learning/followup"
+import type { Quick } from "./learning/quick"
 import { praiseText, type Praise } from "./learning/praise"
 import { done, nextLine, rehearsal } from "./learning/rehearsal"
 import type { Turn } from "./local/tutor"
@@ -22,6 +25,11 @@ import { df$ } from "defuss-query"
 import { draw, patch, place } from "./draw"
 import {
   ALargeSmall,
+  Baby,
+  CircleAlert,
+  Clock,
+  Hash,
+  RussianRuble,
   Trophy,
   BookOpen,
   MessagesSquare,
@@ -73,6 +81,8 @@ import {
   topicOf,
   cardsFor,
   exampleFor,
+  firstWords,
+  sentenceOf,
   withGap,
   picture,
   spokenWords,
@@ -83,12 +93,25 @@ import {
   type Native,
   type Phrase,
 } from "./learning/content"
-import { review, type Rating, type Review } from "./learning/schedule"
+import { isKnown, review, type Rating, type Review } from "./learning/schedule"
 import { Playback } from "./voice/playback"
 import { detectorOptions, pauses } from "./voice/mic-gate"
 import { clock, seconds, waveform } from "./voice/note"
+/** A round face that speaks: Lucide has none with an open mouth and sound. */
+const TalkingFace = [
+  ["circle", { cx: 10, cy: 12, r: 8 }],
+  ["path", { d: "M6.5 13.5h7a3.5 3.5 0 0 1-7 0Z" }],
+  ["path", { d: "M7.3 9.3v.01M12.7 9.3v.01" }],
+  ["path", { d: "M20.5 8.5a6.5 6.5 0 0 1 0 7" }],
+] as const
 const icons = {
+  TalkingFace,
   ALargeSmall,
+  Baby,
+  CircleAlert,
+  Clock,
+  Hash,
+  RussianRuble,
   Trophy,
   BookOpen,
   MessagesSquare,
@@ -134,7 +157,7 @@ const icons = {
   LoaderCircle,
   Upload,
 }
-type Icon = keyof typeof icons
+export type Icon = keyof typeof icons
 export const icon = (name: Icon) =>
   `<svg key="icon-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20" data-icon="${name}">${icons[
     name
@@ -187,7 +210,9 @@ export const s = {
   gender: (storedGender === "f" || storedGender === "m" ? storedGender : undefined) as Gender | undefined,
   /** The learner's own name, if they entered one. It stays in this browser. */
   name: localStorage.getItem("volna:name") ?? "",
-  page: "lessons" as Page,
+  /** How difficult the teacher may speak in chat. */
+  level: readLevel(localStorage.getItem("volna:level")),
+  page: "alphabet" as Page,
   lang: (localStorage.getItem("native") === "de" ? "de" : "en") as Native,
   lesson: selected,
   dialogue: new Dialogue(lessons[selected]),
@@ -250,20 +275,27 @@ export const s = {
   previousForms: new Set<string>(),
   scenario: undefined as (typeof lessons)[number] | undefined,
   take: false,
-  /** Speech filled the message field, and the learner has not touched the text yet. */
+  /** Speech or a tapped suggestion filled the message field, and the learner has not touched the text yet. */
   dictated: false,
-  /** Words of a sentence that is still being spoken or recognized stand in the message field. */
-  hearing: false,
-  /** The teacher waits while a tapped reply is read aloud. */
-  sending: false,
+  /** The next message is translated and not sent. This is what the message field held before. */
+  quick: undefined as { text: string; dictated: boolean; recording?: Int16Array[] } | undefined,
+  quicks: { chat: [] as Quick[], lessons: [] as Quick[] },
+  /** The quick translation that the avatar shows and reads, until the conversation goes on. */
+  noted: undefined as Quick | undefined,
+  /** The teacher says the next line. What the learner could answer appears afterwards. */
+  replying: false,
   /** The sent reply whose recording plays. */
   replaying: undefined as number | undefined,
-  tab: "letters" as "letters" | "rules",
+  tab: "letters" as "letters" | "rules" | SheetId,
   /** Row of the alphabet table that the avatar shows. */
   letter: 0,
   /** The word that each letter shows, 0 to 2. */
   picks: letters.map(() => 0),
+  /** The current row of the numbers, times and prices. */
+  rows: { numbers: 0, clock: 0, prices: 0 } as Record<SheetId, number>,
   scores: readScores(localStorage.getItem("volna:alphabet")),
+  /** Dialogues that the learner has played through. */
+  played: readPlayed(localStorage.getItem("volna:dialogues")),
   /** Words that were just said right. `serial` restarts the animation. */
   hit: undefined as { words: Phrase[]; counted: number; serial: number; praise: Praise } | undefined,
   /** Last example that was played from the special rules. */
@@ -282,17 +314,26 @@ const meter = () =>
   s.live ? `<progress class="progress" id="level" max="1" value="0" aria-label="${t("Microphone", "Mikrofon")}"></progress>` : ""
 /** A running sentence blocks the rest. On a card a tap counts more than what the microphone hears. */
 export const engaged = () => (s.page !== "vocab" && s.recording) || s.checking
+/** Spoken messages go by themselves. The enlarged portrait covers the message field, so there they always do. The setting stays. */
+export const sendsSpeech = () => s.autoSend || (s.expanded && (s.page === "lessons" || s.page === "chat"))
 /** The teacher must not answer for the learner. In chat the learner can interrupt, unless messages send themselves. */
-export const teacherSpeaks = () => (s.page !== "chat" || s.autoSend) && (s.playing || s.busy) && !s.paused
+export const teacherSpeaks = () => (s.page !== "chat" || sendsSpeech()) && (s.playing || s.busy) && !s.paused
 const speaking = () => t(`${teachers[s.teacher].en} is speaking…`, `${teachers[s.teacher].de} spricht…`)
 /** Tells the learner in the empty message field when to speak. */
 function placeholder(idle: string) {
-  if (!s.live) return s.checking ? t("Transcribing…", "Transkription…") : idle
+  if (s.quick) idle = t("What do you want to say?", "Was möchtest du sagen?")
+  if (!s.live) return idle
   if (s.starting) return esc(s.live)
   return teacherSpeaks()
     ? speaking()
-    : t("Speak. Your words appear here…", "Sprich. Der Text erscheint hier…")
+    : t("Speak. Your sentence appears here…", "Sprich. Dein Satz erscheint hier…")
 }
+/** From the first spoken sound until the text is final. */
+const interpreting = () =>
+  `<span class="interpreting"><span class="interpreting-bars" aria-hidden="true">${"<i></i>".repeat(5)}</span>${t("Interpreting your words…", "Deine Worte werden erkannt…")}</span>`
+/** The message field. The animation stands in it while it is empty, and below it otherwise: the learner may read a suggestion from it. */
+const draftField = (input: string) =>
+  `<div class="draft">${input}<div class="draft-status" role="status">${engaged() && !messageText() ? interpreting() : ""}</div></div>`
 export const welcome = "Давай поговорим!"
 export const welcomeMeaning = () => t("Let’s talk!", "Lass uns reden!")
 export const t = (en: string, de: string) => (s.lang === "en" ? en : de)
@@ -342,10 +383,10 @@ export function notify(message: string, kind: "message" | "tip" = "message") {
 export function nav() {
   document.documentElement.lang = s.lang
   const entries: [Page, Icon, string][] = [
-    ["alphabet", "ALargeSmall", t("Alphabet", "Alphabet")],
-    ["lessons", "BookOpen", t("Dialogues", "Dialoge")],
-    ["chat", "MessagesSquare", "Chat"],
+    ["alphabet", "Baby", "Basics"],
     ["vocab", "Layers", t("Vocabulary", "Vokabeln")],
+    ["lessons", "TalkingFace", t("Dialogues", "Dialoge")],
+    ["chat", "MessagesSquare", "Chat"],
   ]
   set(
     "#top",
@@ -355,19 +396,28 @@ export function nav() {
   )
   heading()
 }
-/** Single words of the dialogues, without phrases. The filter "Words only" shows the same ones. */
+/** The score in the page header: how many of all words or dialogues the learner has got right. */
+const highscore = (points: number, max: number, label = t("Words you got right", "Richtig gekonnte Wörter")) => {
+  return `<div class="highscore" role="img" title="${label}" aria-label="${label}: ${points} / ${max}">${icon("Trophy")}<strong>${points.toLocaleString(s.lang)}</strong> / ${max.toLocaleString(s.lang)}</div>`
+}
+/** Single words of level A0 and the dialogues, without phrases. The filter "Words only" shows the same ones. */
 const wordCount = cardsFor("", lessons[0], new Map(), true).length
 function heading() {
   const spokenForms = wordCount.toLocaleString(s.lang)
   let eyebrow = t("SPEAKING PRACTICE", "SPRECHTRAINING"),
     title = "Chat",
-    note = t("Learn to speak and write freely", "Frei sprechen und schreiben lernen"),
+    note = t("Learn to speak and write freely. The AI runs locally in your browser.", "Frei sprechen und schreiben lernen. Die KI läuft lokal im Browser."),
     controls = ""
-  if (s.page === "chat") eyebrow = t("LOCAL CHAT · A1–A2", "LOKALER CHAT · A1–A2")
+  if (s.page === "chat") {
+    eyebrow = t("LOCAL AI CHAT", "LOKALER KI-CHAT")
+    controls = `<label for="chat-level">${t("Level", "Niveau")}</label><select id="chat-level" class="select" title="${t("How difficult your partner speaks", "Wie schwierig dein Gegenüber spricht")}">${Object.keys(levels).map((level) => `<option key="${level}" ${s.level === level ? "selected" : ""}>${level}</option>`).join("")}</select>`
+  }
   if (s.page === "alphabet") {
-    eyebrow = t("33 LETTERS · 99 WORDS", "33 BUCHSTABEN · 99 WÖRTER")
-    title = t("Alphabet", "Alphabet")
-    note = t("Practice pronunciation and spelling", "Aussprache und Schreibweise üben")
+    eyebrow = t("FIRST STEPS · A0", "GRUNDLAGEN · A0")
+    title = "Basics"
+    note = t("Letters, numbers, time and prices", "Buchstaben, Zahlen, Uhrzeit, Preise")
+    const { started, total, standing } = basicsScore()
+    controls = `<small id="challenge">${standing.map((part) => `<span>${part}</span>`).join("")}</small>` + highscore(started, total)
   } else if (s.page === "lessons") {
     eyebrow =
       t("DIALOGUE ", "DIALOG ") +
@@ -382,7 +432,9 @@ function heading() {
     note =
       `<span style="--chars:${lesson().ru.length}">${esc(lesson().ru)}</span>` +
       ib("title-ru", "Volume2", t("Read the Russian title aloud", "Russischen Titel vorlesen"), wait)
+    const played = lessons.filter(({ id }) => s.played.has(id)).length
     controls =
+      highscore(played, lessons.length, t("Dialogues you completed", "Geschaffte Dialoge")) +
       btn("choose", icon("LayoutGrid") + t("All dialogues", "Alle Dialoge"), "outline", trigger("choose")) +
       ib(
         "prevLesson",
@@ -400,12 +452,13 @@ function heading() {
       )
   } else if (s.page === "vocab") {
     const blocked = engaged() || s.grading
-    eyebrow = t(`${spokenForms} WORDS · A1 TO B2`, `${spokenForms} WÖRTER · A1 BIS B2`)
+    eyebrow = t(`${spokenForms} WORDS · A0 TO B2`, `${spokenForms} WÖRTER · A0 BIS B2`)
     title = t("Vocabulary", "Vokabeln")
     note = s.all
       ? t("Look up every card", "Alle Karten nachschlagen")
       : t("Learn new words with spaced repetition", "Neue Wörter mit Spaced Repetition lernen")
     controls =
+      highscore(words.filter((card) => isKnown(s.reviews.get(card.id))).length, words.length) +
       btn(
         "browse",
         icon(s.all ? "ArrowLeft" : "Layers") + (s.all ? t("Review", "Lernen") : t("All cards", "Alle Karten")),
@@ -421,9 +474,10 @@ function heading() {
 }
 /** The phrase that the avatar shows and reads. Chat has its own. */
 export function shown() {
+  if (s.noted) return s.noted
   if (s.page === "lessons") return current()
   if (s.page === "vocab") return s.current
-  if (s.page === "alphabet") return s.tab === "letters" ? letterWord() : s.example
+  if (s.page === "alphabet") return s.tab === "rules" ? s.example : tableWord()
 }
 /** The speaker button and, above it, a slider from silent to 150 percent. */
 function volumeControl() {
@@ -465,15 +519,17 @@ export function stage() {
   const sub = reference
     ? hide.ru
     : p
-      ? isAlphabet || (translating() && (isLesson || s.revealed))
+      ? isAlphabet || (translating() && (!!s.noted || isLesson || s.revealed))
         ? p[s.lang]
         : ""
       : isChat && !s.messages.length && s.translations
         ? welcomeMeaning()
         : ""
-  const gloss = isChat ? s.messages.at(-1) : undefined
+  // Chat shows its last message, unless something was translated since.
+  const inTalk = isChat && !s.noted
+  const gloss = inTalk ? s.messages.at(-1) : undefined
   const subtitle = gloss ? s.translations && gloss.translations?.[s.lang] : sub
-  const readMeaning = isChat ? (gloss ? "listen-gloss-" + (s.messages.length - 1) : "listen-hello") : reference ? "hear-reference" : "translate"
+  const readMeaning = inTalk ? (gloss ? "listen-gloss-" + (s.messages.length - 1) : "listen-hello") : reference ? "hear-reference" : "translate"
   const setup = isChat && s.model !== "ready"
   const blocked = engaged() || s.grading
   const prev = ib(
@@ -523,7 +579,7 @@ export function stage() {
   const speed = btn("speed", player.rate + "×", "ghost", `aria-label="${t("Playback speed", "Tempo")} · ${player.rate}×"`)
   const volume = volumeControl()
   // Every view has this button right behind the large text.
-  const target = !isChat ? "hear" : s.messages.length ? "listen-reply-" + (s.messages.length - 1) : "listen-welcome"
+  const target = !inTalk ? "hear" : s.messages.length ? "listen-reply-" + (s.messages.length - 1) : "listen-welcome"
   const wait = isChat ? s.recording || (s.messages.length ? s.busy : s.playing) : !isAlphabet && blocked
   const hear = ru ? ib(target, "Volume2", t("Read aloud", "Vorlesen"), wait ? "disabled" : "") : ""
   set(
@@ -532,15 +588,15 @@ export function stage() {
  ${isLesson ? `<div id="track"><progress class="progress" max="${lesson().lines.length}" value="${s.line + 1}" data-size="xs" aria-label="${t("Line", "Zeile")}"></progress><span>${s.line + 1} / ${lesson().lines.length}</span></div>` : ""}
  <div id="transport" class="flex items-center justify-between">${speed}<div class="flex items-center gap-3">${isLesson ? prev + play + next : isChat ? (setup ? badge("LFM2.5 · 350M") : mic + (!s.recording && (s.busy || s.playing) ? ib("stop", "Square", t("Stop reply", "Antwort stoppen")) : "")) : p ? ((isAlphabet ? s.tab === "rules" : s.all) ? play : prev + play + next) : ""}</div>${volume}</div>`,
   )
-  // Which card comes before and after depends on the one that the stage shows.
-  if (s.page === "vocab") {
-    heading()
-    markCard()
-  }
+  // The score changes with every answer. Which card comes before and after depends on the one that the stage shows.
+  if (s.page === "vocab" || s.page === "alphabet") heading()
+  if (s.page === "vocab") markCard()
 }
 function options(includeLesson = false) {
   const collections = includeLesson
-    ? (s.chatDeck.length ? `<option value="chat">${t("This chat", "Dieser Chat")}</option>` : "") + `<option value="lesson">${t("Current dialogue", "Aktueller Dialog")} · ${lesson()[s.lang]}</option>`
+    ? `<option value="a0">${t("Basic words · A0", "Grundwortschatz · A0")}</option>` +
+      (s.chatDeck.length ? `<option value="chat">${t("This chat", "Dieser Chat")}</option>` : "") +
+      `<option value="lesson">${t("Current dialogue", "Aktueller Dialog")} · ${lesson()[s.lang]}</option>`
     : ""
   return `<option value="">${t("All topics", "Alle Themen")}</option>${collections}${topics.map((topic) => `<option value="${topic.id}">${topic[s.lang]}</option>`).join("")}`
 }
@@ -720,7 +776,7 @@ export function dialogs() {
  <label class="label"><input class="switch" type="checkbox" id="auto-send" ${s.autoSend ? "checked" : ""}>${t("Send spoken messages automatically", "Gesprochene Nachrichten automatisch senden")}</label>
  <p>${t("In chat and dialogues. When off, your words wait in the text field until you press Enter.", "In Chat und Dialogen. Ausgeschaltet wartet dein Text im Eingabefeld, bis du Enter drückst.")}</p>
  <h3>${t("Progress", "Lernstand")}</h3>
- <p>${t("Your cards and points are stored in this browser only. A file keeps a copy or takes them to another browser.", "Deine Karten und Punkte liegen nur in diesem Browser. Mit einer Datei sicherst du sie oder nimmst sie in einen anderen Browser mit.")}</p>
+ <p>${t("Your cards, points and completed dialogues are stored in this browser only. A file keeps a copy or takes them to another browser.", "Deine Karten, Punkte und geschafften Dialoge liegen nur in diesem Browser. Mit einer Datei sicherst du sie oder nimmst sie in einen anderen Browser mit.")}</p>
  <div class="flex flex-wrap gap-2">${btn("progress-save", icon("Download") + t("Save to a file", "Als Datei sichern"), "outline")}${btn("progress-load", icon("Upload") + t("Load from a file", "Aus Datei laden"), "outline")}</div>
  <input type="file" id="progress-file" accept=".json,application/json" aria-label="${t("Load from a file", "Aus Datei laden")}" hidden>`
   const settings = `<div class="tabs" role="tablist" aria-label="${t("Settings", "Einstellungen")}">${tabs}</div>
@@ -776,25 +832,31 @@ function sentenceBubble(p: Sentence, action: string, sign: Icon, title: string, 
   const off = attrs.includes("disabled") ? "disabled" : ""
   const speaker = (target: string, label: string) => ib(target, "Volume2", label, off)
   return `<div class="bubble offer" ${look}><div class="bubble-content">${hear ? icon(sign) : ""}<div class="phrasing">
-      <div class="offer-line"><button type="button" class="offer-send" data-action="${action}" title="${title}" ${attrs}><strong lang="ru">${words}</strong></button>${hear ? speaker(hear, t("Read aloud", "Vorlesen")) : icon(sign)}</div>
+      <div class="offer-line"><button type="button" class="offer-take" data-action="${action}" title="${title}" ${attrs}><strong lang="ru">${words}</strong></button>${hear ? speaker(hear, t("Read aloud", "Vorlesen")) : icon(sign)}</div>
       ${s.translations ? `<div class="offer-line"><span lang="${s.lang}">${esc(p[s.lang])}</span>${speaker(native, t("Read translation aloud", "Übersetzung vorlesen"))}</div>` : ""}
     </div></div></div>`
 }
-/** What the learner could say next, the same in lessons and chat. */
+/** What the learner says next. A dialogue wants exactly this sentence, a chat only suggests one. */
 function suggestion(role: Role | undefined, bubbles: string, { before = "", after = "" } = {}) {
   const name = esc(s.name)
-  const label = name ? t(`${name} could say`, `${name} könnte sagen`) : t("You could say", "Du könntest sagen")
+  const label =
+    s.page === "lessons"
+      ? t("Repeat exactly", "Sprich genau nach")
+      : name
+        ? t(`${name} could say`, `${name} könnte sagen`)
+        : t("You could say", "Du könntest sagen")
   return `<div class="message suggestion" data-align="end" data-size="sm">${before}<div class="message-content">
     <div class="message-header"><span class="message-name">${label}</span>${role ? `<span class="speaker">${learnerRole(role)}</span>` : ""}</div>
     ${bubbles}
    </div>${after}</div>`
 }
+const takeLabel = () => t("Write into the message field", "Ins Textfeld übernehmen")
 const mineBubble = 'data-align="end" data-variant="tinted"'
-/** Tapping a suggestion in chat reads it aloud and sends it. The speaker beside each language only reads that. */
+/** Tapping a suggestion in chat writes it into the message field. The speakers beside it read it aloud. */
 function chatSuggestion(items: [Sentence, string][]) {
   const attrs = s.busy || engaged() ? "disabled" : ""
   const bubbles = items.map(([p, action]) =>
-    sentenceBubble(p, action, "Send", t("Read aloud and send", "Vorlesen und senden"), {
+    sentenceBubble(p, action, "PenLine", takeLabel(), {
       look: mineBubble,
       attrs,
       hear: "hear-" + action,
@@ -807,6 +869,25 @@ function chatSuggestion(items: [Sentence, string][]) {
 const translating = () => (s.page === "vocab" ? s.showRussian : s.translations)
 const translationSwitch = () =>
   `<div class="switch-item flex items-center gap-2"><label for="translation">${t("Translation", "Übersetzung")}</label><input id="translation" type="checkbox" class="switch" role="switch" ${translating() ? "checked" : ""}></div>`
+/** Beside the switch: the next message is translated instead of sent. */
+const quickButton = (off = false) => {
+  const label = t("Translate", "Übersetzen")
+  return btn("quick", icon("Languages") + `<span>${label}</span>`, "outline", `aria-pressed="${!!s.quick}" aria-label="${label}" title="${t("Say it in English and see it in Russian", "Auf Deutsch sagen, auf Russisch sehen")}" ${off || engaged() ? "disabled" : ""}`)
+}
+/** What the conversation ends with now. */
+export const here = () => (s.page === "chat" ? s.messages.at(-1) : s.dialogue.turn + "/" + s.dialogue.replies.length)
+/** The quick translations that were made at this point of the conversation. */
+const quicksAfter = (point: unknown) =>
+  s.quicks[s.page as "chat" | "lessons"].filter((q) => q.after === point).map((q) => {
+    const off = s.busy || engaged() ? "disabled" : ""
+    const own = q[q.lang]
+    const read = q.ru ? ib("read-" + q.id, "Volume2", t("Read aloud", "Vorlesen"), off) : ""
+    const words = q.ru && s.translations ? glossed(q.ru, q.lang === s.lang ? { sentence: own } : {}, "", read) : withButton(q.ru || "…", read)
+    return `<div class="session-item quick" data-message-id="${q.id}" key="${q.id}"><div class="message">${face(s.teacher)}<div class="message-content">
+    <div class="message-header"><span class="message-name">${teachers[s.teacher][s.lang]}</span><small>${icon("Languages")}${t("Quick translation", "Schnellübersetzung")}</small></div>
+    <div class="bubble"><div class="bubble-content"><p lang="ru">${words}</p><p lang="${q.lang}">${withButton(own, ib("own-" + q.id, "Volume2", t("Read your text aloud", "Deinen Text vorlesen"), off))}</p></div></div>
+    </div></div></div>`
+  })
 const session = () => document.getElementById("lesson-session")
 /** A dialogue that opens is there at once. Messages that join it later slide in. */
 function slideLater() {
@@ -829,9 +910,9 @@ function lines() {
       own = i % 2 === 1,
       saved = s.reviews.has(p.id)
     const attrs = `${s.line === i ? 'aria-current="true"' : ""} ${busy ? "disabled" : ""}`
-    // A tap on the learner's line sends it, as in chat. Its speaker only reads it.
+    // A tap on the learner's line writes it into the message field, as in chat. Its speaker reads it.
     const bubble = own
-      ? sentenceBubble(p, "send-line", "Send", t("Read aloud and send", "Vorlesen und senden"), {
+      ? sentenceBubble(p, "line", "PenLine", takeLabel(), {
           look: mineBubble,
           attrs,
           hear: "line-" + i,
@@ -859,11 +940,9 @@ function lines() {
     return `<div class="session-item line" data-message-id="${p.id}" key="${p.id}">${message}</div>`
   }
   const rows: string[] = []
-  // The answer follows once the learner's line has been heard.
-  const turn = d.turn - (s.sending ? 2 : 0)
-  const finished = d.finished && !s.sending
-  for (let i = 0; i < lesson().lines.length && i <= turn; i += 2) {
-    rows.push(reference(i))
+  let replies = 0
+  for (let i = 0; i < lesson().lines.length && i <= d.turn; i += 2) {
+    rows.push(reference(i), ...quicksAfter(i + "/" + replies))
     d.replies.forEach((reply, idx) => {
       if (reply.line !== i + 1) return
       const label = learnerName() + (reply.audio ? t(" · Voice", " · Sprache") : "")
@@ -877,34 +956,36 @@ function lines() {
     </div>
     ${reply.accepted ? ib("line-" + reply.line, "Volume2", t("Hear the suggested reply", "Vorschlag anhören"), busy ? "disabled" : "") : ""}
    </div></div>`)
+      replies = idx + 1
+      rows.push(...quicksAfter(i + "/" + replies))
     })
   }
-  if (!d.finished && !s.sending) {
+  if (!d.finished) {
     if (d.retry)
       rows.push(
         `<div class="session-item retry" key="retry-${d.turn}">${t("Try again or continue", "Nochmal versuchen oder weiter")} ${btn("accept-reply", t("Continue", "Weiter") + icon("ArrowRight"), "outline", busy ? "disabled" : "")}</div>`,
       )
-    rows.push(reference(d.turn + 1))
+    if (!s.replying) rows.push(reference(d.turn + 1))
   }
   const progress = `<span class="badge" data-variant="secondary">${Math.min(d.turn / 2 + 1, lesson().lines.length / 2)} / ${lesson().lines.length / 2}</span>`
   const restart = ib("restart-lesson", "RotateCcw", t("Restart dialogue", "Dialog neu starten"))
   const learn = btn("lesson-words", icon("Layers") + `<span>${t("Words", "Wörter")}</span>`, "outline", `aria-label="${t("Words", "Wörter")}" title="${t("Words", "Wörter")}" ${trigger("words")}`)
-  const composer = `${meter()}<form id="lesson-composer" aria-label="${t("Your reply", "Deine Antwort")}">
+  const composer = `${meter()}<form id="lesson-composer" ${s.quick ? "data-quick" : ""} aria-label="${t("Your reply", "Deine Antwort")}">
     ${micButton(t("Speak your reply", "Antwort sprechen"))}
-    <input id="lesson-text" type="text" name="answer" class="input" lang="ru" aria-label="${t("Your answer in Russian", "Deine Antwort auf Russisch")}" placeholder="${placeholder(t("Type in Russian…", "Auf Russisch schreiben…"))}" aria-describedby="draft-hint" value="${esc(d.draft)}" autocomplete="off" maxlength="320" ${keyMode()}>
+    ${draftField(`<input id="lesson-text" type="text" name="answer" class="input" lang="${s.quick ? s.lang : "ru"}" aria-label="${s.quick ? t("Text to translate", "Text zum Übersetzen") : t("Your answer in Russian", "Deine Antwort auf Russisch")}" placeholder="${placeholder(t("Type in Russian…", "Auf Russisch schreiben…"))}" aria-describedby="draft-hint" value="${esc(d.draft)}" autocomplete="off" maxlength="320" ${keyMode()}>`)}
     ${s.dictated ? "" : floatingKeys()}
-    <button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}" ${busy || s.hearing ? "disabled" : ""}>${icon("Send")}</button>
+    <button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}">${icon("Send")}</button>
     </form><small id="draft-hint" role="status">${hintText()}</small>`
   const done = `<div class="lesson-done" role="status">${icon("CheckCircle2")}${t("Dialogue complete", "Dialog abgeschlossen")}
     ${s.lesson < lessons.length - 1 ? btn("nextLesson", t("Next dialogue", "Nächster Dialog") + icon("ArrowRight"), "default") : btn("choose", t("All dialogues", "Alle Dialoge"), "default")}</div>`
-  const head = `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div><div class="chat-tools">${translationSwitch()}${learn}</div>${packButton()}</div>`
+  const head = `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div><div class="chat-tools">${quickButton(d.finished)}${translationSwitch()}${learn}</div>${packButton()}</div>`
   const frame = (content = "") =>
     `<section class="session" id="lesson-session" key="session-${lesson().id}" data-lesson="${lesson().id}" aria-label="${name}" data-default-position="end">${content}</section>`
   const viewport = (content = "") =>
     `<div class="session-viewport" id="rows" role="region" tabindex="0" aria-label="${t("Messages", "Nachrichten")}">${content}</div>`
   const messages = `<div class="session-content" id="messages" role="log" aria-relevant="additions">${rows.join("")}</div>
     <button type="button" class="session-scroll-button" id="latest" data-to="end" aria-label="${t("Latest message", "Letzte Nachricht")}"></button>`
-  const footer = `<div class="session-footer" id="lesson-footer">${finished ? done : composer}</div>`
+  const footer = `<div class="session-footer" id="lesson-footer">${d.finished ? done : composer}</div>`
   const open = session()
   if (open?.dataset.lesson !== lesson().id) return { head, body: frame(viewport(messages) + footer) }
   // The session component owns an open dialogue: its frame, where it scrolls and the button at its end.
@@ -940,14 +1021,18 @@ function deckHeader() {
 }
 const pic = (p: Phrase, large = false) =>
   `<img key="picture-${p.id}" class="${large ? "flash-art" : "card-thumb"}" src="${picture(p).slice(1)}" alt="" ${large ? 'decoding="sync"' : 'loading="lazy" decoding="async"'}>`
-/** A card in a list. A tap on the row or the first speaker reads the Russian aloud, the second speaker the translation. */
-function cardRow(p: Phrase, marked = false) {
+/**
+ * A card in a list. A tap on the row or the first speaker reads the Russian aloud, the second speaker the translation.
+ * The list of all cards also shows the sentence of a word of level A0.
+ */
+function cardRow(p: Phrase, marked = false, example?: Phrase) {
   const meaning = p[s.lang]
   const speaker = (action: string, label: string) =>
     ib(action + p.id, "Volume2", esc(`${label} · ${action === "listen-" ? p.ru : meaning}`), action === "listen-" ? "data-wide" : "")
   return `<div class="word-row" key="row-${p.id}" ${marked ? 'aria-current="true"' : ""}>${pic(p)}<div class="phrasing">
     <strong lang="ru">${withButton(p.ru, speaker("listen-", t("Read aloud", "Vorlesen")))}</strong>
     <span lang="${s.lang}">${withButton(meaning, speaker("native-", t("Read translation aloud", "Übersetzung vorlesen")))}</span>
+    ${example ? `<small><span lang="ru">${withButton(example.ru, ib("listen-" + example.id, "Volume2", esc(`${t("Listen to the whole sentence", "Ganzen Satz anhören")} · ${example.ru}`)))}</span> <span lang="${s.lang}">${esc(example[s.lang])}</span></small>` : ""}
   </div></div>`
 }
 /** The words of a lesson or chat, with a button to practice them. */
@@ -967,7 +1052,7 @@ function markCard() {
 }
 const cardList = () =>
   listed()
-    .map((p) => cardRow(p, p.id === s.current?.id))
+    .map((p) => cardRow(p, p.id === s.current?.id, sentenceOf(p)))
     .join("") || noHits()
 export function filterCards() {
   set("#list", cardList())
@@ -976,6 +1061,8 @@ export function filterCards() {
   markCard()
 }
 
+/** The sentences of level A0 are short, so their translation tells which meaning fits. In a dialogue it is written down. */
+const inExample = (line: Phrase) => ({ line: line.id, sentence: line.id.startsWith("a0-") ? line[s.lang] : undefined })
 function cue(p: Phrase) {
   const hide = recallHidden()
   const hint = exampleFor(p, s.scope, lesson())
@@ -992,9 +1079,9 @@ function cue(p: Phrase) {
     )
   const context =
     hint && s.revealed
-      ? `<div class="examples">${btn("context", icon("Volume2") + `<span>${s.showRussian ? glossed(hint.line.ru, { line: hint.line.id }) : esc(hint.line.ru)}</span>`, "ghost", 'lang="ru" ' + busy)}${btn("context-native", icon("Volume2") + esc(hint.line[s.lang]), "ghost", `lang="${s.lang}" ` + busy)}</div>`
+      ? `<div class="examples">${btn("context", icon("Volume2") + `<span>${s.showRussian ? glossed(hint.line.ru, inExample(hint.line)) : esc(hint.line.ru)}</span>`, "ghost", 'lang="ru" ' + busy)}${btn("context-native", icon("Volume2") + esc(hint.line[s.lang]), "ghost", `lang="${s.lang}" ` + busy)}</div>`
       : hide && hint
-        ? `<div class="answer-row"><p class="cloze" lang="ru">${s.showRussian ? glossed(hint.line.ru, { line: hint.line.id }, p.ru) : esc(hint.blank)}</p>${ib("context", "Volume2", t("Listen to the whole sentence", "Ganzen Satz anhören"), busy, "secondary")}</div>`
+        ? `<div class="answer-row"><p class="cloze" lang="ru">${s.showRussian ? glossed(hint.line.ru, inExample(hint.line), p.ru) : esc(hint.blank)}</p>${ib("context", "Volume2", t("Listen to the whole sentence", "Ganzen Satz anhören"), busy, "secondary")}</div>`
         : ""
   // Listening stays possible while the spelling is hidden. Among the choices the Russian is there anyway.
   const hintRow = hide && exerciseNow() !== "choice"
@@ -1032,11 +1119,11 @@ function russianKeys() {
 }
 /** Keyboard that sticks to a message field. CSS shows it only while the field or a key has the focus. */
 export const floatingKeys = () =>
-  s.floatingKeys
+  s.floatingKeys && !s.quick
     ? `<div class="keys keys-float" id="floating-keys" role="group" aria-label="${t("Russian keyboard", "Russische Tastatur")}">${russianKeys()}</div>`
     : ""
 /** The on-screen keys replace a phone's own keyboard. */
-export const keyMode = () => `inputmode="${s.floatingKeys ? "none" : "text"}"`
+export const keyMode = () => `inputmode="${s.floatingKeys && !s.quick ? "none" : "text"}"`
 
 function typingField(prompt: string) {
   return `<div class="questionnaire-field">
@@ -1061,7 +1148,8 @@ function question(p: Phrase, list: Phrase[]) {
   }[method]
   let controls = ""
   if (method === "choice") {
-    const answers = alternatives(p, list, phrases)
+    // A beginner compares the word with other first words.
+    const answers = alternatives(p, !s.scope && sentenceOf(p) ? firstWords : list, phrases)
     controls = `<div class="questionnaire-choices" data-columns="2" lang="ru">${answers.map((a) => `<div class="choice-audio"><label class="questionnaire-choice"><input type="radio" name="answer" value="${esc(a.ru)}" required ${s.wrong.includes(a.ru) ? "disabled" : ""}><span class="questionnaire-choice-label">${esc(a.ru)}</span></label>${ib("option-" + a.id, "Volume2", esc(t("Listen to ", "Anhören · ") + a.ru))}</div>`).join("")}</div>`
   } else if (method === "type") {
     controls = typingField(prompt)
@@ -1274,32 +1362,38 @@ export function followUp(): Sentence | undefined {
   const line = quickReply(last.reply, s.messages.length) ?? last.next
   return line && learnerGender() === "f" ? { ...line, ru: feminine1st(line.ru) } : line
 }
+/** The sentences that the chat suggests now. */
+export const offers = () => (s.messages.length ? [followUp()] : openers).filter((line) => !!line)
 function log() {
   if (s.model !== "ready") return modelSetup()
-  const cue = followUp()
+  // The teacher speaks first, as in a dialogue.
+  const cue = s.replying ? undefined : followUp()
+  const first = quicksAfter(undefined).join("")
   const html =
-    s.messages.map(exchange).join("") +
+    first +
+    s.messages.map((m, i) => exchange(m, i) + quicksAfter(m).join("")).join("") +
     (cue
       ? `<div key="cue">${chatSuggestion([[cue, "cue"]])}</div>`
       : "")
-  if (html) return html
+  if (s.messages.length) return html
   return `<div id="intro"><h3>${t("Talk to ", "Sprich mit ") + teachers[s.teacher][s.lang]}</h3>
  <p>${t("Type in any language or speak Russian. I’ll reply in simple Russian.", "Schreib in deiner Sprache oder sprich Russisch. Ich antworte auf einfachem Russisch.")}</p>
- ${btn("mic", icon(s.starting ? "LoaderCircle" : "Mic") + voiceChatLabel(), s.mic ? "secondary" : "default", `aria-pressed="${s.mic}"`) + btn("roleplay", icon("MessagesSquare") + t("Practice", "Üben") + " · " + lesson()[s.lang], "secondary") + chatSuggestion(openers.map((x, i) => [x, "topic-" + i]))}</div>`
+ ${btn("mic", icon(s.starting ? "LoaderCircle" : "Mic") + voiceChatLabel(), s.mic ? "secondary" : "default", `aria-pressed="${s.mic}"`) + btn("roleplay", icon("MessagesSquare") + t("Practice", "Üben") + " · " + lesson()[s.lang], "secondary") + chatSuggestion(openers.map((x, i) => [x, "topic-" + i]))}</div>${first}`
 }
 /** Draw the conversation again. */
 export function transcript() {
   if (document.getElementById("log")) following(() => set("#log", log()))
 }
 let shownTurns = 0
+const turnsNow = () => s.messages.length + s.quicks.chat.length
 /** The newest message stays in view while `run` draws the chat, unless the learner has scrolled up to read. */
 function following(run: () => void) {
   const before = document.getElementById("log")
-  const reading = !!before && before.scrollHeight - before.scrollTop - before.clientHeight > 80 && shownTurns === s.messages.length
+  const reading = !!before && before.scrollHeight - before.scrollTop - before.clientHeight > 80 && shownTurns === turnsNow()
   run()
-  shownTurns = s.messages.length
+  shownTurns = turnsNow()
   const after = document.getElementById("log")
-  if (after && !reading && s.messages.length) after.scrollTop = after.scrollHeight
+  if (after && !reading && shownTurns) after.scrollTop = after.scrollHeight
 }
 /** Where speech is written: the message in chat or the reply in a lesson. */
 export const messageField = () => document.querySelector<HTMLInputElement>("#message, #lesson-text")
@@ -1310,7 +1404,16 @@ export const inField = () => !!messageField() && document.activeElement === mess
 export const ownDraft = () => !s.dictated && !!messageText()
 /** Below the message field: what happens to its text next. */
 function hintText() {
-  if (s.hearing || !messageText()) return ""
+  const translates = s.quick && t("Enter translates it. Nothing is sent.", "Enter übersetzt den Text. Er wird nicht gesendet.")
+  // An empty field says so itself.
+  if (!messageText()) return translates ?? ""
+  if (engaged()) return interpreting()
+  if (translates) return translates
+  const offered = s.page === "lessons" ? [s.dialogue.expected] : offers()
+  if (s.dictated && offered.some((line) => line?.ru === messageText()))
+    return s.live
+      ? t("Send it, or speak to replace it.", "Sende den Text oder sprich, um ihn zu ersetzen.")
+      : t("Enter sends it.", "Enter sendet den Text.")
   if (s.dictated)
     return !s.live
       ? t("Is that right? Enter sends it.", "Stimmt der Text? Enter sendet ihn.")
@@ -1339,14 +1442,14 @@ function chat() {
       : ""
   const info = ready ? "" : badge("WebGPU")
   const restart = ib("restart-chat", "RotateCcw", t("Restart chat", "Chat neu starten"), s.messages.length ? "" : "disabled")
-  const head = `<div class="card-header chat-head"><div class="lesson-label"><h2 class="card-title">Chat</h2>${ready ? restart : ""}</div><div class="chat-tools">${ready ? translationSwitch() : ""}${learn}${info}</div></div>
+  const head = `<div class="card-header chat-head"><div class="lesson-label"><h2 class="card-title">Chat</h2>${ready ? restart : ""}</div><div class="chat-tools">${ready ? quickButton() + translationSwitch() : ""}${learn}${info}</div></div>
   ${s.scenario ? `<div class="chat-role">${(esc(s.name) || t("Your role", "Deine Rolle")) + " · " + learnerRole(s.scenario.speakers[1])}</div>` : ""}`
   const body = `<div class="card-content" id="log" role="log" aria-live="polite">${log()}</div>${
     !ready
       ? ""
       : `<div class="card-footer">
  ${meter()}
- <form class="flex gap-2 w-full" id="composer">${micButton(t("Start voice chat", "Sprachchat starten"))}<input class="input" type="text" autocomplete="off" maxlength="2000" id="message" aria-label="${t("Message", "Nachricht")}" placeholder="${placeholder(t("Type a message…", "Nachricht schreiben…"))}" aria-describedby="draft-hint" ${keyMode()}>${s.dictated ? "" : floatingKeys()}${s.busy ? ib("stop", "Square", t("Stop reply", "Antwort stoppen"), "", "default") : `<button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}" ${s.hearing ? "disabled" : ""}>${icon("Send")}</button>`}</form><small id="draft-hint" role="status">${hintText()}</small></div>`
+ <form class="flex gap-2 w-full" id="composer" ${s.quick ? "data-quick" : ""}>${micButton(t("Start voice chat", "Sprachchat starten"))}${draftField(`<input class="input" type="text" autocomplete="off" maxlength="2000" id="message" aria-label="${s.quick ? t("Text to translate", "Text zum Übersetzen") : t("Message", "Nachricht")}" placeholder="${placeholder(t("Type a message…", "Nachricht schreiben…"))}" aria-describedby="draft-hint" ${keyMode()}>`)}${s.dictated ? "" : floatingKeys()}${s.busy ? ib("stop", "Square", t("Stop reply", "Antwort stoppen"), "", "default") : `<button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}">${icon("Send")}</button>`}</form><small id="draft-hint" role="status">${hintText()}</small></div>`
   }`
   return { head, body }
 }

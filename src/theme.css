@@ -1626,7 +1626,7 @@ body[data-page="vocab"] #panel .card-header {
 .offer + .offer {
   margin-top: 6px;
 }
-.offer-send {
+.offer-take {
   padding: 0;
   border: none;
   background: none;
@@ -1635,19 +1635,19 @@ body[data-page="vocab"] #panel .card-header {
   text-align: start;
   cursor: pointer;
 }
-.offer-send::after {
+.offer-take::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 18px;
 }
-.offer-send:focus-visible {
+.offer-take:focus-visible {
   outline: none;
 }
-.offer-send:focus-visible::after {
+.offer-take:focus-visible::after {
   outline: 2px solid var(--primary);
 }
-.offer:has(.offer-send:disabled) {
+.offer:has(.offer-take:disabled) {
   opacity: 0.6;
 }
 .offer-line {
@@ -2096,6 +2096,73 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
   flex: none;
   height: 240px;
 }
+/* While the learner speaks, an animation stands in the empty message field or below its text. */
+.draft {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.draft .input {
+  width: 100%;
+}
+.draft-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  padding-inline: 16px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.draft:has(.interpreting) .input::placeholder {
+  color: transparent;
+}
+.interpreting {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  color: var(--primary);
+  font-weight: 600;
+}
+#draft-hint .interpreting-bars {
+  height: 13px;
+}
+.interpreting-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.interpreting-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.25);
+  animation: interpreting 0.9s ease-in-out infinite alternate;
+}
+.interpreting-bars i:nth-child(2n) {
+  animation-delay: -0.6s;
+  animation-duration: 0.7s;
+}
+.interpreting-bars i:nth-child(3n) {
+  animation-delay: -0.35s;
+}
+@keyframes interpreting {
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interpreting-bars i {
+    animation-name: interpreting-calm;
+  }
+  @keyframes interpreting-calm {
+    to {
+      opacity: 0.4;
+    }
+  }
+}
 #draft-hint {
   color: var(--muted-foreground);
   font-size: 13px;
@@ -2174,9 +2241,41 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
 
 /* Alphabet: table of letters with words to repeat, and the special rules */
 #panel .abc-head {
+  container: basics / inline-size;
   flex-wrap: wrap;
   gap: 10px 12px;
   padding: 16px 20px 13px;
+}
+/* Five tabs in the full width of the panel. In a narrow panel the name moves below the icon. */
+.abc-head .tabs {
+  flex: 1 0 100%;
+}
+.abc-head .tabs .btn {
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 6px;
+  justify-content: center;
+  font-size: 13.5px;
+}
+.abc-head .tabs svg {
+  width: 17px;
+  height: 17px;
+}
+@container basics (max-width: 520px) {
+  .abc-head .tabs .btn {
+    flex-direction: column;
+    height: 46px;
+    gap: 2px;
+    padding: 0 2px;
+    font-size: 11.5px;
+  }
+}
+@container basics (max-width: 350px) {
+  .abc-head .tabs .btn {
+    padding: 0 1px;
+    font-size: 11px;
+  }
 }
 .tabs {
   display: flex;
@@ -2201,28 +2300,92 @@ nav .btn {
   color: var(--accent-foreground);
   box-shadow: 0 1px 4px rgb(28 32 50 / 0.14);
 }
-.abc-total {
+#heading label[for="chat-level"] {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+#chat-level {
+  width: auto;
+  min-width: 78px;
+  height: 40px;
+  background-color: var(--card);
+  font-weight: 700;
+}
+/* On a narrow screen the subtitle runs below the choice. */
+@media (max-width: 820px) {
+  #heading label[for="chat-level"] {
+    display: none;
+  }
+  #chat-level {
+    height: 36px;
+  }
+  body[data-page="chat"] #heading {
+    position: relative;
+  }
+  body[data-page="chat"] #heading > div:last-child {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    padding: 0;
+  }
+}
+/* Smaller letters, but the same line height as in the other views, so nothing jumps. */
+@media (min-width: 366px) and (max-width: 820px) {
+  body[data-page="chat"] #heading-note {
+    font-size: 13px;
+    line-height: calc(14 / 13 * 1.5);
+  }
+}
+.highscore {
   display: flex;
   align-items: center;
   gap: 5px;
+  margin-right: 6px;
+  white-space: nowrap;
   color: var(--muted-foreground);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
-.abc-total strong {
+.highscore strong {
   color: var(--foreground);
   font-size: 19px;
 }
-.abc-total svg {
+.highscore svg {
   color: #d99a1c;
 }
-.abc-head .progress {
-  flex-basis: 100%;
-}
-.abc-head small {
+#challenge {
+  margin-right: 8px;
   color: var(--muted-foreground);
   font-size: 12.5px;
   line-height: 1.35;
+}
+#challenge span + span::before {
+  content: " · ";
+}
+/* On a narrow screen both parts stand below the score, so the header keeps its height. */
+@media (max-width: 820px) {
+  body[data-page="alphabet"] #heading > div:last-child {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 0;
+    padding: 0;
+  }
+  body[data-page="alphabet"] #heading .highscore {
+    margin: 0;
+    line-height: 24px;
+  }
+  #challenge {
+    margin: 0;
+    font-size: 11px;
+    text-align: right;
+  }
+  #challenge span {
+    display: block;
+  }
+  #challenge span + span::before {
+    content: none;
+  }
 }
 #abc {
   container-type: inline-size;
@@ -2239,7 +2402,8 @@ nav .btn {
 #abc thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  /* Above the speakers in the rows. */
+  z-index: 2;
   padding: 8px 6px;
   background: var(--muted);
   color: var(--muted-foreground);
@@ -2420,6 +2584,40 @@ nav .btn {
 }
 #abc-composer {
   width: 100%;
+}
+
+/* Numbers, times and prices: the sign, the picture with both texts, and the points */
+.abc-sign {
+  color: var(--primary);
+  font-size: 25px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+#abc.abc-sheet tbody th {
+  width: 118px;
+}
+#abc.abc-sheet thead th:nth-child(2) {
+  text-align: left;
+}
+#abc .abc-note td {
+  padding: 13px 20px 9px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.abc-word > .word-row,
+.abc-word > .word-row:hover {
+  gap: 13px;
+  padding: 0;
+  background: none;
+}
+.abc-word > .word-row small {
+  display: block;
+  font-size: 13px;
 }
 
 #abc.abc-rules {
@@ -2665,6 +2863,34 @@ nav .btn {
   #abc tbody .abc-word {
     grid-column: 2 / 5;
   }
+  #abc.abc-sheet tbody tr {
+    grid-template-columns: 82px minmax(0, 1fr) 46px;
+  }
+  #abc.abc-sheet tbody .abc-note {
+    display: block;
+    padding: 0;
+  }
+  #abc.abc-sheet tbody .abc-note td {
+    display: block;
+    padding: 11px 14px 8px;
+  }
+  #abc.abc-sheet tbody th {
+    grid-row: auto;
+    padding-left: 6px;
+  }
+  #abc.abc-sheet tbody .abc-word {
+    grid-column: auto;
+  }
+  .abc-sign {
+    font-size: 21px;
+  }
+  .abc-sheet .abc-word img {
+    width: 66px;
+    height: 44px;
+  }
+  .abc-sheet .abc-text strong {
+    font-size: 16px;
+  }
   .abc-listen {
     justify-self: start;
   }
@@ -2706,10 +2932,11 @@ nav .btn {
   nav .btn svg {
     display: none;
   }
-  .abc-total {
+  .highscore {
+    margin: 0;
     font-size: 12px;
   }
-  .abc-total strong {
+  .highscore strong {
     font-size: 16px;
   }
   .tabs .btn {
@@ -2734,10 +2961,35 @@ nav .btn {
     font-size: 12px;
   }
 }
-/* On a phone the vocabulary buttons stand beside the title only. The lines above and below it have the whole width. */
-@media (max-width: 520px) {
+/* On a narrow screen the vocabulary buttons stand beside the title only. The lines above and below it have the whole width. */
+@media (max-width: 820px) {
   body[data-page="vocab"] #heading {
     position: relative;
+  }
+  /* Three buttons take the width beside the title, so the score stands above them. */
+  body[data-page="vocab"] #heading .highscore {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+  }
+  /* The title of a dialogue needs the width as well. */
+  body[data-page="lessons"] #heading > div:last-child {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0;
+  }
+  body:is([data-page="vocab"], [data-page="lessons"]) #heading .highscore {
+    margin: 0;
+    line-height: 20px;
+    font-size: 12px;
+  }
+  body:is([data-page="vocab"], [data-page="lessons"]) #heading .highscore strong {
+    font-size: 15px;
+  }
+  body:is([data-page="vocab"], [data-page="lessons"]) #heading .highscore svg {
+    width: 16px;
+    height: 16px;
   }
   body[data-page="vocab"] #heading > div:last-child {
     position: absolute;
@@ -2753,6 +3005,9 @@ nav .btn {
 @media (max-width: 365px) {
   body[data-page="vocab"] #heading-note {
     font-size: 11px;
+  }
+  body:is([data-page="vocab"], [data-page="lessons"]) #heading .highscore svg {
+    display: none;
   }
 }
 /* On a laptop the keyboard needs the height. */
@@ -3048,6 +3303,14 @@ body[data-page="lessons"] #heading h1 {
   width: 16px !important;
   height: 16px !important;
 }
+.word-row small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
 .word-row .btn[data-wide] {
   position: static;
 }
@@ -3077,7 +3340,11 @@ body[data-page="lessons"] #heading h1 {
 }
 
 /* Settings: three tabs, and only the open one scrolls */
+#settings .dialog-header {
+  margin-bottom: 12px;
+}
 #settings .dialog-body {
+  margin-top: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -3142,4 +3409,66 @@ body[data-page="lessons"] #heading h1 {
   #tools {
     gap: 2px;
   }
+}
+
+/* The next message is translated: a blue aura around the field, and later a blue bubble. */
+:root {
+  --quick: #1f7ae0;
+}
+.chat-tools .btn[data-action="quick"][aria-pressed="true"] {
+  background: var(--quick);
+  border-color: var(--quick);
+  color: white;
+}
+form[data-quick] .draft .input {
+  border-color: var(--quick);
+  background: #eef6ff;
+  animation: aura 2.4s ease-in-out infinite alternate;
+}
+form[data-quick] :is(.btn[type="submit"], .interpreting) {
+  --primary: var(--quick);
+}
+form[data-quick] .btn[type="submit"] {
+  background: var(--quick);
+}
+@keyframes aura {
+  from {
+    box-shadow:
+      0 0 0 3px rgb(31 122 224 / 0.16),
+      0 0 14px 2px rgb(31 122 224 / 0.3);
+  }
+  to {
+    box-shadow:
+      0 0 0 4px rgb(31 122 224 / 0.26),
+      0 0 26px 7px rgb(31 122 224 / 0.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  form[data-quick] .draft .input {
+    animation: none;
+    box-shadow:
+      0 0 0 3px rgb(31 122 224 / 0.2),
+      0 0 20px 4px rgb(31 122 224 / 0.38);
+  }
+}
+#panel .quick .bubble-content {
+  display: block;
+  background: #dcecff;
+  border-color: #b4d5fb;
+  color: #0c3566;
+}
+#panel .quick :is(rt, .btn, p + p) {
+  color: #2a5f9e;
+}
+.quick .message-header small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--quick);
+  font-weight: 650;
+}
+#panel .quick .message-header svg {
+  width: 13px;
+  height: 13px;
+  color: inherit;
 }

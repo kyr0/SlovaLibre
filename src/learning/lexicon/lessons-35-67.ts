@@ -77,7 +77,7 @@ export const middle = {
 полотенцем|towel|Handtuch|🧖
 ура|hooray|hurra|🎉
 будем|we will|wir werden|🔜
-пока|for now|erst mal|⏳
+пока|bye, for now|tschüss, erst mal|⏳
 белое|whites|Weißwäsche|⚪
 белая|white|weiß|⚪
 рубашка|shirt|Hemd|👔

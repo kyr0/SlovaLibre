@@ -25,7 +25,7 @@ const table = `
  дверь - door|Tür
  де́рево 🌳 tree|Baum
 Е|wie je in „jetzt“|like ye in “yes”
- еда́ 🍲 food|Essen
+ еда́ - food|Essen
  ель 🌲 spruce|Fichte
  ено́т 🦝 raccoon|Waschbär
 Ё|wie jo in „Joch“, immer betont|like yo in “yo-yo”, always stressed
@@ -62,7 +62,7 @@ const table = `
  мост - bridge|Brücke
 Н|wie n in „Nase“|like n in “nose”
  нос 👃 nose|Nase
- ночь 🌙 night|Nacht
+ ночь - night|Nacht
  нож - knife|Messer
 О|offen, wie o in „Sonne“|like o in “more”
  о́блако ☁️ cloud|Wolke
@@ -77,12 +77,12 @@ const table = `
  ро́за 🌹 rose|Rose
  рука́ ✋ hand|Hand
 С|wie ß in „Fuß“|like s in “sun”
- сок 🧃 juice|Saft
+ сок - juice|Saft
  соба́ка 🐕 dog|Hund
  сыр - cheese|Käse
 Т|wie t in „Stein“, ohne Hauch|like t in “stop”
  торт 🎂 cake|Torte
- такси́ 🚕 taxi|Taxi
+ такси́ - taxi|Taxi
  телефо́н - phone|Telefon
 У|wie u in „Uhr“|like oo in “moon”
  у́тка - duck|Ente
@@ -119,9 +119,9 @@ const table = `
 Ы|dumpfes i, Zunge weit hinten|like i in “ill”, tongue far back
  мы́ло - soap|Seife
  мышь 🐁 mouse|Maus
- сын 👦 son|Sohn
+ сын - son|Sohn
 Ь|Weichheitszeichen: stumm, macht weich|soft sign: silent, it softens
- соль 🧂 salt|Salz
+ соль - salt|Salz
  письмо́ ✉️ letter|Brief
  день - day|Tag
 Э|wie e in „Ende“|like e in “end”
@@ -169,7 +169,7 @@ export const letterWords = letters.flatMap((entry) => entry.words)
 const spelling = (ru: string) => ru.replaceAll("ё", "е")
 /** Words that sound the same share a key: a final б, в, г, д, ж or з turns voiceless, and ь is silent after ж and ш. */
 const devoiced: Record<string, string> = { б: "п", в: "ф", г: "к", д: "т", ж: "ш", з: "с" }
-const sound = (ru: string) =>
+export const sound = (ru: string) =>
   spelling(ru)
     .replace(/([жшчщ])ь$/, "$1")
     .replace(/(.)\1/g, "$1")

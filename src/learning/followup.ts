@@ -57,7 +57,7 @@ export function quickReply(reply: string, turn: number): Line | undefined {
 /** One short sentence of the model's English, or nothing if it is too long or only repeats the tutor. */
 export function usableAnswer(raw: string, reply: string) {
   const text = raw.replace(/^\s*Alex:\s*/iu, "").split("\n", 1)[0].trim()
-  const [first = "", second = ""] = text.match(/[^.!?]+[.!?]+/gu) ?? []
+  const [first = "", second = ""] = text.match(/(?:[^.!?]|\.\d)+[.!?]+/gu) ?? []
   const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\d']+/gu) ?? []
   // Asked about "your dog", the model sometimes answers about "your dog" as well.
   const asked = new Set(reply.toLowerCase().match(/\byour \p{L}+/gu))

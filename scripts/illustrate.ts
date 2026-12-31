@@ -3,8 +3,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { lessons, words, topicOf } from "../src/learning/content"
 import { cues, sceneCues } from "../src/learning/lexicon"
 import { letterCues } from "../src/learning/alphabet"
+import { sheets } from "../src/learning/sheets"
 import { headerArt } from "./header-art"
 import { sceneArt } from "./scene-art"
+import { sheetArt, sheetCues } from "./sheet-art"
 
 // Twemoji has no skirt. Drawn for SlovaLibre in the same 36 × 36 frame.
 const drawings = new Map([
@@ -14,7 +16,7 @@ const drawings = new Map([
   ],
 ])
 const graphics = new Map(drawings)
-for (const cue of new Set([...cues.values(), ...letterCues.values(), ...Array.from(sceneCues.values()).flat()])) {
+for (const cue of new Set([...cues.values(), ...letterCues.values(), ...Array.from(sceneCues.values()).flat(), ...sheetCues])) {
   if (drawings.has(cue)) continue
   const key = Array.from(cue)
     .filter((ch) => ch !== "\ufe0f" || cue.includes("\u200d"))
@@ -46,7 +48,7 @@ const palettes = [
   ["#ffe1a3", "#fffae7", "#fbd089", "#eda463", "#d68649"],
   ["#bdece8", "#f4fffe", "#94d8dd", "#62afb9", "#327790"],
 ]
-function cardArt(id: string, cue: string) {
+function cardArt(id: string, content: string) {
   const seed = [...id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 7)
   const [sky, haze, middle, leaf, spot] = palettes[seed % palettes.length]
   const y = 30 + ((seed >> 4) & 31),
@@ -76,7 +78,7 @@ function cardArt(id: string, cue: string) {
  </g>
  <circle cx="120" cy="75" r="63" fill="url(#glow)"/>
  <ellipse cx="120" cy="135" rx="49" ry="6" fill="${spot}" opacity=".24"/>
- ${draw(cue, 65, 21, 110)}
+ ${content}
  </g></svg>`
 }
 const seen = new Set<string>()
@@ -90,8 +92,9 @@ async function save(path: string, svg: string, own = false) {
 }
 await mkdir("public/pictures", { recursive: true })
 await mkdir("public/scenes", { recursive: true })
-for (const p of words) await save("pictures/" + p.id, cardArt(p.id, cues.get(p.id)!))
-for (const [id, cue] of letterCues) await save("pictures/" + id, cardArt(id, cue), drawings.has(cue))
+for (const p of words) await save("pictures/" + p.id, cardArt(p.id, draw(cues.get(p.id)!, 65, 21, 110)))
+for (const [id, cue] of letterCues) await save("pictures/" + id, cardArt(id, draw(cue, 65, 21, 110)), drawings.has(cue))
+for (const [id, content, own] of sheetArt(draw)) await save("pictures/" + id, cardArt(id, content), own)
 for (const l of lessons)
   await save("scenes/" + l.id, sceneArt(l.id, topicOf(l).id, sceneCues.get(l.id)!, draw))
 for (const [view, svg] of Object.entries(headerArt)) await save("scenes/view-" + view, svg, true)
@@ -100,7 +103,9 @@ console.log(
   words.length,
   "cards,",
   letterCues.size,
-  "alphabet words and",
+  "alphabet words,",
+  sheets.flatMap((sheet) => sheet.words).length,
+  "numbers, times and prices and",
   lessons.length,
   "lessons with",
   graphics.size,

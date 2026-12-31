@@ -43,11 +43,11 @@ try {
   const dev = await start("--dev")
   const page = await browser.newPage()
   await page.goto(dev.url)
-  await page.waitForSelector("#lesson-composer")
+  await page.waitForSelector("#abc")
   const html = await Bun.file(copy + "/src/index.html").text()
   await Bun.write(copy + "/src/index.html", html.replace(/<title>.*?<\/title>/, "<title>Changed while running</title>"))
   await page.waitForFunction(() => document.title === "Changed while running", undefined, { timeout: 20000 })
-  await page.waitForSelector("#lesson-composer")
+  await page.waitForSelector("#abc")
   // The build itself has no trace of the development server, so it can go online as it is.
   assert(!(await Bun.file(copy + "/dist/index.html").text()).includes("dev-reload"))
   await page.close()

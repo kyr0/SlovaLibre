@@ -5,6 +5,7 @@ import {
   lessons,
   topics,
   exampleFor,
+  firstWords,
   words,
   picture,
   spokenWords,
@@ -50,10 +51,12 @@ test("all spoken forms have a single stable card, also in lesson and topic views
     }
   }
   expect(expected.size).toBe(1010)
+  for (const p of firstWords) expected.add(p.ru.toLowerCase())
+  expect(expected.size).toBe(1076)
   expect(deck).toHaveLength(expected.size)
   expect(new Set(deck.map((p) => p.ru.toLowerCase()))).toEqual(expected)
   expect(highlights).toHaveLength(6 * lessons.length)
-  expect(words.length).toBe(1499)
+  expect(words.length).toBe(1565)
   expect(new Set(cardsFor("", lessons[0], saved))).toEqual(new Set(words))
   for (const p of additions) {
     expect(p.id).toBe(wordId(p.ru))

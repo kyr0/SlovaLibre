@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert"
-import { cardsFor, lessons, picture, spokenWords, words } from "../../src/learning/content"
+import { cardsFor, firstWords, lessons, picture, sentenceOf, spokenWords, words } from "../../src/learning/content"
 import { run, saidText } from "./page"
 
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
@@ -9,14 +9,33 @@ await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehe
   const open = async (lesson: string) => {
     await page.evaluate((lesson) => localStorage.setItem("lesson", lesson), lesson)
     await page.reload()
-    await page.waitForSelector("#lesson-composer")
+    await page.waitForSelector("#abc")
+    await click("lessons")
   }
   await open("hello")
+  // The words of level A0 come first, each in a short sentence. The other choices are first words too.
+  await click("vocab")
+  const [yes] = firstWords
+  assert.equal(await page.locator("#russian").innerText(), yes.en)
+  assert.equal(await saidText(page.locator(".cloze")), "___, это я.")
+  await reads(sentenceOf(yes)!.ru, () => click("context"))
+  const choices = await page.locator("#trainer .questionnaire-choice-label").allTextContents()
+  assert(choices.every((choice) => firstWords.some((word) => word.ru === choice)), choices.join())
+  // A saved line is due at once, before the new words.
+  await click("lessons")
   await click("save-0")
   await page.waitForSelector('[data-action="save-0"][aria-pressed=true]')
-  // The list of all cards.
   await click("vocab")
+  assert.equal(await page.locator("#russian").innerText(), hello.lines[0].en)
+  await page.locator("#scope").selectOption("a0")
+  // The list of all cards.
   await click("browse")
+  assert.equal(await page.locator("#list .word-row small").count(), firstWords.length)
+  assert.equal(await page.locator("#list .word-row").count(), firstWords.length)
+  // The sentence can be heard there. Its card is the marked one then.
+  await reads(sentenceOf(firstWords[2])!.ru, () => click("listen-" + sentenceOf(firstWords[2])!.id))
+  assert.equal(await page.locator("#list [aria-current] strong").innerText(), firstWords[2].ru)
+  await page.locator("#scope").selectOption("")
   assert.equal(await page.locator("#list .word-row").count(), words.length + 1)
   // Beside "All cards" the learner steps through them. The card is read aloud, marked and in view, and the page stays put.
   const step = (way: "prev" | "next") => page.locator(`#heading [data-action="${way}"]`)
@@ -89,7 +108,11 @@ await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehe
   assert.match(await page.locator("#feedback bdi").innerText(), /^[А-Яё][а-яё, ]+!$/)
   assert.equal(await page.locator("#flash h2").innerText(), "доброе утро")
   assert.equal(await page.evaluate(() => localStorage.getItem("mixedCursor")), null)
+  // The page header counts the cards whose last answer was right.
+  const score = () => page.locator("#heading .highscore").innerText()
+  assert.equal((await score()).replace(/\s/g, ""), `0/${words.length.toLocaleString("en")}`)
   await click("grade-good")
+  await page.waitForFunction(() => document.querySelector("#heading .highscore strong")!.textContent === "1")
 
   await page.waitForSelector("#trainer[data-method=type] #typed-answer")
   assert.equal(await page.locator("#russian").innerText(), "may I")

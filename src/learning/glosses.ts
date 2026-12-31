@@ -3,7 +3,8 @@ import { meaning } from "./dictionary"
 
 /**
  * What an ambiguous word means in each lesson sentence, written by a language model that saw the whole
- * sentence. "German|English" under "" is the usual meaning, also in chat. Other keys are lesson lines.
+ * sentence. "German|English" under "" is the usual meaning, also in chat. Other keys are lesson lines, and "a0" stands for
+ * all sentences of the first words.
  * A semicolon separates the meanings of a word that occurs twice in its line.
  */
 export const senses: Record<string, Record<string, string>> = {
@@ -53,7 +54,7 @@ export const senses: Record<string, Record<string, string>> = {
   },
   с: { "": "mit|with", ...at("von|from", "market-l4 food-checkout-l2 food-bill-l3 trip-platform-l0") },
   со: { "": "mit|with", "trip-platform-l1": "von|from", "care-doctor-l3": "seit|since" },
-  есть: { "": "es gibt|there is", "kid-snack-l0": "essen|to eat", "kid-dark-l2": "ist|is" },
+  есть: { "": "es gibt|there is", "kid-snack-l0": "essen|to eat", "kid-dark-l2": "ist|is", a0: "es gibt|there is", "a0-can-1": "essen|to eat" },
   что: { "": "was|what", "kid-boundary-l3": "dass|that" },
   ещё: {
     "": "noch|more",
@@ -63,7 +64,7 @@ export const senses: Record<string, Record<string, string>> = {
     "care-pharmacy-l3": "noch|else",
   },
   пожалуйста: { "": "bitte|please", "town-work-l5": "gern geschehen|you’re welcome" },
-  хорошо: { "": "gut|okay", ...at("gut|good", "kid-school-l1 couple-morning-l1 home-hands-l5 food-dinner-l5") },
+  хорошо: { "": "gut|okay", ...at("gut|good", "kid-school-l1 couple-morning-l1 home-hands-l5 food-dinner-l5"), a0: "gut|good", "a0-hello-12": "gut|well" },
   по: {
     "": "nach|on",
     ...at("nach|for", "kid-comfort-l2 couple-affection-l2"),
@@ -99,12 +100,12 @@ export const senses: Record<string, Record<string, string>> = {
   сестры: { "": "Schwester|sister", "care-allergy-l5": "meiner Schwester|of my sister" },
   люблю: { "": "ich liebe|I love", ...at("ich mag|I like", "basic-like-l1 basic-like-l2 basic-like-l4") },
   русский: { "": "Russisch|Russian", "basic-this-l4": "Russe|Russian" },
-  правда: { "": "wirklich|really" },
+  правда: { "": "wirklich|really", a0: "Wahrheit|truth" },
   ничего: { "": "schon gut|it’s okay", "town-repeat-l1": "nichts|nothing" },
   её: { "": "sie|it", "kid-outside-l2": "ihr|her" },
   прямо: { "": "geradeaus|straight", "kid-comfort-l4": "gleich|right", "food-breakfast-l5": "direkt|right" },
   какое: { "": "was für ein|what a", "market-l1": "wie|how", "trip-hotel-l1": "welchen|what" },
-  какая: { "": "was für eine|what", "kid-blocks-l5": "wie|how" },
+  какая: { "": "was für eine|what", "kid-blocks-l5": "wie|how", a0: "welche|which" },
   номер: { "": "Nummer|number", "trip-hotel-l4": "Zimmer|room" },
   держи: { "": "halte|hold", "kid-snack-l5": "hier bitte|here you go" },
   сама: { "": "selbst|yourself", "kid-sorry-l5": "selbst|myself" },
@@ -126,15 +127,26 @@ export const senses: Record<string, Record<string, string>> = {
   дела: { "": "Dinge|things" },
   сил: { "": "Kraft|strength" },
   письмо: { "": "Brief|letter", "town-work-l2": "E-Mail|email" },
-  нет: { "": "nein|no", "basic-family-l5": "nein|no;gibt es nicht|there is no", ...at("gibt es nicht|there is no", "trip-bag-l0 trip-beach-l5"), "couple-keys-l2": "nicht da|not there" },
+  нет: { "": "nein|no", "basic-family-l5": "nein|no;gibt es nicht|there is no", ...at("gibt es nicht|there is no", "trip-bag-l0 trip-beach-l5"), "couple-keys-l2": "nicht da|not there", a0: "nein|no", "a0-logic-1": "nicht|not" },
   вот: { "": "hier ist|here is", ...at("hier|here", "kid-fall-l2 free-guitar-l3 free-piano-l5 care-dentist-l2 food-groceries-l5") },
-  можно: { "": "darf ich|may I", "station-l3": "möglich|possible", "trip-sights-l2": "kann man|can one" },
+  можно: { "": "darf ich|may I", "station-l3": "möglich|possible", ...at("kann man|can one", "trip-sights-l2 a0-time-2 a0-shopping-0 a0-shopping-10 a0-shopping-12") },
   о: { "": "über|about", ...at("oh|oh", "hello-l4 free-radio-l2") },
   возьми: { "": "nimm|take" },
   ладно: { "": "na gut|all right", ...at("okay|okay", "home-wake-l3 couple-quiet-l4") },
   нам: { "": "uns|us" },
-  один: { "": "ein|one" },
+  один: { "": "ein|one", "a0-numbers-14": "einer|one" },
   какой: { "": "welcher|which", "trip-sights-l0": "was für eine|what a" },
+  пока: { "": "tschüss|bye", ...at("erst mal|for now", "home-laundry-l1 care-dentist-l5"), "free-piano-l2": "noch|still" },
+  твоя: { "": "deine|your", "home-teeth-l1": "deine|yours" },
+  знаю: { "": "ich weiß|I know", "free-radio-l2": "ich kenne|I know" },
+  плохо: { "": "schlecht|bad", "town-repeat-l0": "schlecht|badly" },
+  было: { "": "es gab|there was", a0: "es war|it was" },
+  будет: { "": "es wird geben|there will be", a0: "wird|will be" },
+  еду: { "": "ich bin unterwegs|I’m on my way", a0: "ich fahre|I’m going" },
+  идём: { "": "wir gehen|we’re going", a0: "gehen wir|let’s go" },
+  хочешь: { "": "möchtest du|would you like", "a0-logic-3": "du möchtest|you want" },
+  выход: { "": "Ausgang|exit", ...at("Gate|gate", "trip-gate-l1 trip-gate-l2") },
+  осторожно: { "": "vorsichtig|carefully", a0: "Vorsicht|careful" },
   температура: { "": "Temperatur|temperature", "care-doctor-l4": "Fieber|fever" },
 }
 /** Two words with one meaning. Taken apart they would mislead. */
@@ -147,6 +159,13 @@ const idioms: Record<string, string> = {
   "как дела": "wie geht’s|how are things",
   "за дело": "los geht’s|let’s get started",
   "по секрету": "im Vertrauen|in confidence",
+  "потому что": "weil|because",
+  "на себя": "zu sich hin|toward you",
+  "от себя": "von sich weg|away from you",
+  "было бы": "es wäre|it would be",
+  "хотел бы": "möchte gern|would like",
+  "хотела бы": "möchte gern|would like",
+  "могли бы": "könnten|could",
   "что такое": "was ist los|what’s wrong",
   "ух ты": "wow|wow",
   "хотя бы": "wenigstens|at least",
@@ -206,7 +225,7 @@ export function annotate(text: string, lang: Native, hint: Hint = {}) {
     const sense = senses[key]
     const nth = seen.get(key) ?? 0
     seen.set(key, nth + 1)
-    const written = sense?.[hint.line ?? ""]?.split(";")
+    const written = (sense?.[hint.line ?? ""] ?? (hint.line?.startsWith("a0-") ? sense?.a0 : undefined))?.split(";")
     const usual = sense && pick(sense[""], lang)
     const listed = (card?.[lang] ?? meaning(text, lang))?.split(separator) ?? []
     const others = Object.values(sense ?? {}).flatMap((s) => s.split(";").map((pair) => pick(pair, lang)))

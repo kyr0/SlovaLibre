@@ -6,7 +6,8 @@ Both WebAssembly binaries are modified builds. This distribution uses a
 host-segmented streaming session, an ASR-only model loader, a bounded
 re-decode window and a reduced WebAssembly interface. SlovaLibre additionally exposes the
 mean emitted token log probability for each full pass in the Rust ABI
-and forwards this value through the worker and JS interface. The modified
+and forwards this value through the worker and JS interface. For Russian it
+leaves out all output pieces with letters of another script. The modified
 Rust sources and rebuild guide are in vendor/tinyasr/source.tar.gz of
 the SlovaLibre source distribution.
 

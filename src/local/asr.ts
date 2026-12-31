@@ -1,13 +1,14 @@
-import type { Progress, TinyASR, Transcript } from "../../vendor/tinyasr/asr/index"
+import type { Language, Progress, TinyASR, Transcript } from "../../vendor/tinyasr/asr/index"
 
 type Options = {
-  update(text: string): void
+  /** What the learner speaks. Russian, except for a quick translation. */
+  language?: Language
   progress(fraction: number): void
   error(error: Error): void
 }
 
 /** A loaded model. `owner` receives its events. */
-type Engine = { asr: TinyASR; owner?: Events; work: Promise<unknown> }
+type Engine = { asr: TinyASR; language?: Language; owner?: Events; work: Promise<unknown> }
 type Events = { progress(event: Progress): void; update(transcript: Transcript): void; error(error: Error): void }
 /** Loading takes a second. So the model of the last session waits here for the next view. */
 let spare: Engine | undefined
@@ -51,15 +52,24 @@ async function borrow(owner: Events): Promise<Engine> {
 }
 
 /**
+ * Nearly every chat starts with "Как дела?", and the recognizer sometimes writes "Как деда?", which is no sentence.
+ * "Как деда зовут?" is one, so only the end of a sentence counts.
+ */
+export const corrected = (text: string) => text.replace(/(?<!\p{L})(как (?:у тебя |у вас |твои |ваши )?)(?:деда|дело|тела)(?=\s*(?:[.,?!…]|$))/giu, "$1дела")
+
+/**
  * One microphone session. Call prepare once, then start / push / finish at VAD boundaries.
- * TinyASR takes a language before it receives any samples. Learners speak Russian here, so it never has to guess.
+ * TinyASR takes a language before it receives any samples. The app always knows it, so nothing has to guess.
+ * Only the finished text leaves this class. A text that still changes would distract from speaking.
  */
 export class Recognizer {
   private engine?: Engine
   private last = ""
   private closed = false
-  private silent = false
-  constructor(private options: Options) {}
+  private language: Language
+  constructor(private options: Options) {
+    this.language = options.language ?? "ru"
+  }
 
   async prepare() {
     if (this.closed || this.engine) throw new Error("Recognizer unavailable")
@@ -76,9 +86,7 @@ export class Recognizer {
         else if (p.total) report((0.8 * p.loaded) / p.total)
       },
       update: ({ text, final }) => {
-        if (final || this.closed || text === this.last) return
-        this.last = text
-        if (!this.silent) this.options.update(text)
+        if (!final && !this.closed) this.last = text
       },
       error: (error) => {
         if (this.closed) return
@@ -92,7 +100,8 @@ export class Recognizer {
     }
     this.engine = engine
     try {
-      if (engine.asr.state !== "ready") await this.run(engine.asr.prepare("ru"))
+      if (engine.asr.state !== "ready" || engine.language !== this.language) await this.run(engine.asr.prepare(this.language))
+      engine.language = this.language
       report(1)
     } catch (error) {
       this.dispose()
@@ -105,16 +114,13 @@ export class Recognizer {
     return work
   }
 
-  /** `silent` keeps the partial text to itself. */
-  async start(silent = false) {
+  async start() {
     const asr = this.engine?.asr
     if (!asr) throw new Error("Prepare TinyASR before capture")
     // A tap can interrupt a sentence. Then nobody asked for its text.
-    this.silent = true
     if (asr.state === "streaming") await this.run(asr.finish())
-    this.silent = silent
     this.last = ""
-    await this.run(asr.start("ru"))
+    await this.run(asr.start(this.language))
   }
 
   push(frame: Float32Array) {
@@ -130,7 +136,8 @@ export class Recognizer {
     const result = this.engine && (await this.run(this.engine.asr.finish()))
     if (this.closed || !result) throw new DOMException("Recognition cancelled", "AbortError")
     // The final pass stays blank on some short words that the partial text already shows.
-    return result.text || this.last
+    const text = result.text || this.last
+    return this.language === "ru" ? corrected(text) : text
   }
 
   dispose() {
@@ -189,8 +196,7 @@ export async function reread(
 ) {
   let first = ""
   for (const { samples, repeated } of readings(mono16k)) {
-    // The learner must not see the repeated word twice.
-    await recognizer.start(repeated)
+    await recognizer.start()
     for (let at = 0; at < samples.length; at += portion) {
       while (recognizer.queued > maxQueued) {
         await new Promise((resolve) => setTimeout(resolve, 20))

@@ -1,15 +1,17 @@
 import { strict as assert } from "node:assert"
 import { rules } from "../../src/learning/rules"
+import { sheets } from "../../src/learning/sheets"
 import { run } from "./page"
 
 await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
   await serveModels()
   await page.goto(url)
-  await page.waitForSelector("#lesson-composer")
+  // The app starts with the basics.
+  await page.waitForSelector("#abc")
+  assert.equal(await page.locator("nav [aria-current=page]").innerText(), "Basics")
   await click("language")
   await click("de")
   // Hear a word, type it, say it without another tap, and stop counting after three a day.
-  await click("alphabet")
   assert.equal(await page.locator("#abc tbody tr").count(), 33)
   assert.equal(await page.locator("#russian").innerText(), "арбуз")
   await page.waitForFunction(() => document.querySelector<HTMLImageElement>("#abc-row-0 img")!.naturalWidth > 0)
@@ -30,6 +32,9 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
   })
   const scored = (ru: string) =>
     page.evaluate((ru) => JSON.parse(localStorage.getItem("volna:alphabet") ?? "{}")[ru]?.total ?? 0, ru)
+  // The page header counts the words that were right at least once.
+  const total = () => page.locator("#heading .highscore").innerText()
+  assert.match(await total(), /^0\s*\/ 99$/)
   await page.fill("#abc-text", "код")
   await page.press("#abc-text", "Enter")
   assert.match(await page.locator("#abc-status").innerText(), /„код“/)
@@ -42,6 +47,8 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
   assert.equal(await page.inputValue("#abc-text"), "")
   await page.waitForSelector(".cheer", { state: "detached" })
   assert.equal(await scored("мёд"), 1)
+  assert.match(await total(), /^1\s*\/ 99$/)
+  assert.deepEqual(await page.locator("#heading #challenge span").allInnerTexts(), ["heute 1 geschafft", "noch mindestens 7 Tage"])
   assert.equal(praised.length, 1)
   // The mallet sound comes first and the praise joins in before it has faded.
   const [bell, line] = await page.evaluate(() => (window as any).started as number[][])
@@ -140,13 +147,66 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
   assert.equal(await page.locator("#russian").innerText(), "молоко")
   await reads("Milch", () => click("rule-1-0-native"))
   assert.equal(await page.locator("#abc li .btn").count(), 2 * rules.flatMap((rule) => rule.examples).length)
+
+  // Numbers, times and prices work the same way. The score stays apart from the letters.
+  for (const { id, words } of sheets) {
+    await click("tab-" + id)
+    assert.equal(await page.locator("#abc th[scope=row]").count(), words.length)
+    assert.match(await total(), new RegExp(`^0\\s*/ ${words.length}$`))
+    assert.equal(await page.locator("#abc .word-row .btn").count(), 2 * words.length)
+    await page.locator("#abc-row-0 img").evaluate((e) => (e as HTMLImageElement).decode())
+  }
+  await reads("Сколько стоит?", () => click("abc-say-0"))
+  await reads("Was kostet das?", () => click("abc-say-0-native"))
+  await reads("один рубль", () => click("next"))
+  await quiet()
+  await click("tab-clock")
+  await page.fill("#abc-text", "7:30")
+  await page.press("#abc-text", "Enter")
+  assert.match(await page.locator("#abc-status").innerText(), /in Wörtern/)
+  await page.fill("#abc-text", "Семь тридцать")
+  await page.press("#abc-text", "Enter")
+  await page.waitForSelector("tr[data-hit] .abc-sign")
+  assert.equal(await page.locator("tr[data-hit] .abc-sign").innerText(), "7:30")
+  assert.match(await page.locator(".cheer-card").innerText(), /\+1\s+1 \/ 21/)
+  assert.equal(await scored("семь тридцать"), 1)
+  await quiet()
+  // The recognizer may write digits. The rows count all the same, also several at once.
+  await rehearse("двадцать пять", "сто рублей")
+  await click("tab-numbers")
+  await click("mic")
+  await say("двадцать пять")
+  await page.waitForSelector("tr[data-hit]")
+  assert.equal(await page.locator("tr[data-hit] .abc-sign").innerText(), "25")
+  assert.equal(await scored("двадцать пять"), 1)
+  assert.equal(await scored("пять"), 0)
+  await page.waitForSelector(".cheer", { state: "detached" })
+  await click("tab-prices")
+  await say("сто рублей")
+  await page.waitForSelector("tr[data-hit]")
+  assert.equal(await page.locator("tr[data-hit] .abc-sign").innerText(), "100 ₽")
+  await quiet()
+  await click("mic")
   await click("tab-letters")
   assert.equal(await page.locator("#abc-row-11 .abc-ring").innerText(), "3")
 
   await page.setViewportSize({ width: 390, height: 844 })
-  for (const tab of ["alphabet", "tab-rules", "tab-letters"]) {
+  for (const tab of ["alphabet", "tab-rules", "tab-numbers", "tab-clock", "tab-prices", "tab-letters"]) {
     await click(tab)
     await noOverflow()
+  }
+  // All five tabs fit, also in the narrow panel beside the portrait, in both languages.
+  for (const lang of ["en", "de"]) {
+    await click("language")
+    await click(lang)
+    for (const width of [320, 390, 830, 920, 1280]) {
+      await page.setViewportSize({ width, height: 844 })
+      const cut = await page.locator(".abc-head .tabs").evaluate((tabs) => {
+        const { left, right } = tabs.getBoundingClientRect()
+        return [...tabs.children].filter((tab) => tab.scrollWidth > tab.clientWidth || tab.getBoundingClientRect().left < left || tab.getBoundingClientRect().right > right).map((tab) => tab.textContent)
+      })
+      assert.deepEqual(cut, [], `${lang} at ${width}`)
+    }
   }
   // Every view has a header with a subtitle and the same height, so nothing jumps.
   for (const width of [390, 1280]) {

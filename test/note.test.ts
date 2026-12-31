@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { createFramer } from "../src/voice/mic-frames"
-import { clock, seconds, waveform, wordFrames } from "../src/voice/note"
+import { clock, seconds, speechOnly, waveform, wordFrames } from "../src/voice/note"
 
 function record(signal: Float32Array, rate = 48000) {
   const out: Int16Array[] = []
@@ -23,6 +23,19 @@ test("a voice message shows its length and where the learner spoke", () => {
   for (const bar of bars.slice(6)) expect(bar).toBeGreaterThan(0.8)
   // Fewer frames than bars still fill the whole width.
   for (const bar of waveform(audio.slice(-3), 10)) expect(bar).toBeGreaterThan(0.8)
+})
+
+test("a recording keeps soft first and last sounds that the detector misses", () => {
+  const frame = (amp: number) => Int16Array.from({ length: 768 }, (_, i) => amp * Math.sin(i))
+  // Room noise, a soft "s" for two frames, speech, a gap of three frames before the final "t", room noise.
+  const amps = [...Array(20).fill(20), 300, 300, ...Array(10).fill(8000), 20, 20, 20, 400, ...Array(40).fill(20)]
+  const voiced = amps.map((amp) => amp > 5000)
+  const kept = speechOnly(amps.map(frame), voiced)
+  expect(kept.map((f) => Math.round(Math.max(...f) / 100) * 100)).toEqual([0, 300, 300, ...Array(10).fill(8000), 0, 0, 0, 400, 0])
+  // A pause to think within the sentence becomes shorter, but does not vanish.
+  const long = [...Array(10).fill(8000), ...Array(60).fill(20), ...Array(10).fill(8000)]
+  expect(speechOnly(long.map(frame), long.map((amp) => amp > 5000)).length).toBe(20 + 26)
+  expect(speechOnly([frame(20)], [false])).toEqual([])
 })
 
 test("a single word keeps half a second before it and loses the other silence", () => {

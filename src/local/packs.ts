@@ -32,19 +32,17 @@ async function has(name: string, url: string) {
   }
 }
 
-const asr: Pack = {
-  id: "asr-ru",
+const asr = (language: "ru" | "de"): Pack => ({
+  id: "asr-" + language,
   kind: "ASR",
   name: "TinyASR",
-  languages: ["ru"],
+  languages: [language],
   async status() {
     const api = await recognition()
-    // Earlier versions also stored a German model. Nothing uses it any more.
-    if (await api.hasPack("de")) await api.removePack("de")
-    const { bytes } = api.packFor("ru")
-    return status(bytes, (await api.hasPack("ru")) ? 0 : bytes)
+    const { bytes } = api.packFor(language)
+    return status(bytes, (await api.hasPack(language)) ? 0 : bytes)
   },
-  remove: async () => (await recognition()).removePack("ru"),
+  remove: async () => (await recognition()).removePack(language),
   async download(signal, report) {
     const api = await recognition()
     signal.throwIfAborted()
@@ -56,13 +54,13 @@ const asr: Pack = {
     const cancel = () => worker.dispose()
     signal.addEventListener("abort", cancel, { once: true })
     try {
-      await worker.prepare("ru")
+      await worker.prepare(language)
     } finally {
       signal.removeEventListener("abort", cancel)
       worker.dispose()
     }
   },
-}
+})
 
 // The teacher reads one role and the other voice reads the learner's, so both belong to the download.
 const cast = ["anya", "maxim"] as const
@@ -153,7 +151,9 @@ export const packs: Pack[] = [
       forgetDetector()
     },
   },
-  asr,
+  asr("ru"),
+  // For quick translations. English is part of the Russian model.
+  asr("de"),
   tts("ru", "Tiny Vanya"),
   german,
   tts("en", "Kitten TTS"),
