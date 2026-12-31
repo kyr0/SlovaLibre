@@ -134,6 +134,10 @@ VERIFIED: The suggested next line depends on the tutor's last message only. If t
 
 ## Word meanings
 
+VERIFIED: `src/learning/pictured.ts` finds the pictures for the words of a sentence. It keeps the 1,347 cards with a picture of their own in an index of defuss-search, which takes about 12 ms to build. Only its word search is used, so no model is loaded. A look at the exact cards was not enough: in the texts of the exercises and tests 769 word forms have a picture only under another form of the word, such as людей under людьми. These forms come from the dictionary. The Russian stemmer finds a few more, but it also joins "цена" (price) and "ценят" (value). Its answer therefore counts only if the dictionary gives both the same meaning or does not know the word.
+
+VERIFIED: The pictures stand in the page header beside the level. Their room there is fixed, so no button moves when a line has more of them. On top of the messages they would hide the last answer of the learner, which is on the right too. A window under 1200 pixels has no room left beside a title, so there they stand in the header of the conversation.
+
 VERIFIED: `src/learning/glosses.ts` holds the meaning of each ambiguous word for the lesson lines that contain it, written once by a large language model with the whole sentence in view. Dictionaries list several meanings, and a learner cannot tell which applies. A test checks that every word of every lesson shows exactly one meaning in both languages. A small model at runtime found the right meaning for only 4 of 16 words. In chat the translated sentence selects among the known meanings. The usual meaning and the dictionary are the fallback. The sentences of the first words work the same way: their translation selects, and the key `a0` holds a meaning that differs from the usual one in the dialogues.
 
 ## Worksheets
@@ -209,6 +213,8 @@ flowchart LR
   A <--> O["OPFS and localStorage"]
 ```
 
+VERIFIED: `.github/workflows/pages.yml` builds the site on every push to `main` and hands `dist/` to GitHub Pages. No built file is committed, unlike with a `gh-pages` branch, which would grow by up to 56 MB per release. Only the publishing job may write to Pages. Lint and unit tests run before the build. The browser tests stay in the local gate, because the chat test needs a graphics chip.
+
 VERIFIED: `dist/` is the published site, without a separate build for local use. `scripts/site.ts` serves it like GitHub Pages: a missing file gives 404, a folder without a slash redirects, and no request changes anything. Only the caching differs. Pages lets a browser keep files for ten minutes, while the local server makes it ask every time, so a new build shows at once.
 
 VERIFIED: `bun run dev` watches `src/` and `public/`, builds again after a change and reloads the page over an event stream. The script for this exists only in the answer of that server and never in `dist/`. Replacing single modules in the running page was rejected: a whole build takes less than a second, and a reload always shows the state that a visitor gets.
@@ -254,6 +260,8 @@ VERIFIED: TinyASR often returns nothing for a single word. `src/local/asr.ts` th
 VERIFIED: Of the 99 alphabet words, spoken by both local voices through the whole microphone path, 197 of 198 were recognized. With two other synthetic voices it was 48 of 78. The word on display may therefore differ by one sound, in long words by two. That raised the result to 60 of 78 and accepted a wrong word in 15 of 2,940 comparisons. A final voiced consonant counts like its voiceless partner, since both sound the same. All these figures come from synthetic voices, none from learners.
 
 The illustrated review takes one spoken turn per attempt while the microphone stays on. A turn without recognized words does not count. It binds the recognition result to the card captured at onset. The response reveals the Russian and starts reference playback. Switching cards, modes or topics cancels capture, discards the take and invalidates late replies. Recognition ignores capitalization, punctuation, stress, hyphen separators and the ё versus е distinction, preserving word boundaries. Only a user rating updates the schedule.
+
+VERIFIED: `scripts/scenery.ts` composes the 38 sceneries behind the page from drawn parts. They are vector files of about 60 KB each, sharp on any screen, where a photo of that size would need several megabytes. The page loads one at a time. The landmarks stand left and right, because the cards cover the middle. `src/backdrop.ts` shows the pictures at 60% over the page color, with a brighter veil behind the header. The text there keeps a contrast of at least 4.7 to 1 on all of them.
 
 The SVG compiler places local vector drawings into illustrated backgrounds. A word card has its own file. Saved lines reuse their lesson cover. The files are served from the same origin. Rendering and search need no model connection.
 

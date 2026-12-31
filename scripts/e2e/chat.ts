@@ -1,6 +1,8 @@
 import { strict as assert } from "node:assert"
 import { lessons } from "../../src/learning/content"
-import { gpu, hasGraphicsChip, plain, run, saidText } from "./page"
+import { loadDictionary } from "../../src/learning/dictionary"
+import { picturesFor } from "../../src/learning/pictured"
+import { gpu, hasGraphicsChip, plain, run, saidText, shows } from "./page"
 
 const piano = lessons.findIndex((lesson) => lesson.id === "free-piano")
 await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
@@ -74,10 +76,18 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   assert.deepEqual([await page.locator("#composer[data-quick]").count(), await page.inputValue("#message")], [0, "Да"])
   await quiet()
 
+  await shows(page, "холодно")
+
   // The model on this device answers. What the learner writes is never read as HTML.
   await page.fill("#message", "<b>Привет</b>")
   await page.press("#message", "Enter")
   await answered(1)
+  // The pictures belong to the answer, or to the message before it if the answer has no word with a picture.
+  Object.assign(globalThis, { document: { baseURI: url } })
+  await loadDictionary()
+  Reflect.deleteProperty(globalThis, "document")
+  const answer = await picturesFor((await saidText(turns.last().locator("[data-variant=secondary] p").first()))!)
+  await shows(page, ...(answer.length ? answer.map(({ ru }) => ru) : ["привет"]))
   assert.equal(await page.locator("#log b").count(), 0)
   assert.equal(await page.inputValue("#message"), "")
   // Voice chat fills the message field. Nothing is sent before the learner agrees.

@@ -24,6 +24,14 @@ type Options = {
   /** Chrome's own test microphone plays its file. Otherwise the test speaks with say(). */
   microphone?: boolean
 }
+/** Check the words whose pictures are on view, from left to right: beside the level, on a phone above the conversation. The search needs a moment. */
+export async function shows(page: Page, ...words: string[]) {
+  const images = page.locator(".expanded #pictures img, body:not(.expanded) .word-pictures img").locator("visible=true")
+  const read = () => images.evaluateAll((all) => all.map((image) => (image as HTMLImageElement).alt.split(":")[0]))
+  for (let i = 0; i < 100 && (await read()).join() !== words.join(); i++) await Bun.sleep(50)
+  assert.deepEqual(await read(), words)
+  await Promise.all((await images.all()).map((image) => image.evaluate((e) => (e as HTMLImageElement).decode())))
+}
 /** The chat model needs a real graphics chip. On macOS a browser without a window reaches it only through Metal. */
 export const gpu = ["--enable-unsafe-webgpu", "--enable-webgl", "--ignore-gpu-blocklist", process.platform === "darwin" ? "--use-angle=metal" : "--enable-unsafe-swiftshader"]
 export const hasGraphicsChip = (page: Page) =>

@@ -23,37 +23,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T00:00:38Z s=8db47078 FINDING README.md, ARCH.md, PROVIDERS.md, ASSETS.md learn=none: statements about behavior need a reader
 2026-12-31T01:17:48Z s=8db47078 FINDING src/theme.css:#abc learn=none: checked in screenshots at 390, 920 and 1280 pixels
 2026-12-31T01:24:18Z s=8db47078 FINDING public/icons, .agents, scripts/build.ts, src/local/asr.ts learn=none: nothing refers to them, the browser test loads all icons and pages
-2026-12-31T03:58:34Z s=8db47078 DONE fp=9ab31a139176 cov=86.5% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+45)
-2026-12-31T14:02:10Z s=8db47078 DONE fp=4d186522a397 cov=86.5% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+47)
-2026-12-31T14:02:10Z s=8db47078 FINDING src/local/tutor.ts:instruction learn=test: scripts/e2e/talk.ts with the real model and test/local-tutor.test.ts
-2026-12-31T14:02:10Z s=8db47078 FINDING src/app.ts:take, src/ui.ts:log learn=test: scripts/e2e/chat.ts and scripts/e2e/lessons.ts
-2026-12-31T14:02:10Z s=8db47078 FINDING src/ui.ts:highscore, src/theme.css learn=test: scripts/e2e/alphabet.ts, scripts/e2e/vocab.ts, test/reviews.test.ts and screenshots at eight widths
-2026-12-31T14:02:10Z s=8db47078 FINDING src/local/translate.ts:interpreter learn=test: test/local-tutor.test.ts for the forms, the translator itself was tried in Chrome 159
-2026-12-31T14:02:10Z s=8db47078 FINDING src/learning/gender.ts:about learn=test: test/local-tutor.test.ts
-2026-12-31T14:02:10Z s=8db47078 FINDING src/learning/followup.ts:usableAnswer learn=test: test/local-tutor.test.ts
-2026-12-31T14:16:15Z s=8db47078 DONE fp=362d9746dad7 cov=86.5% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+51)
-2026-12-31T14:16:15Z s=8db47078 FINDING src/learning/dialogue.ts:succeeded, src/app.ts:completed learn=test: test/dialogue.test.ts, test/backup.test.ts and scripts/e2e/lessons.ts
-2026-12-31T14:16:22Z s=8db47078 DONE fp=362d9746dad7 cov=86.5% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+51)
-2026-12-31T14:31:13Z s=8db47078 DONE fp=99f1b69f31a1 cov=86.5% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+51)
-2026-12-31T14:31:13Z s=8db47078 FINDING src/app.ts:dictate, take, sendWhenHeard, src/ui.ts:interpreting learn=test: scripts/e2e/lessons.ts covers each case with real speech
-2026-12-31T14:31:24Z s=8db47078 DONE fp=99f1b69f31a1 cov=86.5% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+51)
-2026-12-31T14:43:29Z s=8db47078 FAIL tests.e2e.1
-2026-12-31T14:43:45Z s=8db47078 FAIL tests.e2e.1
-2026-12-31T14:47:23Z s=8db47078 DONE fp=356387d56daa cov=86.7% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+52)
-2026-12-31T14:47:23Z s=8db47078 FINDING src/learning/level.ts, src/local/tutor.ts:instruction, englishReply learn=test: scripts/e2e/talk.ts checks all four levels with the real model, test/local-tutor.test.ts the cut, scripts/e2e/chat.ts the choice
-2026-12-31T15:36:38Z s=8db47078 DONE fp=c38b3d9981e0 cov=86.8% paths=ARCH.md,ASSETS.md,README.md,scripts/e2e.ts(+57)
-2026-12-31T15:36:38Z s=8db47078 FINDING src/learning/level.ts:examples, src/local/tutor.ts:learnerPart learn=test: scripts/e2e/talk.ts and test/local-tutor.test.ts
 2026-12-31T15:36:38Z s=8db47078 FINDING src/local/translate.ts:translator, waiting learn=none: the browser of the test has no translator
-2026-12-31T15:36:38Z s=8db47078 FINDING src/local/asr.ts:corrected learn=test: test/asr.test.ts
-2026-12-31T15:36:38Z s=8db47078 FINDING src/app.ts:sendQuick, startQuick, endQuick, src/ui.ts:quicksAfter learn=test: scripts/e2e/quick.ts and scripts/e2e/chat.ts
-2026-12-31T16:17:46Z s=8db47078 DONE fp=dbd3676d88fa cov=86.6% paths=ARCH.md,ASSETS.md,Makefile,README.md(+29)
-2026-12-31T16:17:46Z s=8db47078 FINDING src/exercises/sheet.ts, letters.ts, a1.ts learn=test: test/exercises.test.ts and scripts/e2e/exercises.ts
-2026-12-31T16:17:46Z s=8db47078 FINDING src/workbook.ts:fit learn=test: scripts/e2e/workbook.ts counts the pages of the PDF in every mode
-2026-12-31T16:17:46Z s=8db47078 FINDING src/exercises-view.ts:exercises learn=test: scripts/e2e/exercises.ts, the solution button was tried in a probe
 2026-12-31T16:17:46Z s=8db47078 FINDING src/exercises.css learn=none: layout, measured with a script and seen in screenshots
-2026-12-31T16:17:46Z s=8db47078 FINDING src/learning/backup.ts, src/exercises/results.ts, answers.ts learn=test: test/backup.test.ts and scripts/e2e/exercises.ts
-2026-12-31T16:17:46Z s=8db47078 FINDING vendor/defuss-shadcn learn=test: scripts/e2e.ts runs every view with the new version
-2026-12-31T17:03:17Z s=8db47078 DONE fp=57e7b691e00f cov=86.9% paths=ARCH.md,ASSETS.md,Makefile,README.md(+46)
 2026-12-31T17:03:17Z s=8db47078 FINDING src/exercises, src/learning/rules.ts, essentials.ts, praise.ts, family.ts, lexicon, glosses.ts, src/ui.ts learn=none: wording, read by a person's eye, no rule can check it
 2026-12-31T17:03:17Z s=8db47078 FINDING src/exercises/sheet.ts:meaningSpeaker, src/app.ts:sheetAction learn=test: scripts/e2e/exercises.ts
 2026-12-31T17:03:17Z s=8db47078 FINDING src/tests, src/tests-view.ts learn=test: test/tests.test.ts and scripts/e2e/tests.ts
@@ -106,3 +77,32 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:startQuick learn=test: scripts/e2e/quick.ts types an M with the microphone on
 2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/challenge.ts:summary learn=test: test/alphabet.test.ts covers the pace, breaks and old scores
 2026-12-31T19:44:05Z s=8db47078 FINDING src/goal.ts, src/theme.css:highscore learn=test: the browser parts check the width of every view
+2026-12-31T21:29:00Z s=8db47078 DONE fp=f914c6b8eac1 cov=87.0% paths=.github/workflows/pages.yml,ARCH.md,README.md,bun.lock(+11)
+2026-12-31T21:29:00Z s=8db47078 FINDING scripts/e2e/redraw.ts learn=test: scripts/e2e/redraw.ts
+2026-12-31T21:29:00Z s=8db47078 FINDING src/ui.ts:sendsSpeech, src/app.ts:expand learn=test: scripts/e2e/lessons.ts and scripts/e2e/chat.ts
+2026-12-31T21:29:00Z s=8db47078 FINDING src/learning/sheets.ts, src/alphabet-view.ts, scripts/sheet-art.ts learn=test: test/sheets.test.ts and scripts/e2e/alphabet.ts
+2026-12-31T21:29:00Z s=8db47078 FINDING src/theme.css:.abc-head learn=test: scripts/e2e/alphabet.ts measures five widths in both languages
+2026-12-31T21:29:00Z s=8db47078 FINDING vendor/tinyasr learn=test: scripts/e2e/lessons.ts speaks English and fails with the old runtime
+2026-12-31T21:29:00Z s=8db47078 FINDING src/local/asr.ts:Recognizer, src/app.ts:dictate learn=test: scripts/e2e/lessons.ts records everything that the field shows
+2026-12-31T21:29:00Z s=8db47078 FINDING test/pictured.test.ts learn=test: the whole suite runs in one process and shows it
+2026-12-31T21:29:00Z s=8db47078 FINDING src/learning/pictured.ts learn=test: test/pictured.test.ts holds the cases
+2026-12-31T21:37:42Z s=8db47078 FAIL tests.e2e.1
+2026-12-31T21:53:17Z s=8db47078 DONE fp=d2af454b855b cov=86.5% paths=.github/workflows/pages.yml,ARCH.md,ASSETS.md,README.md(+20)
+2026-12-31T21:53:17Z s=8db47078 FINDING src/local/tutor.ts:instruction learn=test: scripts/e2e/talk.ts with the real model and test/local-tutor.test.ts
+2026-12-31T21:53:17Z s=8db47078 FINDING src/app.ts:take, src/ui.ts:log learn=test: scripts/e2e/chat.ts and scripts/e2e/lessons.ts
+2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/dialogue.ts:succeeded, src/app.ts:completed learn=test: test/dialogue.test.ts, test/backup.test.ts and scripts/e2e/lessons.ts
+2026-12-31T21:53:17Z s=8db47078 FINDING src/ui.ts:highscore, src/theme.css learn=test: scripts/e2e/alphabet.ts, scripts/e2e/vocab.ts, test/reviews.test.ts and screenshots at eight widths
+2026-12-31T21:53:17Z s=8db47078 FINDING src/local/translate.ts:interpreter learn=test: test/local-tutor.test.ts for the forms, the translator itself was tried in Chrome 159
+2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/gender.ts:about learn=test: test/local-tutor.test.ts
+2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/followup.ts:usableAnswer learn=test: test/local-tutor.test.ts
+2026-12-31T21:53:17Z s=8db47078 FINDING src/ui.ts, src/theme.css:word-pictures learn=test: the browser parts read them there
+2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:word-pictures learn=test: the browser part redraw found it
+2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:heading learn=none: measured on all sceneries with a script, and the pictures only change with the generator
+2026-12-31T21:53:17Z s=8db47078 FINDING scripts/scenery.ts learn=none: seen on a sheet with all sceneries
+2026-12-31T23:09:39Z s=8db47078 DONE fp=ec6dc8e680de cov=86.5% paths=.github/workflows/pages.yml,ARCH.md,ASSETS.md,README.md(+20)
+2026-12-31T23:09:39Z s=8db47078 FINDING src/app.ts:dictate, take, sendWhenHeard, src/ui.ts:interpreting learn=test: scripts/e2e/lessons.ts covers each case with real speech
+2026-12-31T23:09:39Z s=8db47078 FINDING src/learning/level.ts:examples, src/local/tutor.ts:learnerPart learn=test: scripts/e2e/talk.ts and test/local-tutor.test.ts
+2026-12-31T23:09:39Z s=8db47078 FINDING src/local/asr.ts:corrected learn=test: test/asr.test.ts
+2026-12-31T23:09:39Z s=8db47078 FINDING src/app.ts:sendQuick, startQuick, endQuick, src/ui.ts:quicksAfter learn=test: scripts/e2e/quick.ts and scripts/e2e/chat.ts
+2026-12-31T23:09:39Z s=8db47078 FINDING src/learning/level.ts, src/local/tutor.ts:instruction, englishReply learn=test: scripts/e2e/talk.ts checks all four levels with the real model, test/local-tutor.test.ts the cut, scripts/e2e/chat.ts the choice
+2026-12-31T23:09:39Z s=8db47078 FINDING scripts/scenery.ts:perm learn=test: the user saw it behind the page

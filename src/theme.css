@@ -46,6 +46,29 @@ body {
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
 }
+/* The scenery covers the window at any size and stays pale enough for the text on it. */
+#backdrop {
+  position: fixed;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 100lvh;
+  pointer-events: none;
+}
+#backdrop img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 80%;
+  opacity: 0.6;
+}
+#backdrop::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(rgb(247 248 252 / 0.72) 210px, transparent 330px);
+}
 /* The worksheets have margins of their own. */
 :where(h1, h2, h3, p):where(:not(.worksheet *)) {
   margin: 0;
@@ -130,6 +153,8 @@ nav .btn[aria-current] {
   width: 14px !important;
 }
 #heading {
+  /* Darker than on a card, because a scenery lies behind it. */
+  --muted-foreground: #545b6e;
   min-height: 119px;
   padding: 25px 0 23px;
 }
@@ -142,7 +167,6 @@ nav .btn[aria-current] {
 }
 .overline span {
   color: var(--muted-foreground);
-  opacity: 0.83;
   letter-spacing: 0.7px;
   margin-left: 2px;
 }
@@ -255,6 +279,95 @@ h1 {
 }
 #teacher .btn:focus-visible {
   outline: 2px solid white;
+}
+/* What the latest sentence is about. The room for the pictures is fixed, so nothing beside them moves. */
+.word-pictures {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.word-pictures img {
+  flex: 0 0 58px;
+  min-width: 0;
+  aspect-ratio: 1.5;
+  border-radius: 8px;
+  object-fit: cover;
+}
+@media (min-width: 1200px) {
+  .card-header .word-pictures {
+    display: none;
+  }
+  /* A second row reaches above and below the buttons. */
+  #heading .word-pictures {
+    flex-wrap: wrap;
+    align-content: center;
+    width: 184px;
+    height: 40px;
+    margin-right: 8px;
+  }
+  body[data-page="chat"] #heading .word-pictures {
+    width: 247px;
+  }
+  .word-pictures:has(:nth-child(7)) img {
+    flex-basis: 42px;
+    border-radius: 6px;
+  }
+  /* A long title gets smaller letters instead of a second line. */
+  body[data-page="lessons"] #heading > div:first-child,
+  body[data-page="lessons"] #heading-title > div {
+    flex: 1;
+  }
+  body[data-page="lessons"] #heading-title > div {
+    container-type: inline-size;
+  }
+  body[data-page="lessons"] #heading h1 {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  body[data-page="lessons"] #heading h1 > span {
+    font-size: clamp(15px, calc((100cqw - 46px) / var(--chars) * 2.05), 34px);
+    letter-spacing: -0.042em;
+  }
+}
+@media (max-width: 1199px) {
+  #heading .word-pictures {
+    display: none;
+  }
+  .card-header .word-pictures {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 36px;
+  }
+  .card-header .word-pictures ~ .chat-tools {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+  .card-header .word-pictures img {
+    flex: 0 1 54px;
+    border-radius: 7px;
+  }
+}
+/* On the enlarged portrait the face stays free. */
+#pictures {
+  position: absolute;
+  top: 68px;
+  right: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 44px);
+  pointer-events: none;
+}
+#pictures img {
+  width: clamp(54px, 6vw, 78px);
+  aspect-ratio: 1.5;
+  border: 2px solid #ffffffd9;
+  border-radius: 11px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgb(16 12 23 / 0.35);
+  pointer-events: auto;
 }
 #overlay {
   position: absolute;

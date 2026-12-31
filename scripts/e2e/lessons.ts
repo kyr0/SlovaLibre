@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert"
 import { lessons, lessonsAt, spokenWords } from "../../src/learning/content"
-import { plain, run, saidText } from "./page"
+import { plain, run, saidText, shows } from "./page"
 
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
 await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
@@ -19,11 +19,14 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   assert.equal(await page.locator("#heading-note").innerText(), "Как тебя зовут?")
   const score = async () => (await page.locator("#heading .highscore").innerText()).replace(/\s/g, "")
   assert.equal(await score(), `0/${lessonsAt("A1").length}`)
+  await shows(page, "привет")
   const praised: string[] = []
   page.on("request", (request) => /voice\/praise-/.test(request.url()) && praised.push(request.url()))
   const cheer = page.waitForFunction(() => document.querySelector<HTMLElement>("#lesson-cheer .cheer-card")?.innerText)
   for (const reply of ["Привет", "меня зовут саша", "Очень приятно!"]) await write(reply)
   await page.waitForSelector(".lesson-done")
+  // The portrait shows the words of the latest line only.
+  await shows(page, "очень", "приятно")
   // A dialogue ends with a praise, spoken and on a card. After it the goal counts up and glows.
   assert.match(String(await (await cheer).jsonValue()), /Dialogue completed!|Dialog geschafft!/)
   assert.equal(praised.length, 1)

@@ -65,6 +65,7 @@ for (const row of `в во|in, to|in, nach
 кого|whom|wen
 кому|to whom|wem
 чем чему|what|was
+семью|family|Familie
 раньше|earlier, before|früher
 разыграем разыграть|act out|durchspielen
 разыгрываем разыгрывать|act out|durchspielen`.split("\n")) {
@@ -93,6 +94,11 @@ export function loadDictionary() {
   }))
 }
 export const dictionaryReady = () => !!forms
+/** All forms of a word, or undefined if the dictionary does not know it or is not loaded. */
+export function formsOf(word: string, source = forms) {
+  const line = source?.get(plain(word))
+  return line?.slice(line.lastIndexOf("\t") + 1).split(" ")
+}
 
 /** The meaning of a word in any of its forms, or undefined if it is unknown. */
 export function meaning(word: string, lang: Native, source = forms) {

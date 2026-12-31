@@ -103,6 +103,7 @@ import { frameSamples, speechOnly, wordFrames } from "./voice/note"
 import type { TutorAvatar } from "./avatar"
 import { portrait } from "./avatar/files"
 import { chime } from "./voice/chime"
+import { startBackdrop } from "./backdrop"
 import { outputRate } from "./voice/playback"
 
 let avatar: TutorAvatar | undefined
@@ -2135,6 +2136,7 @@ await sync().catch(() =>
 )
 dialogs()
 render()
+startBackdrop(document.getElementById("backdrop")!)
 void checkPacks().then(loadNeeded).then(warmVoices)
 void checkCache(stop)
 /** Chat and lessons show both pictures. After a failed download the next view tries again. */

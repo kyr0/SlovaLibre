@@ -48,7 +48,7 @@ export const licenses: { title: Text; entries: Entry[] }[] = [
       { name: "defuss-dson", use: { en: "Reads and writes the stored data", de: "Liest und schreibt die gespeicherten Daten" }, license: "MIT", source: "https://github.com/kyr0/defuss-dson", text: "licenses/defuss-dson.txt" },
       { name: "defuss-dataview", use: { en: "Sorts and filters stored data", de: "Sortiert und filtert gespeicherte Daten" }, license: "MIT", source: "https://github.com/kyr0/defuss-dataview", text: "licenses/defuss-dataview.txt" },
       { name: "defuss-storage", use: { en: "Files in the browser", de: "Dateien im Browser" }, license: "MIT", source: "https://github.com/kyr0/defuss", text: "licenses/defuss-storage.txt" },
-      { name: "defuss-search", use: { en: "Search in stored data", de: "Suche in gespeicherten Daten" }, license: "MIT", source: "https://github.com/kyr0/defuss", text: "licenses/defuss-search.txt" },
+      { name: "defuss-search", use: { en: "Finds the pictures for the words of a sentence", de: "Findet die Bilder zu den Wörtern eines Satzes" }, license: "MIT", source: "https://github.com/kyr0/defuss", text: "licenses/defuss-search.txt" },
       { name: "defuss-lexicalsearch", use: { en: "Search by words", de: "Suche nach Wörtern" }, license: "MIT", source: "https://github.com/kyr0/defuss", text: "licenses/defuss-lexicalsearch.txt" },
       { name: "defuss-vectorsearch", use: { en: "Search by meaning", de: "Suche nach Bedeutung" }, license: "MIT", source: "https://github.com/kyr0/defuss", text: "licenses/defuss-vectorsearch.txt" },
       { name: "defuss-brotli", use: { en: "Unpacks downloads", de: "Entpackt Downloads" }, license: "MIT", source: "https://github.com/kyr0/defuss", text: "licenses/defuss-brotli.txt" },

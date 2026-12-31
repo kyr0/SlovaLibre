@@ -19,9 +19,15 @@ Open [SlovaLibre](http://127.0.0.1:4318). The first command installs dependencie
 
 ## Static hosting
 
-Run `bun run build` and publish the contents of `dist/`, including `.nojekyll`, to GitHub Pages or another HTTPS address. The site also works under a project path such as `/volna/`. Any static server can serve it, but opening the files via `file://` will not work. Use a current browser with OPFS and Web Locks.
+The workflow `.github/workflows/pages.yml` publishes the site on GitHub Pages. It runs on every push to `main`, checks and tests the code, builds `dist/` and uploads it. Switch it on once in the settings of the repository: under **Pages**, choose **GitHub Actions** as the source.
 
-To show the logo when someone shares a link, set `SITE_URL` in `.env` to the public address before building. Chats and social networks only load the preview picture from a complete address. The site has a web manifest, so browsers can install SlovaLibre as an app. It still needs its website to start.
+For another host, run `bun run build` and publish the contents of `dist/`, including `.nojekyll`, to an HTTPS address. The site also works under a project path such as `/volna/`. Any static server can serve it, but opening the files via `file://` will not work. Use a current browser with OPFS and Web Locks.
+
+To show the logo when someone shares a link, set `SITE_URL` in `.env` to the public address before building. The workflow uses the address of GitHub Pages, or the repository variable `SITE_URL` if you have your own domain. Chats and social networks only load the preview picture from a complete address. The site has a web manifest, so browsers can install SlovaLibre as an app. It still needs its website to start.
+
+## Scenery
+
+Behind the page lies a pale scenery from Russia, another one after each reload and every 30 seconds. There are 38: all 16 cities with more than a million people, such as Moscow with Red Square and Kazan with its mosque, places such as Lake Baikal, Mount Elbrus and Kizhi, animals such as bears, a tiger and reindeer, and a table with a samovar and matryoshkas. If your system asks for less motion, the scenery changes only when you reload.
 
 ## Basics
 
@@ -67,6 +73,7 @@ The page header of **Dialogues**, **Vocabulary** and **Chat** has a selector for
 
 - **Title.** The Russian title sits under the English or German heading. A speaker button beside each reads it aloud.
 - **Dialogue.** Starting a dialogue reads its first line aloud. The conversation starts with one teacher message on the left and the reply to practice on the right under **Repeat exactly**. Tap the teacher's line to hear it. Tap your line to write it into the text field, and send it from there. The suggestion stays until you send, and then it disappears at once. The next one appears after the teacher has spoken. The speakers at the right end of the Russian text and of its translation read them aloud. Under each Russian word is its one meaning in this sentence, and below the sentence its usual translation. The **Translation** switch hides both.
+- **Pictures.** A picture for each word of the latest line stands beside the level, in the order of the sentence. The next line replaces them. In a window under 1200 pixels they stand at the top of the conversation instead. The enlarged portrait covers both, so it shows the pictures itself. Small words such as **и** or **не** have none. Point at a picture to read the word and its meaning. The chat does the same with the latest message.
 - **Words.** The list shows the vocabulary of the dialogue with pictures and starts practice with it. Each word and each translation there has a speaker.
 - **Your reply.** Type in Russian and press Enter, or speak. Matching the suggestion advances the scene and plays the next teacher line. The chat preserves earlier attempts. A different reply lets you try again or choose **Continue**.
 - **Score.** The page header shows how many dialogues of your level you have completed. A dialogue counts once, as soon as you got every line right. You may need several tries, but a line skipped with **Continue** does not count. At the end the teacher praises you, as after a right word.
@@ -178,6 +185,7 @@ The result is an estimate and no official certificate. The tests do not check fr
 - `make setup` installs the pinned Bun and the locked dependencies.
 - `make verify` runs TypeScript, oxlint, the Bun test suite, coverage and Chromium against a fresh copy of the build. Set `CHROMIUM_PATH` to a Chromium executable or install the Playwright browser with `bunx playwright-core install chromium`. The browser test in `scripts/e2e.ts` has twelve parts and runs several side by side: lessons, Basics, vocabulary, exercises, the workbook, the tests, chat, conversations, quick translation, settings, redrawing and the local server. They use the real models and speak into a microphone made for the test. The first run downloads about 440 MB from Hugging Face into `tmp/models/`. The two chat parts need a graphics chip. Without one they say so, and only the avatars are tested.
 - `make gate` runs the pinned defuss-vae verifier with the same checks, including source and documentation checks. Use a Git working tree for change tracking. The verifier requires Python 3.9 or later.
+- `bun scripts/scenery.ts` draws the sceneries in `public/scenery` and writes the list of their names. The parts, such as domes, trees and animals, are in `scripts/scenery-art.ts`.
 - `bun scripts/illustrate.ts` rebuilds the SVGs in `public/pictures` and `public/scenes` from the pinned local vector package. `scripts/header-art.ts` draws the header pictures of all views but the dialogues, `scripts/sheet-art.ts` the numbers, clocks and money. Artwork is bundled. The app never contacts an image service. Add new form translations and image cues in `src/learning/lexicon/`, alphabet words in `src/learning/alphabet.ts`, and numbers, times and prices in `src/learning/sheets.ts`. The curriculum test rejects uncovered forms, missing images and duplicate cards.
 - `src/exercises/` holds the worksheets, one file per level: `letters.ts`, `a1.ts`, `a2.ts`, `b1.ts` and `b2.ts`. Each line names an exercise and its words or sentences, and `src/exercises/sheet.ts` turns it into a page. Keep the ID of a sheet and the order of its answers, because stored answers belong to them.
 - `src/tests/bank.ts` holds the questions of the level tests, one per line. A test checks that each line is complete and that its own solution counts as right.

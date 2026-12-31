@@ -456,7 +456,7 @@ export function heading() {
     controls = ""
   if (s.page === "chat") {
     eyebrow = t("LOCAL AI CHAT", "LOKALER KI-CHAT")
-    controls = levelPicker()
+    controls = pictureRow() + levelPicker()
   }
   if (s.page === "alphabet") {
     eyebrow = t("FIRST STEPS · A0", "GRUNDLAGEN · A0")
@@ -493,6 +493,7 @@ export function heading() {
       ib("title-ru", "Volume2", t("Read the Russian title aloud", "Russischen Titel vorlesen"), wait)
     const played = list.filter(({ id }) => s.played.has(id)).length
     controls =
+      pictureRow() +
       levelPicker() +
       highscore(played, list.length, t("Dialogues you completed", "Geschaffte Dialoge")) +
       btn("choose", icon("LayoutGrid") + t("All dialogues", "Alle Dialoge"), "outline", trigger("choose")) +
@@ -542,6 +543,48 @@ export function shown() {
   if (s.page === "alphabet") return s.tab === "rules" ? s.example : tableWord()
   if (s.page === "exercises" || s.page === "tests") return s.said?.secret ? undefined : s.said
 }
+/** Pictures found for a text, or undefined while the search runs. */
+const found = new Map<string, Phrase[] | undefined>()
+let pictures: Phrase[] = []
+/** What was said in the dialogue or chat so far, the latest first. */
+function* spokenTexts() {
+  if (s.noted) yield s.noted.ru
+  if (s.page === "lessons") for (let line = s.line; line >= 0; line--) yield version(s.dialogue.lesson.lines[line], s.teacher).ru
+  if (s.page !== "chat") return
+  for (const { user, reply, complete } of s.messages.toReversed()) {
+    // Half a word at the end of a growing reply could be another word.
+    if (complete) yield reply
+    yield user
+  }
+  if (!s.messages.length) yield welcome
+}
+/** The words with a picture in the latest text that has any. The one before stays until the search has an answer. */
+function latestPictures() {
+  for (const text of spokenTexts()) {
+    if (!found.has(text)) {
+      found.set(text, undefined)
+      void import("./learning/pictured")
+        .then(({ picturesFor }) => picturesFor(text))
+        .then(
+          (cards) => {
+            found.set(text, cards)
+            stage()
+          },
+          () => found.delete(text),
+        )
+    }
+    const cards = found.get(text)
+    if (!cards) return pictures
+    if (cards.length) return (pictures = cards)
+  }
+  return (pictures = [])
+}
+const wordPictures = () =>
+  latestPictures()
+    .map((card) => `<img key="shown-${card.id}" src="${picture(card).slice(1)}" alt="${esc(`${card.ru}: ${card[s.lang]}`)}" title="${esc(`${card.ru} · ${card[s.lang]}`)}">`)
+    .join("")
+/** Stands in the page header beside the level, and on a narrow screen at the top of the conversation. The styles show one of them. */
+const pictureRow = () => `<div class="word-pictures" key="word-pictures">${wordPictures()}</div>`
 /** The speaker button and, above it, a slider from silent to 150 percent. */
 function volumeControl() {
   const percent = Math.round(player.volume * 100)
@@ -570,6 +613,9 @@ export function stage() {
     "#stageTop",
     `${pick}${ib("expand", s.expanded ? "Minimize2" : "Maximize2", s.expanded ? t("Minimize", "Verkleinern") : t("Expand", "Vergrößern"))}`,
   )
+  // The enlarged portrait covers the conversation, so it shows the pictures itself.
+  set("#pictures", s.expanded ? wordPictures() : "")
+  for (const row of document.querySelectorAll(".word-pictures")) draw(row, wordPictures())
   const p = shown()
   const isLesson = s.page === "lessons",
     isAlphabet = s.page === "alphabet",
@@ -1040,7 +1086,7 @@ function lines() {
     </form><small id="draft-hint" role="status">${hintText()}</small>`
   const done = `<div class="lesson-done" role="status">${icon("CheckCircle2")}${t("Dialogue complete", "Dialog abgeschlossen")}
     ${neighborLesson(1) !== undefined ? btn("nextLesson", t("Next dialogue", "Nächster Dialog") + icon("ArrowRight"), "default") : btn("choose", t("All dialogues", "Alle Dialoge"), "default")}</div>`
-  const head = `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div><div class="chat-tools">${quickButton(d.finished)}${translationSwitch()}${learn}</div></div>`
+  const head = `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div>${pictureRow()}<div class="chat-tools">${quickButton(d.finished)}${translationSwitch()}${learn}</div></div>`
   const frame = (content = "") =>
     `<section class="session" id="lesson-session" key="session-${lesson().id}" data-lesson="${lesson().id}" aria-label="${name}" data-default-position="end">${content}</section>`
   const viewport = (content = "") =>
@@ -1514,7 +1560,7 @@ function chat() {
       : ""
   const info = ready ? "" : badge("WebGPU")
   const restart = ib("restart-chat", "RotateCcw", t("Restart chat", "Chat neu starten"), s.messages.length ? "" : "disabled")
-  const head = `<div class="card-header chat-head"><div class="lesson-label"><h2 class="card-title">Chat</h2>${ready ? restart : ""}</div><div class="chat-tools">${ready ? quickButton() + translationSwitch() : ""}${learn}${info}</div></div>
+  const head = `<div class="card-header chat-head"><div class="lesson-label"><h2 class="card-title">Chat</h2>${ready ? restart : ""}</div>${pictureRow()}<div class="chat-tools">${ready ? quickButton() + translationSwitch() : ""}${learn}${info}</div></div>
   ${s.scenario ? `<div class="chat-role">${(esc(s.name) || t("Your role", "Deine Rolle")) + " · " + learnerRole(s.scenario.speakers[1])}</div>` : ""}`
   const body = `<div class="card-content" id="log" role="log" aria-live="polite">${log()}</div>${
     !ready

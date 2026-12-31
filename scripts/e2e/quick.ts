@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert"
-import { plain, run, saidText } from "./page"
+import { plain, run, saidText, shows } from "./page"
 
 // The quick translator in a dialogue. This browser has no translator of its own, so only the checked sentences of the app get one.
 await run("quick", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow }) => {
@@ -81,7 +81,9 @@ await run("quick", {}, async ({ page, url, click, quiet, rehearse, say, reads, n
   await click("expand")
   await say("de:Mir ist kalt.")
   await page.waitForFunction(() => document.querySelector("#russian")?.textContent?.startsWith("Мне холодно."), undefined, { timeout: 60000 })
+  await shows(page, "холодно")
   await page.keyboard.press("Escape")
+  await shows(page, "холодно")
   assert.deepEqual([await notes.count(), await page.locator(".reply").count(), await on()], [3, 1, 0])
   await quiet()
   await click("mic")
