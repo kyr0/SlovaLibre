@@ -133,10 +133,11 @@ export function alphabet() {
   const left = days
     ? t(`at least ${days} more ${days === 1 ? "day" : "days"}`, `noch mindestens ${days} ${days === 1 ? "Tag" : "Tage"}`)
     : t("challenge complete", "Challenge geschafft")
-  return `<div class="card-header abc-head">
+  const head = `<div class="card-header abc-head">
     <div class="tabs" role="tablist" aria-label="${t("Alphabet", "Alphabet")}">${tab("letters", t("Alphabet", "Alphabet"))}${tab("rules", t("Special rules", "Sonderregeln"))}</div>
     <div class="abc-total" title="${t("Successful repetitions", "Erfolgreiche Wiederholungen")}">${icon("Trophy")}<strong>${number(points)}</strong> / ${number(max)}</div>
     <progress class="progress" data-size="xs" max="${max}" value="${points}" aria-label="${t("Points", "Punkte")}"></progress>
     <small>${t(`${mastered} of ${letterWords.length} words mastered · ${today} today · ${left}`, `${mastered} von ${letterWords.length} Wörtern gemeistert · heute ${today} · ${left}`)}</small>
-  </div>${s.tab === "letters" ? table() : guide()}`
+  </div>`
+  return { head, body: s.tab === "letters" ? table() : guide() }
 }

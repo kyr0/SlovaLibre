@@ -774,7 +774,7 @@ async function classifyInput(turn: import("./local/tutor").Turn, text: string, s
   const lang = await identify(text).catch(() => undefined)
   if (lang && !signal.aborted && turn.user === text) {
     turn.language = lang
-    transcript(false)
+    transcript()
   }
 }
 function chatTurn(text = "", said?: Record<Native, string>) {
@@ -1305,9 +1305,15 @@ async function action(button: HTMLButtonElement) {
   if (a.startsWith("mode-")) {
     const mode = initialMode(a.slice(5))
     if (s.mode === mode) return
+    const before = exerciseNow()
     s.mode = mode
     localStorage.setItem("practiceMode", mode)
-    return change("vocab")
+    // The card stays. An open question stays too, if the new mode asks it in the same way.
+    if (exerciseNow() !== before || s.revealed) {
+      clearPractice()
+      newAttempt()
+    }
+    return render()
   }
   if (a.startsWith("key-")) {
     const input = button.closest("form")?.querySelector<HTMLInputElement>("#typed-answer, " + messageFields)

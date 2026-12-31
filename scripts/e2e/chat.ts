@@ -133,6 +133,15 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   await reads(mine, () => click("listen-mine-1"))
   await noOverflow()
 
+  // The conversation keeps its elements while a switch or a visit to another view changes the page.
+  const parts = ["#log .exchange", "#log .message-avatar img", "#message"]
+  const kept = () => page.evaluate((parts) => parts.filter((part) => !(document.querySelector(part) as any)?.marked), parts)
+  await page.evaluate((parts) => parts.forEach((part) => ((document.querySelector(part) as any).marked = true)), parts)
+  for (const checked of [false, true]) {
+    await page.locator("#translation").setChecked(checked)
+    assert.deepEqual(await kept(), [])
+  }
+
   // The words of the chat that have a card become a deck.
   await click("collect")
   await page.waitForSelector("#collect[open]")
@@ -147,6 +156,8 @@ await run("chat", { args, size: { width: 390, height: 844 } }, async ({ page, ur
   // Restarting leaves the scene and offers topics again.
   await click("chat")
   assert.equal(await page.locator(".chat-role").count(), 1)
+  assert.deepEqual(await kept(), [])
+  assert.ok((await page.locator("#log").evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight)) < 2)
   await click("restart-chat")
   await page.waitForSelector('[data-action="topic-0"]')
   assert.equal(await page.locator("#log .exchange, .chat-role").count(), 0)

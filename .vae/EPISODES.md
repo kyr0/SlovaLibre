@@ -64,3 +64,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T01:17:48Z s=8db47078 FINDING src/licenses.ts learn=test: test/licenses.test.ts bundles the app and compares
 2026-12-31T01:24:18Z s=8db47078 DONE fp=69e905fbdaf8 cov=86.9% paths=ARCH.md,ASSETS.md,Makefile,PROVIDERS.md(+89)
 2026-12-31T01:24:18Z s=8db47078 FINDING public/icons, .agents, scripts/build.ts, src/local/asr.ts learn=none: nothing refers to them, the browser test loads all icons and pages
+2026-12-31T01:54:41Z s=8db47078 DONE fp=7ed926d56ce2 cov=86.9% paths=ARCH.md,scripts/e2e/chat.ts,scripts/e2e/redraw.ts,src/alphabet-view.ts(+6)
+2026-12-31T01:54:41Z s=8db47078 FINDING src/draw.ts, src/ui.ts:dialogs, panel learn=test: scripts/e2e/redraw.ts and scripts/e2e/chat.ts, each check failed on the version before
+2026-12-31T01:54:41Z s=8db47078 FINDING src/ui.ts:following learn=test: scripts/e2e/chat.ts
+2026-12-31T01:54:41Z s=8db47078 FINDING src/app.ts:mode learn=test: scripts/e2e/redraw.ts and scripts/e2e/vocab.ts
+2026-12-31T02:13:52Z s=8db47078 DONE fp=33d82e683e3b cov=86.9% paths=ARCH.md,scripts/e2e/chat.ts,scripts/e2e/redraw.ts,src/alphabet-view.ts(+6)

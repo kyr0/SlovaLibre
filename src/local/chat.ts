@@ -258,7 +258,7 @@ export async function explain(turn: Turn) {
     return
   }
   if (s.page !== "chat" || !s.messages.includes(turn)) return
-  transcript(turn === s.messages.at(-1))
+  transcript()
   stage()
 }
 /** After the switch or the language changed: translate the whole conversation, the newest message first. */
