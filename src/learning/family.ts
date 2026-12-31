@@ -97,14 +97,14 @@ curious|Чего ты боишься?|What are you afraid of?|Wovor hast du Angs
 thoughtful|Там кто-то есть за дверью.|There’s someone behind the door.|Da ist jemand hinter der Tür.
 encouraging|Смотри, это наш кот.|Look, it’s our cat.|Schau, das ist unser Kater.
 curious|Оставишь свет в коридоре?|Will you leave the hall light on?|Lässt du das Licht im Flur an?
-encouraging|Да, я рядом.|Yes, I’m right here.|Ja, ich bin gleich hier.
+encouraging|Да, я рядом.|Yes, I’m right here.|Ja, ich bin ganz in der Nähe.
 
 мне страшно|I’m scared|ich habe Angst
 чего ты боишься|what are you afraid of|wovor hast du Angst
 за дверью|behind the door|hinter der Tür
 наш кот|our cat|unser Kater
 в коридоре|in the hallway|im Flur
-я рядом|I’m right here|ich bin gleich hier`,
+я рядом|I’m right here|ich bin ganz in der Nähe`,
   ),
   scene(
     "kid-comfort",
@@ -114,14 +114,14 @@ encouraging|Да, я рядом.|Yes, I’m right here.|Ja, ich bin gleich hier.
     "girl",
     "mom",
     `sad|Мама, мне грустно.|Mom, I’m sad.|Mama, ich bin traurig.
-curious|Хочешь обняться?|Do you want a hug?|Willst du eine Umarmung?
+curious|Хочешь обняться?|Do you want a hug?|Soll ich dich in den Arm nehmen?
 sad|Да, я скучаю по бабушке.|Yes, I miss Grandma.|Ja, ich vermisse Oma.
 encouraging|Давай ей позвоним.|Let’s call her.|Rufen wir sie doch an.
 surprised|Прямо сейчас?|Right now?|Jetzt gleich?
 happy|Да, она уже дома.|Yes, she’s home already.|Ja, sie ist schon zu Hause.
 
 мне грустно|I’m sad|ich bin traurig
-хочешь обняться|do you want a hug|willst du eine Umarmung
+хочешь обняться|do you want a hug|soll ich dich in den Arm nehmen
 я скучаю по бабушке|I miss Grandma|ich vermisse Oma
 давай ей позвоним|let’s call her|rufen wir sie doch an
 прямо сейчас|right now|jetzt gleich
@@ -301,7 +301,7 @@ export const teens = [
   scene(
     "teen-maths",
     "Stuck on homework",
-    "Bei den Hausaufgaben feststecken",
+    "Eine schwere Matheaufgabe",
     "Не могу решить задачу",
     "teenBoy",
     "dad",
@@ -314,7 +314,7 @@ happy|Точно, теперь попробуй сам.|Exactly, now try it on y
 
 поможешь с математикой|can you help me with math|hilfst du mir bei Mathe
 что не получается|what are you stuck on|wo kommst du nicht weiter
-не могу решить|I can’t solve it|ich kriege es nicht gelöst
+не могу решить|I can’t solve it|ich kann es nicht lösen
 последнюю задачу|the last problem|die letzte Aufgabe
 надо делить|you need to divide|man muss teilen
 попробуй сам|try it on your own|probier es selbst`,
@@ -331,7 +331,7 @@ curious|По истории?|In history?|In Geschichte?
 sad|Да, я очень волнуюсь.|Yes, I’m really nervous.|Ja, ich bin total nervös.
 encouraging|Хочешь, я тебя проверю?|Want me to quiz you?|Soll ich dich abfragen?
 neutral|Да, только не по датам.|Yes, just skip the dates.|Ja, aber lass die Jahreszahlen weg.
-curious|Тогда кто основал Петербург?|Then who founded Saint Petersburg?|Wer hat dann Sankt Petersburg gegründet?
+curious|Тогда кто основал Петербург?|Okay, who founded Saint Petersburg?|Also gut, wer hat Sankt Petersburg gegründet?
 
 завтра контрольная|there’s a test tomorrow|morgen schreiben wir eine Arbeit
 по истории|in history|in Geschichte
@@ -427,7 +427,7 @@ happy|Хорошо, я поставлю таймер.|Okay, I’ll set a timer.|
   scene(
     "teen-crush",
     "I like someone",
-    "Ich mag da jemanden",
+    "Ich mag Dima",
     "Мне нравится Дима",
     "teenGirl",
     "mom",
@@ -469,7 +469,7 @@ thoughtful|Давай, но в следующий раз позвони.|Okay, b
   scene(
     "teen-privacy",
     "Before posting a photo",
-    "Vor dem Posten eines Fotos",
+    "Ein Foto für den Gruppenchat",
     "Фото в чате",
     "teenGirl",
     "friend",
@@ -490,7 +490,7 @@ encouraging|Ладно, никому не покажу.|Okay, I won’t show any
   scene(
     "teen-money",
     "Saving up",
-    "Auf etwas sparen",
+    "Sparen für Kopfhörer",
     "Коплю на наушники",
     "dad",
     "teenBoy",

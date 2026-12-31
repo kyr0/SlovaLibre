@@ -1,8 +1,13 @@
 import { alphabet, basicsScore, tableWord, wordStep } from "./alphabet-view"
+import { bookButton, exercises, sheetScore } from "./exercises-view"
+import { readResults } from "./exercises/results"
+import { tests, type OpenTest } from "./tests-view"
+import { reached, readTests } from "./tests/results"
 import { letters } from "./learning/alphabet"
 import { cheerCard } from "./cheer-view"
+import { glow, goal, rolling } from "./goal"
 import { localDay, readPlayed, readScores, tallyOf } from "./learning/challenge"
-import { levels, readLevel } from "./learning/level"
+import { levels, readLevel, type Level } from "./learning/level"
 import type { Example } from "./learning/rules"
 import type { SheetId } from "./learning/sheets"
 import { packs, type Status } from "./local/packs"
@@ -31,6 +36,9 @@ import {
   Hash,
   RussianRuble,
   Trophy,
+  NotebookPen,
+  GraduationCap,
+  Printer,
   BookOpen,
   MessagesSquare,
   Layers,
@@ -76,7 +84,10 @@ import {
   Upload,
 } from "lucide"
 import {
+  cardLevel,
   lessons,
+  lessonsAt,
+  levelOf,
   topics,
   topicOf,
   cardsFor,
@@ -106,6 +117,7 @@ const TalkingFace = [
 ] as const
 const icons = {
   TalkingFace,
+  GraduationCap,
   ALargeSmall,
   Baby,
   CircleAlert,
@@ -113,6 +125,8 @@ const icons = {
   Hash,
   RussianRuble,
   Trophy,
+  NotebookPen,
+  Printer,
   BookOpen,
   MessagesSquare,
   Layers,
@@ -196,22 +210,25 @@ const two = (n: number) => String(n).padStart(2, "0")
 const set = (target: string, html: string) => draw(document.querySelector(target)!, html)
 export const player = new Playback()
 player.volume = readVolume(localStorage.getItem("volna:volume"))
-export type Page = "alphabet" | "lessons" | "chat" | "vocab"
-export const pages: Page[] = ["alphabet", "lessons", "chat", "vocab"]
+export type Page = "alphabet" | "lessons" | "chat" | "vocab" | "exercises" | "tests"
+export const pages: Page[] = ["alphabet", "lessons", "chat", "vocab", "exercises", "tests"]
 /** The text fields that the Russian keyboard writes into. */
 export const messageFields = "#lesson-text, #message, #abc-text"
-const selected = Math.max(
-  0,
-  lessons.findIndex((l) => l.id === localStorage.getItem("lesson")),
-)
+const startLevel = readLevel(localStorage.getItem("volna:level"))
+/** Where a level goes on: with the given dialogue if it belongs to the level, otherwise with the first one that is not done. */
+export function resume(level: Level, id: string | null, played: ReadonlySet<string>) {
+  const list = lessonsAt(level)
+  return lessons.indexOf(list.find((l) => l.id === id) ?? list.find((l) => !played.has(l.id)) ?? list[0])
+}
+const selected = resume(startLevel, localStorage.getItem("lesson"), readPlayed(localStorage.getItem("volna:dialogues")))
 const storedGender = localStorage.getItem("volna:gender")
 export const s = {
   /** The learner's own gender in dialogues. Unset until chosen: the lesson's original role applies. */
   gender: (storedGender === "f" || storedGender === "m" ? storedGender : undefined) as Gender | undefined,
   /** The learner's own name, if they entered one. It stays in this browser. */
   name: localStorage.getItem("volna:name") ?? "",
-  /** How difficult the teacher may speak in chat. */
-  level: readLevel(localStorage.getItem("volna:level")),
+  /** The level of the whole app: dialogues, vocabulary, exercises and chat. */
+  level: startLevel,
   page: "alphabet" as Page,
   lang: (localStorage.getItem("native") === "de" ? "de" : "en") as Native,
   lesson: selected,
@@ -301,6 +318,16 @@ export const s = {
   /** Last example that was played from the special rules. */
   example: undefined as Example | undefined,
   exampleLang: "ru" as Native | "ru",
+  /** The open worksheet. Empty in the overview. */
+  sheet: "",
+  /** The part of the worksheets that the overview shows. */
+  part: localStorage.getItem("volna:exercises-part") ?? "",
+  results: readResults(),
+  /** The best result of each level test. */
+  tests: readTests(),
+  test: undefined as OpenTest | undefined,
+  /** What a speaker button of a worksheet or test read last. The avatar hides it if it is the answer. */
+  said: undefined as (Phrase & { secret: boolean }) | undefined,
 }
 /** The icon of a button that shows the state of the microphone, as in a video call. */
 const micIcon = () => (s.starting ? "LoaderCircle" : s.mic ? "Mic" : "MicOff")
@@ -354,12 +381,19 @@ export function recast(source = lesson()) {
 }
 recast()
 export const current = () => version(s.dialogue.lesson.lines[s.line], s.teacher)
-const all = () => {
+/** The cards of the chosen collection. A topic shows only those of the level, `kept` also the easier ones that the learner has begun. */
+const all = (kept = false) => {
   if (s.scope === "chat") return s.chatDeck
-  return cardsFor(s.scope, lesson(), s.reviews, s.wordsOnly)
+  const cards = cardsFor(s.scope, lesson(), s.reviews, s.wordsOnly)
+  if (s.scope === "lesson" || s.scope === "a0") return cards
+  return cards.filter((p) => {
+    const level = cardLevel(p)!
+    return level === s.level || (kept && level < s.level && s.reviews.has(p.id))
+  })
 }
+/** Cards to learn. What the learner knows from easier levels comes back too, or it would be forgotten. */
 export const due = () =>
-  all()
+  all(true)
     .filter((p) => (s.reviews.get(p.id)?.due ?? 0) <= Date.now())
     .sort((a, b) => (s.reviews.get(a.id)?.due ?? Infinity) - (s.reviews.get(b.id)?.due ?? Infinity))
 /** The cards of the open list. */
@@ -383,10 +417,12 @@ export function notify(message: string, kind: "message" | "tip" = "message") {
 export function nav() {
   document.documentElement.lang = s.lang
   const entries: [Page, Icon, string][] = [
-    ["alphabet", "Baby", "Basics"],
+    ["alphabet", "Baby", t("Basics", "Grundkurs")],
     ["vocab", "Layers", t("Vocabulary", "Vokabeln")],
+    ["exercises", "NotebookPen", t("Exercises", "Übungen")],
     ["lessons", "TalkingFace", t("Dialogues", "Dialoge")],
     ["chat", "MessagesSquare", "Chat"],
+    ["tests", "GraduationCap", "Tests"],
   ]
   set(
     "#top",
@@ -396,69 +432,95 @@ export function nav() {
   )
   heading()
 }
+/** Another level or table has another goal, so the number must not run from one to the other. */
+const goalKey = () => [s.page, ...(s.page === "alphabet" ? [s.tab] : s.page === "lessons" || s.page === "vocab" ? [s.level] : [])].join("-")
 /** The score in the page header: how many of all words or dialogues the learner has got right. */
-const highscore = (points: number, max: number, label = t("Words you got right", "Richtig gekonnte Wörter")) => {
-  return `<div class="highscore" role="img" title="${label}" aria-label="${label}: ${points} / ${max}">${icon("Trophy")}<strong>${points.toLocaleString(s.lang)}</strong> / ${max.toLocaleString(s.lang)}</div>`
+const highscore = (points: number, max: number, label = t("Words you got right", "Wörter, die du schon richtig hattest")) => {
+  const key = goalKey()
+  const number = goal(key, points, !!s.hit, (value) => value.toLocaleString(s.lang))
+  return `<div class="highscore" role="img" data-goal="${key}" ${glow()} title="${label}" aria-label="${label}: ${points} / ${max}">${icon("Trophy")}<strong>${number}</strong> / ${max.toLocaleString(s.lang)}</div>`
 }
-/** Single words of level A0 and the dialogues, without phrases. The filter "Words only" shows the same ones. */
-const wordCount = cardsFor("", lessons[0], new Map(), true).length
-function heading() {
-  const spokenForms = wordCount.toLocaleString(s.lang)
+/** One choice for the whole app, offered wherever it changes what the view shows. */
+const levelPicker = () =>
+  `<label for="app-level">${t("Level", "Niveau")}</label><select id="app-level" class="select" aria-label="${t("Level", "Niveau")}" title="${t("For dialogues, vocabulary, exercises and chat", "Für Dialoge, Vokabeln, Übungen und Chat")}">${Object.keys(levels).map((level) => `<option key="${level}" ${s.level === level ? "selected" : ""}>${level}</option>`).join("")}</select>`
+/** The dialogue before or after the open one in its level, as a place in the list of all dialogues. */
+export function neighborLesson(step: -1 | 1) {
+  const list = lessonsAt(s.level)
+  const next = list[list.indexOf(lesson()) + step]
+  return next && lessons.indexOf(next)
+}
+export function heading() {
   let eyebrow = t("SPEAKING PRACTICE", "SPRECHTRAINING"),
     title = "Chat",
     note = t("Learn to speak and write freely. The AI runs locally in your browser.", "Frei sprechen und schreiben lernen. Die KI läuft lokal im Browser."),
     controls = ""
   if (s.page === "chat") {
     eyebrow = t("LOCAL AI CHAT", "LOKALER KI-CHAT")
-    controls = `<label for="chat-level">${t("Level", "Niveau")}</label><select id="chat-level" class="select" title="${t("How difficult your partner speaks", "Wie schwierig dein Gegenüber spricht")}">${Object.keys(levels).map((level) => `<option key="${level}" ${s.level === level ? "selected" : ""}>${level}</option>`).join("")}</select>`
+    controls = levelPicker()
   }
   if (s.page === "alphabet") {
     eyebrow = t("FIRST STEPS · A0", "GRUNDLAGEN · A0")
-    title = "Basics"
-    note = t("Letters, numbers, time and prices", "Buchstaben, Zahlen, Uhrzeit, Preise")
-    const { started, total, standing } = basicsScore()
-    controls = `<small id="challenge">${standing.map((part) => `<span>${part}</span>`).join("")}</small>` + highscore(started, total)
+    title = t("Basics", "Grundkurs")
+    note = t("Read letters, numbers and the time, understand prices", "Buchstaben, Zahlen und Uhrzeit lesen, Preisangaben verstehen")
+    const { started, total, standing, about } = basicsScore()
+    controls = `<small id="challenge" title="${about}">${standing.map((part) => `<span>${part}</span>`).join("")}</small>` + highscore(started, total)
+  } else if (s.page === "exercises") {
+    eyebrow = t("WORKSHEETS", "ARBEITSBLÄTTER")
+    title = t("Exercises", "Übungen")
+    note = t("Solve them here or print the workbook", "Hier lösen oder als Heft drucken")
+    const score = sheetScore()
+    controls = (score ? highscore(score.done, score.total, t("Worksheets you completed", "Geschaffte Arbeitsblätter")) : "") + bookButton()
+  } else if (s.page === "tests") {
+    eyebrow = t("LEVEL TESTS", "NIVEAUTESTS")
+    title = "Tests"
+    note = t("Find out where your Russian stands", "Finde heraus, wo deine Sprachkenntnisse stehen")
+    const level = reached(s.tests)
+    const label = t("Your level", "Dein Niveau")
+    controls = level ? `<div class="highscore" role="img" ${glow()} title="${label}" aria-label="${label}: ${level}">${icon("Trophy")}<strong>${level}</strong></div>` : ""
   } else if (s.page === "lessons") {
+    const list = lessonsAt(s.level)
     eyebrow =
       t("DIALOGUE ", "DIALOG ") +
-      two(s.lesson + 1) +
-      ` <span>/ ${two(lessons.length)} · ${topicOf(lesson())[s.lang]}</span>`
+      two(list.indexOf(lesson()) + 1) +
+      ` <span>/ ${two(list.length)} · ${topicOf(lesson())[s.lang]}</span>`
     // Speaking a title would end a recording.
     const wait = engaged() ? "disabled" : ""
     title =
       `<span style="--chars:${lesson()[s.lang].length}">${lesson()[s.lang]}</span>` +
-      ib("title-native", "Volume2", t("Read the title aloud", "Titel vorlesen"), wait) +
-      badge("A1")
+      ib("title-native", "Volume2", t("Read the title aloud", "Titel vorlesen"), wait)
     note =
       `<span style="--chars:${lesson().ru.length}">${esc(lesson().ru)}</span>` +
       ib("title-ru", "Volume2", t("Read the Russian title aloud", "Russischen Titel vorlesen"), wait)
-    const played = lessons.filter(({ id }) => s.played.has(id)).length
+    const played = list.filter(({ id }) => s.played.has(id)).length
     controls =
-      highscore(played, lessons.length, t("Dialogues you completed", "Geschaffte Dialoge")) +
+      levelPicker() +
+      highscore(played, list.length, t("Dialogues you completed", "Geschaffte Dialoge")) +
       btn("choose", icon("LayoutGrid") + t("All dialogues", "Alle Dialoge"), "outline", trigger("choose")) +
       ib(
         "prevLesson",
         "ChevronLeft",
         t("Previous dialogue", "Voriger Dialog"),
-        s.lesson === 0 ? "disabled" : "",
+        neighborLesson(-1) === undefined ? "disabled" : "",
         "outline",
       ) +
       ib(
         "nextLesson",
         "ChevronRight",
         t("Next dialogue", "Nächster Dialog"),
-        s.lesson === lessons.length - 1 ? "disabled" : "",
+        neighborLesson(1) === undefined ? "disabled" : "",
         "outline",
       )
   } else if (s.page === "vocab") {
     const blocked = engaged() || s.grading
-    eyebrow = t(`${spokenForms} WORDS · A0 TO B2`, `${spokenForms} WÖRTER · A0 BIS B2`)
+    const cards = words.filter((card) => cardLevel(card) === s.level)
+    eyebrow = t("IMPORTANT WORDS FROM A0 TO B2", "WICHTIGE WÖRTER VON A0 BIS B2")
     title = t("Vocabulary", "Vokabeln")
     note = s.all
-      ? t("Look up every card", "Alle Karten nachschlagen")
+      ? t("Browse and search all cards", "Alle Karten ansehen und durchsuchen")
       : t("Learn new words with spaced repetition", "Neue Wörter mit Spaced Repetition lernen")
     controls =
-      highscore(words.filter((card) => isKnown(s.reviews.get(card.id))).length, words.length) +
+      levelPicker() +
+      highscore(cards.filter((card) => isKnown(s.reviews.get(card.id))).length, cards.length) +
       btn(
         "browse",
         icon(s.all ? "ArrowLeft" : "Layers") + (s.all ? t("Review", "Lernen") : t("All cards", "Alle Karten")),
@@ -478,6 +540,7 @@ export function shown() {
   if (s.page === "lessons") return current()
   if (s.page === "vocab") return s.current
   if (s.page === "alphabet") return s.tab === "rules" ? s.example : tableWord()
+  if (s.page === "exercises" || s.page === "tests") return s.said?.secret ? undefined : s.said
 }
 /** The speaker button and, above it, a slider from silent to 150 percent. */
 function volumeControl() {
@@ -510,6 +573,7 @@ export function stage() {
   const p = shown()
   const isLesson = s.page === "lessons",
     isAlphabet = s.page === "alphabet",
+    isSheet = s.page === "exercises" || s.page === "tests",
     isChat = s.page === "chat"
   const hide = recallHidden() && p
   const ru = hide
@@ -519,7 +583,7 @@ export function stage() {
   const sub = reference
     ? hide.ru
     : p
-      ? isAlphabet || (translating() && (!!s.noted || isLesson || s.revealed))
+      ? isAlphabet || isSheet || (translating() && (!!s.noted || isLesson || s.revealed))
         ? p[s.lang]
         : ""
       : isChat && !s.messages.length && s.translations
@@ -586,19 +650,23 @@ export function stage() {
     "#overlay",
     `<div id="speech-status" role="status">${esc(s.speechStatus)}</div><div id="subtitles"><div lang="${hide ? s.lang : "ru"}" id="russian">${esc(ru)}${hear}</div>${subtitle ? btn(readMeaning, `<span lang="${reference ? "ru" : s.lang}">${esc(subtitle)}</span>` + icon("Volume2"), "ghost", isChat && (s.recording || s.busy) ? "disabled" : "") : ""}</div>
  ${isLesson ? `<div id="track"><progress class="progress" max="${lesson().lines.length}" value="${s.line + 1}" data-size="xs" aria-label="${t("Line", "Zeile")}"></progress><span>${s.line + 1} / ${lesson().lines.length}</span></div>` : ""}
- <div id="transport" class="flex items-center justify-between">${speed}<div class="flex items-center gap-3">${isLesson ? prev + play + next : isChat ? (setup ? badge("LFM2.5 · 350M") : mic + (!s.recording && (s.busy || s.playing) ? ib("stop", "Square", t("Stop reply", "Antwort stoppen")) : "")) : p ? ((isAlphabet ? s.tab === "rules" : s.all) ? play : prev + play + next) : ""}</div>${volume}</div>`,
+ <div id="transport" class="flex items-center justify-between">${speed}<div class="flex items-center gap-3">${isLesson ? prev + play + next : isChat ? (setup ? badge("LFM2.5 · 350M") : mic + (!s.recording && (s.busy || s.playing) ? ib("stop", "Square", t("Stop reply", "Antwort stoppen")) : "")) : p ? ((isAlphabet ? s.tab === "rules" : isSheet || s.all) ? play : prev + play + next) : ""}</div>${volume}</div>`,
   )
   // The score changes with every answer. Which card comes before and after depends on the one that the stage shows.
   if (s.page === "vocab" || s.page === "alphabet") heading()
   if (s.page === "vocab") markCard()
 }
+/** Topics with a dialogue of the level. */
+const topicsAt = (level: Level) => topics.filter(({ scenes }) => scenes.some((l) => levelOf(l) === level))
+/** Whether the vocabulary can still show the chosen collection after a change of the level. */
+export const hasScope = (level: Level) => ["", "lesson", "chat", ...(level === "A1" ? ["a0"] : []), ...topicsAt(level).map(({ id }) => id)].includes(s.scope)
 function options(includeLesson = false) {
   const collections = includeLesson
-    ? `<option value="a0">${t("Basic words · A0", "Grundwortschatz · A0")}</option>` +
+    ? (s.level === "A1" ? `<option value="a0">${t("Basic words · A0", "Grundwortschatz · A0")}</option>` : "") +
       (s.chatDeck.length ? `<option value="chat">${t("This chat", "Dieser Chat")}</option>` : "") +
       `<option value="lesson">${t("Current dialogue", "Aktueller Dialog")} · ${lesson()[s.lang]}</option>`
     : ""
-  return `<option value="">${t("All topics", "Alle Themen")}</option>${collections}${topics.map((topic) => `<option value="${topic.id}">${topic[s.lang]}</option>`).join("")}`
+  return `<option value="">${t("All topics", "Alle Themen")}</option>${collections}${topicsAt(s.level).map((topic) => `<option value="${topic.id}">${topic[s.lang]}</option>`).join("")}`
 }
 const search = (id: string, label: string, query = "") =>
   `<input class="input" type="search" id="${id}" aria-label="${label}" placeholder="${label}" value="${esc(query)}" autocomplete="off">`
@@ -607,11 +675,12 @@ const noHits = () =>
 function lessonOptions() {
   return `<select id="topic" class="select" aria-label="${t("Dialogue topic", "Thema des Dialogs")}">${options()}</select>
  ${search("lesson-search", t("Search in Russian, English or German", "Auf Russisch, Englisch oder Deutsch suchen"))}
- <div id="choices">${lessons
-   .map((l, i) =>
+ <div id="choices">${lessonsAt(s.level)
+   .map((l, at) => [l, lessons.indexOf(l), at] as const)
+   .map(([l, i, at]) =>
      btn(
        "choose-" + i,
-       `<img class="scene-thumb" src="scenes/${l.id}.svg" loading="lazy" decoding="async" alt=""><span class="index">${two(i + 1)}</span><span class="choice-text">${l[s.lang]}<small lang="ru">${l.ru}</small></span>` +
+       `<img class="scene-thumb" src="scenes/${l.id}.svg" loading="lazy" decoding="async" alt=""><span class="index">${two(at + 1)}</span><span class="choice-text">${l[s.lang]}<small lang="ru">${l.ru}</small></span>` +
          (i === s.lesson ? icon("Check") : ""),
        i === s.lesson ? "secondary" : "ghost",
        "data-dialog-close",
@@ -627,10 +696,13 @@ export function filterLessons() {
       df$<HTMLInputElement>("#lesson-search")[0].value,
     ),
   )
-  document.querySelectorAll<HTMLButtonElement>("#choices button").forEach((el, i) => {
-    el.hidden = !matches.has(i)
+  let hits = 0
+  document.querySelectorAll<HTMLButtonElement>("#choices button").forEach((el) => {
+    const hit = matches.has(Number(el.dataset.action!.slice(7)))
+    el.hidden = !hit
+    hits += Number(hit)
   })
-  df$("#no-lessons").prop("hidden", matches.size !== 0)
+  df$("#no-lessons").prop("hidden", hits !== 0)
   document.getElementById("choices")!.scrollTop = 0
 }
 const settingsTabs = ["preferences", "models", "licenses"] as const
@@ -643,14 +715,14 @@ export function settingsTab(tab: SettingsTab) {
     document.getElementById("settings-tab-" + name)!.setAttribute("aria-selected", String(name === tab))
   }
 }
-export function dialog(id: string, tab: SettingsTab = "preferences") {
+export function dialog(id: string) {
   const el = document.getElementById(id) as HTMLDialogElement & { api: { setState(s: string): void } }
   if (id === "choose") {
     df$("#topic").prop("value", "")
     df$("#lesson-search").prop("value", "")
     filterLessons()
   }
-  if (id === "settings") settingsTab(tab)
+  if (id === "settings") settingsTab("preferences")
   el.api.setState("open")
   if (id === "choose")
     document.querySelector(`[data-action="choose-${s.lesson}"]`)?.scrollIntoView({ block: "nearest" })
@@ -666,14 +738,6 @@ const packSize = () => megabytes(missingPacks().reduce((sum, p) => sum + s.packs
 /** What the models take up in this browser. */
 const storedSize = () =>
   Object.values(s.packs).reduce((sum, p) => sum + p.bytes - p.missing, 0) + s.llms.reduce((sum, m) => sum + m.bytes, 0)
-/** Offered on the page until every speech model is stored in this browser. */
-export const packButton = () =>
-  btn(
-    "models",
-    icon("Download") + `<span>${t("Download speech models", "Sprachmodelle laden")}</span>`,
-    "outline",
-    trigger("settings") + (missingPacks().length ? "" : " hidden"),
-  )
 function packList() {
   const purpose = {
     VAD: t("Detects when you speak", "Erkennt, wann du sprichst"),
@@ -725,7 +789,7 @@ function packList() {
     : missingPacks().length
       ? btn("download-packs", icon("Download") + t("Download all", "Alle laden") + " · " + packSize(), "default")
       : ""
-  return `<p>${t("Dialogues, vocabulary and voice chat run on this device with these models. They come from Hugging Face once and stay in this browser.", "Dialoge, Vokabeln und Sprachchat laufen mit diesen Modellen auf deinem Gerät. Sie kommen einmalig von Hugging Face und bleiben in diesem Browser.")}</p>
+  return `<p>${t("Dialogues, vocabulary and voice chat run on this device with these models. They load from Hugging Face by themselves, once each, and stay in this browser.", "Dialoge, Vokabeln und Sprachchat laufen mit diesen Modellen auf deinem Gerät. Sie laden sich einmalig von selbst von Hugging Face und bleiben in diesem Browser.")}</p>
   <ul>${rows.join("")}</ul>
   ${s.packError ? `<p role="alert">${t("Download failed. Check your connection and storage, then try again.", "Download fehlgeschlagen. Prüfe Verbindung und Speicher und versuche es erneut.")}</p>` : ""}
   ${storedSize() ? `<p id="pack-total">${t("Stored in this browser", "In diesem Browser gespeichert")}: <strong>${megabytes(storedSize())}</strong></p>` : ""}
@@ -733,8 +797,6 @@ function packList() {
 }
 export function refreshPacks() {
   if (document.getElementById("pack-list")) set("#pack-list", packList())
-  const hidden = !missingPacks().length
-  for (const el of document.querySelectorAll<HTMLElement>('[data-action="models"][aria-haspopup]')) el.hidden = hidden
 }
 function licenseList() {
   const link = (url: string, text: string) => `<a href="${url}" target="_blank" rel="noreferrer">${text}</a>`
@@ -767,16 +829,16 @@ export function dialogs() {
  <input id="learner-name" class="input" type="text" maxlength="24" autocomplete="off" placeholder="${t("You", "Du")}" value="${esc(s.name)}">
  <label class="label" for="learner-gender">${t("You are", "Du bist")}</label>
  <select id="learner-gender" class="select">${s.gender ? "" : `<option key="unset" value="" selected disabled>${t("Please choose", "Bitte wählen")}</option>`}<option key="f" value="f" ${s.gender === "f" ? "selected" : ""}>${t("a woman", "eine Frau")}</option><option key="m" value="m" ${s.gender === "m" ? "selected" : ""}>${t("a man", "ein Mann")}</option></select>
- <p>${t("This sets your picture, your voice, the Russian word forms and your roles in the dialogues. Both stay in this browser.", "Danach richten sich dein Bild, deine Stimme, die russischen Wortformen und deine Rollen in den Dialogen. Beides bleibt in diesem Browser.")}</p>
- <h3>${t("Voice", "Sprache")}</h3>
+ <p>${t("This sets your picture, your voice, the Russian word forms and your roles in the dialogues. Your name and your choice stay in this browser.", "Danach richten sich dein Bild, deine Stimme, die russischen Wortformen und deine Rollen in den Dialogen. Dein Name und deine Auswahl bleiben in diesem Browser.")}</p>
+ <h3>${t("Speaking and typing", "Sprechen und Schreiben")}</h3>
  <label class="label"><input class="switch" type="checkbox" id="auto-speak" ${s.autoSpeak ? "checked" : ""}>${t("Read chat replies automatically", "Chatantworten automatisch vorlesen")}</label>
  <label class="label"><input class="switch" type="checkbox" id="russian-keys" ${s.floatingKeys ? "checked" : ""}>${t("Show the Russian keyboard while typing", "Russische Tastatur beim Schreiben zeigen")}</label>
- <label class="label" for="silence">${t("Pause to end a turn", "Pause bis zum Satzende")}</label>
+ <label class="label" for="silence">${t("Pause that ends a sentence", "Pause, die einen Satz beendet")}</label>
  <select id="silence" class="select">${pauses.map((n, i) => `<option value="${n}" ${s.silence === n ? "selected" : ""}>${[t("Fast", "Kurz"), t("Balanced", "Mittel"), t("Extra time", "Lang")][i]} · ${((n * 32) / 1000).toLocaleString(s.lang, { maximumFractionDigits: 1 })} s</option>`).join("")}</select>
  <label class="label"><input class="switch" type="checkbox" id="auto-send" ${s.autoSend ? "checked" : ""}>${t("Send spoken messages automatically", "Gesprochene Nachrichten automatisch senden")}</label>
- <p>${t("In chat and dialogues. When off, your words wait in the text field until you press Enter.", "In Chat und Dialogen. Ausgeschaltet wartet dein Text im Eingabefeld, bis du Enter drückst.")}</p>
+ <p>${t("In chat and dialogues. If this is off, your words wait in the text field until you press Enter.", "Das gilt im Chat und in den Dialogen. Wenn es ausgeschaltet ist, wartet dein Text im Eingabefeld, bis du Enter drückst.")}</p>
  <h3>${t("Progress", "Lernstand")}</h3>
- <p>${t("Your cards, points and completed dialogues are stored in this browser only. A file keeps a copy or takes them to another browser.", "Deine Karten, Punkte und geschafften Dialoge liegen nur in diesem Browser. Mit einer Datei sicherst du sie oder nimmst sie in einen anderen Browser mit.")}</p>
+ <p>${t("Your progress is stored in this browser only. Save it to a file to keep a copy or to load it in another browser.", "Dein Lernstand liegt nur in diesem Browser. Speichere ihn als Datei, wenn du eine Kopie haben oder ihn in einem anderen Browser laden möchtest.")}</p>
  <div class="flex flex-wrap gap-2">${btn("progress-save", icon("Download") + t("Save to a file", "Als Datei sichern"), "outline")}${btn("progress-load", icon("Upload") + t("Load from a file", "Aus Datei laden"), "outline")}</div>
  <input type="file" id="progress-file" accept=".json,application/json" aria-label="${t("Load from a file", "Aus Datei laden")}" hidden>`
   const settings = `<div class="tabs" role="tablist" aria-label="${t("Settings", "Einstellungen")}">${tabs}</div>
@@ -945,7 +1007,7 @@ function lines() {
     rows.push(reference(i), ...quicksAfter(i + "/" + replies))
     d.replies.forEach((reply, idx) => {
       if (reply.line !== i + 1) return
-      const label = learnerName() + (reply.audio ? t(" · Voice", " · Sprache") : "")
+      const label = learnerName() + (reply.audio ? t(" · spoken", " · gesprochen") : "")
       const replay = reply.audio
         ? `<div class="note-sent">${recordingPlayer(reply.audio, idx, "take-" + idx, busy ? "disabled" : "")}</div>`
         : ""
@@ -977,15 +1039,15 @@ function lines() {
     <button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}">${icon("Send")}</button>
     </form><small id="draft-hint" role="status">${hintText()}</small>`
   const done = `<div class="lesson-done" role="status">${icon("CheckCircle2")}${t("Dialogue complete", "Dialog abgeschlossen")}
-    ${s.lesson < lessons.length - 1 ? btn("nextLesson", t("Next dialogue", "Nächster Dialog") + icon("ArrowRight"), "default") : btn("choose", t("All dialogues", "Alle Dialoge"), "default")}</div>`
-  const head = `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div><div class="chat-tools">${quickButton(d.finished)}${translationSwitch()}${learn}</div>${packButton()}</div>`
+    ${neighborLesson(1) !== undefined ? btn("nextLesson", t("Next dialogue", "Nächster Dialog") + icon("ArrowRight"), "default") : btn("choose", t("All dialogues", "Alle Dialoge"), "default")}</div>`
+  const head = `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div><div class="chat-tools">${quickButton(d.finished)}${translationSwitch()}${learn}</div></div>`
   const frame = (content = "") =>
     `<section class="session" id="lesson-session" key="session-${lesson().id}" data-lesson="${lesson().id}" aria-label="${name}" data-default-position="end">${content}</section>`
   const viewport = (content = "") =>
     `<div class="session-viewport" id="rows" role="region" tabindex="0" aria-label="${t("Messages", "Nachrichten")}">${content}</div>`
   const messages = `<div class="session-content" id="messages" role="log" aria-relevant="additions">${rows.join("")}</div>
     <button type="button" class="session-scroll-button" id="latest" data-to="end" aria-label="${t("Latest message", "Letzte Nachricht")}"></button>`
-  const footer = `<div class="session-footer" id="lesson-footer">${d.finished ? done : composer}</div>`
+  const footer = `<div class="session-footer" id="lesson-footer">${d.finished ? done : composer}</div><div id="lesson-cheer"></div>`
   const open = session()
   if (open?.dataset.lesson !== lesson().id) return { head, body: frame(viewport(messages) + footer) }
   // The session component owns an open dialogue: its frame, where it scrolls and the button at its end.
@@ -993,6 +1055,7 @@ function lines() {
     patch(open.parentElement!, frame())
     patch(open, viewport() + footer)
     patch(document.getElementById("rows")!, messages)
+    set("#lesson-cheer", lessonCheer())
   }
   return { head, body }
 }
@@ -1017,7 +1080,7 @@ function practiceTabs() {
 function deckHeader() {
   const filter = `<select id="card-kind" class="select" aria-label="${t("Card type", "Kartentyp")}"><option value="all">${t("All cards", "Alle Karten")}</option><option value="words">${t("Words only", "Nur Wörter")}</option></select>`
   return `<div class="card-header">${s.all ? `<h2 class="card-title">${t("All cards", "Alle Karten")}</h2>${badge(String(listed().length))}` : practiceTabs()}</div>
- <div id="deck-tools"><div class="scope-row"><select class="select" aria-label="${t("Vocabulary topic", "Thema der Vokabeln")}" id="scope">${options(true)}</select>${filter}${s.all ? "" : translationSwitch()}</div>${s.all ? search("word-search", t("Search cards", "Karten suchen"), s.cardQuery) : ""}${packButton()}</div>`
+ <div id="deck-tools"><div class="scope-row"><select class="select" aria-label="${t("Vocabulary topic", "Thema der Vokabeln")}" id="scope">${options(true)}</select>${filter}${s.all ? "" : translationSwitch()}</div>${s.all ? search("word-search", t("Search cards", "Karten suchen"), s.cardQuery) : ""}</div>`
 }
 const pic = (p: Phrase, large = false) =>
   `<img key="picture-${p.id}" class="${large ? "flash-art" : "card-thumb"}" src="${picture(p).slice(1)}" alt="" ${large ? 'decoding="sync"' : 'loading="lazy" decoding="async"'}>`
@@ -1093,14 +1156,15 @@ function cue(p: Phrase) {
   ${s.revealed ? `<div class="answer-row"><h3>${esc(p[s.lang])}</h3>${audio(true)}</div>` : ""}${context}`
 }
 
-function voiceControls() {
+/** The microphone of a card or test question, with what it understood. */
+export function voiceControls() {
   const busy = s.checking || s.grading ? "disabled" : ""
   const status = s.live && !s.starting && teacherSpeaks() ? speaking() : s.live
   const mic = s.revealed
     ? btn("speak-again", icon("Mic") + t("Try again", "Erneut sprechen"), "outline", busy)
     : btn("mic", icon(s.starting ? "LoaderCircle" : "Mic") + (status || t("Speak", "Sprechen")), s.mic ? "secondary" : "default", `aria-pressed="${s.mic}" aria-keyshortcuts="m" ${busy}`)
   const replay = s.take
-    ? btn("take", icon("Headphones") + t("My voice", "Aufnahme"), "outline", s.checking ? "disabled" : "")
+    ? btn("take", icon("Headphones") + t("My recording", "Meine Aufnahme"), "outline", s.checking ? "disabled" : "")
     : ""
   return `<div class="speak-actions">${mic}${replay}</div>
   ${s.revealed ? "" : meter()}
@@ -1125,7 +1189,7 @@ export const floatingKeys = () =>
 /** The on-screen keys replace a phone's own keyboard. */
 export const keyMode = () => `inputmode="${s.floatingKeys && !s.quick ? "none" : "text"}"`
 
-function typingField(prompt: string) {
+export function typingField(prompt: string) {
   return `<div class="questionnaire-field">
  <label class="sr-only" for="typed-answer">${prompt}</label>
  <div class="type-row">
@@ -1198,13 +1262,21 @@ export const trainer = () => document.querySelector<Trainer>("#trainer")
 /** Another question gets a new form with fresh fields. */
 const formId = () =>
   JSON.stringify([s.current?.id, exerciseNow(), s.lang, s.scope, s.wordsOnly, s.lesson, s.attempt])
+/** Every line of the dialogue was right. */
+function lessonCheer() {
+  if (!s.hit) return ""
+  const { serial, praise } = s.hit
+  const list = lessonsAt(s.level)
+  const note = `${rolling(goalKey(), list.filter(({ id }) => s.played.has(id)).length, String)} / ${list.length} · ${t("Dialogue completed!", "Dialog geschafft!")}`
+  return cheerCard({ serial, image: scene(), praise, won: true, note })
+}
 /** A right answer is celebrated as in the alphabet. Cards come back by schedule, so this counts the day, not the word. */
 function cheer() {
   if (!s.hit) return ""
   const { words, counted, serial, praise } = s.hit
   const today = tallyOf(localStorage.getItem("volna:vocab-today"), localDay())
   const note = `<b>+${counted}</b> ${t(`${today} right today`, `Heute ${today} richtig`)}`
-  return cheerCard({ serial, word: words[0], praise, note })
+  return cheerCard({ serial, image: picture(words[0]).slice(1), praise, note })
 }
 function questionnaire(p: Phrase, list: Phrase[]) {
   const method = exerciseNow()
@@ -1290,7 +1362,7 @@ function modelSetup() {
         : (s.modelError ? `<p role="alert">${esc(s.modelError)}</p>` : "") +
           btn("load-model", icon("Download") + label, "default")
     }
-    <small>${t("Voice and text · Russian is experimental. Check translations.", "Sprache und Text · Russisch ist experimentell. Prüfe Übersetzungen.")}</small>
+    <small>${t("The model makes mistakes in Russian. The translations can be wrong too.", "Das Modell macht im Russischen Fehler. Auch die Übersetzungen können falsch sein.")}</small>
     ${!loading && s.modelCached ? btn("clear-model", t("Remove download", "Download entfernen"), "ghost") : ""}
   </div>`
 }
@@ -1377,7 +1449,7 @@ function log() {
       : "")
   if (s.messages.length) return html
   return `<div id="intro"><h3>${t("Talk to ", "Sprich mit ") + teachers[s.teacher][s.lang]}</h3>
- <p>${t("Type in any language or speak Russian. I’ll reply in simple Russian.", "Schreib in deiner Sprache oder sprich Russisch. Ich antworte auf einfachem Russisch.")}</p>
+ <p>${t("Type in any language or speak Russian. I’ll reply in simple Russian.", "Schreib in deiner Sprache oder sprich Russisch. Ich antworte in einfachem Russisch.")}</p>
  ${btn("mic", icon(s.starting ? "LoaderCircle" : "Mic") + voiceChatLabel(), s.mic ? "secondary" : "default", `aria-pressed="${s.mic}"`) + btn("roleplay", icon("MessagesSquare") + t("Practice", "Üben") + " · " + lesson()[s.lang], "secondary") + chatSuggestion(openers.map((x, i) => [x, "topic-" + i]))}</div>${first}`
 }
 /** Draw the conversation again. */
@@ -1423,7 +1495,7 @@ function hintText() {
   if (!s.live) return ""
   return inField()
     ? t("Enter sends it. Speak to add words at the cursor.", "Enter sendet. Sprich, um am Cursor etwas einzufügen.")
-    : t("Tap into the field to add spoken words.", "Tippe ins Feld, um Gesprochenes einzufügen.")
+    : t("Put the cursor into the field to add spoken words there.", "Setz den Cursor ins Feld, um dort Gesprochenes einzufügen.")
 }
 export function draftHint() {
   // Without a loaded model there is no message field.
@@ -1463,9 +1535,9 @@ export function afterChange(run: () => void) {
 }
 export function panel() {
   queueMicrotask(drawn)
-  const views: Record<Page, () => View> = { alphabet, lessons: lines, chat, vocab }
+  const views: Record<Page, () => View> = { alphabet, lessons: lines, chat, vocab, exercises, tests }
   // The tabs of the alphabet and the list of all cards have a body of their own below the same head.
-  const part = s.page === "alphabet" ? s.tab : s.page === "vocab" && s.all ? "list" : ""
+  const part = s.page === "alphabet" ? s.tab : s.page === "exercises" ? (s.sheet ? "sheet" : s.part) : s.page === "tests" ? (s.test ? (s.test.result ? "result" : "test") : "") : s.page === "vocab" && s.all ? "list" : ""
   const top = place("panel-head", s.page).view
   const { view, opened } = place("panel-body", s.page + part)
   if (opened) shownTurns = -1
@@ -1474,7 +1546,7 @@ export function panel() {
   following(() => (typeof body === "string" ? draw(view, body) : body()))
   if (s.page === "lessons") {
     if (opened || typeof body === "string") slideLater()
-    lookAhead([s.lesson - 1, s.lesson + 1].filter((i) => lessons[i]).map(scene))
+    lookAhead(([-1, 1] as const).flatMap((step) => neighborLesson(step) ?? []).map(scene))
   }
   if (s.page === "vocab") {
     if (!s.all) lookAhead(due().slice(0, 3).map((p) => picture(p).slice(1)))

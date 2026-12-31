@@ -101,13 +101,13 @@ export const first = {
 возьми|take it|nimm es|🫴
 тебя|you|dich|🫵
 понесу|I’ll carry|ich trage|🫂
-дома|home, at home|Haus, zu Hause|🏠
+дома|at home|zu Hause|🏠
 ещё|still, more|noch, mehr|➕
 далеко|far away|weit weg|🔭
 уже|already|schon|⌚
 близко|close by|in der Nähe|📍
 страшно|scary|unheimlich|😨
-чего|of what|wovor|❓
+чего|what, of what|was, wovor|❓
 боишься|you’re afraid|du hast Angst|😰
 кто-то|someone|jemand|👤
 дверью|door|Tür|🚪
@@ -235,7 +235,7 @@ export const first = {
 дашь|will you give|gibst du|🤲
 минутку|a minute|eine Minute|⏱️
 телефон|phone|Telefon|📱
-садится|is running out of power|wird leer|🪫
+садится|is running low, sits down|wird leer, setzt sich|🪫
 осталось|is left|ist übrig|⏳
 два|two|zwei|✌️
 процента|percent|Prozent|📊
@@ -266,7 +266,7 @@ export const first = {
 обычно|usually|normalerweise|🔁
 десять|ten|zehn|🔟
 минут|minutes|Minuten|⏱️
-поставлю|I’ll set|ich stelle ein|⏲️
+поставлю|I’ll set, I’ll put|ich stelle ein, ich stelle hin|⏲️
 таймер|timer|Timer|⏲️
 секрету|secret|Geheimnis|🤫
 слушаю|I’m listening|ich höre zu|👂

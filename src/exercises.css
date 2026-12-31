@@ -1,0 +1,522 @@
+/* The app's own additions to the worksheets of defuss-shadcn. The build puts them behind those components. */
+
+/* The first reader stays in the app's own font: it has all Cyrillic letters and stress marks on every system. */
+.worksheet[data-variant="primer"] {
+  --_ws-font: var(--font-sans);
+  --_ws-space: 7mm;
+  font-size: 12.5pt;
+}
+
+/* -- parts of an exercise -- */
+.ws-say {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--secondary);
+  color: var(--primary);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.ws-say:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.ws-say:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* A sheet has dozens of them, so the icon is a mask and not a drawing in each button. */
+.ws-say::before {
+  content: "";
+  width: 60%;
+  height: 60%;
+  background: currentColor;
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>') center / contain no-repeat;
+}
+/* Nothing to read yet: only a preposition stands before an empty gap. */
+.ws-line:has(input:placeholder-shown) + .ws-say[data-bare]:not([data-answers="shown"] *) {
+  visibility: hidden;
+}
+.ws-say[data-speaking] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* Beside a word to tap it is smaller, so that the word stays the larger target. */
+:is(.ws-word-bank, .ws-tiles, .ws-choice, .ws-matching, .ws-category-table, .ws-word-forms, .ws-phrases, .ws-grammar-table, .ws-draw-grid-prompt) .ws-say {
+  width: 24px;
+  height: 24px;
+}
+.ws-word-bank > li,
+.ws-tiles > li {
+  white-space: nowrap;
+}
+.ws-word-bank .ws-say,
+.ws-tiles .ws-say {
+  margin-right: -0.35em;
+}
+/* A solved example is struck through, its speaker is not. */
+.ws-word-bank > [data-state="used"] .ws-say {
+  opacity: 0.8;
+}
+/* A translation is less important than the Russian, and so is its button. */
+.ws-say[data-action="sheet-meaning"] {
+  width: 24px;
+  height: 24px;
+  background: none;
+  color: var(--_ws-muted, var(--muted-foreground));
+}
+.ws-say[data-action="sheet-meaning"]:hover {
+  background: var(--secondary);
+  color: var(--primary);
+}
+.ws-gloss {
+  color: var(--_ws-muted, var(--muted-foreground));
+  font-size: 0.8em;
+  font-weight: 500;
+}
+.ws-draw-grid-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.4em;
+  font-size: 0.85em;
+}
+.ws-keep {
+  white-space: nowrap;
+}
+.ws-draw-grid .ws-trace {
+  max-inline-size: 44mm;
+  margin: auto;
+}
+.ws-draw-grid[data-size="sm"] {
+  --_ws-cell: 31mm;
+}
+/* The start of each stroke, and the line that letters stand on. */
+.ws-trace text {
+  fill: var(--primary);
+  font: 700 15px var(--font-sans);
+}
+.ws-trace line {
+  stroke: var(--border);
+  stroke-width: 1px;
+}
+/* A picture names itself in the learner's language. The speaker stands beside it, because it would hide a small picture. */
+.ws-picture:has(> .ws-say) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.ws-picture[data-size="sm"]:has(> .ws-say) {
+  flex: none;
+  inline-size: calc(22mm + 24px + 0.3em);
+}
+/* Beside the options it stands below, together with the one for the Russian word. */
+.ws-picture-choice .ws-picture:has(> .ws-say) {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+.ws-picture-choice .ws-picture > img {
+  grid-column: 1 / -1;
+}
+.ws-picture-choice .ws-picture > .ws-say:not([data-action="sheet-meaning"]) {
+  justify-self: end;
+}
+/* The pictures stand below each other, however long the words are. */
+#sheet-area .ws-picture-choice-items > li {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ws-board-speakers {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 25%;
+  pointer-events: none;
+}
+.ws-board-speakers .ws-say {
+  width: 28px;
+  height: min(24px, 100%);
+  border-radius: 12px;
+  pointer-events: auto;
+}
+.ws-picture > img {
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+.ws-picture-search .ws-picture {
+  max-inline-size: 132mm;
+  margin-inline: auto;
+}
+.ws-picture-search .ws-picture > svg {
+  aspect-ratio: auto;
+}
+.ws-hunt text {
+  fill: var(--_ws-ink);
+  font-weight: 700;
+}
+.ws-beside {
+  display: inline-flex;
+  vertical-align: middle;
+  text-indent: 0;
+  align-items: center;
+  gap: 0.8em;
+}
+.ws-sentence-build-items .ws-gloss {
+  display: block;
+  margin-bottom: 0.3em;
+}
+.ws-choice-list[data-variant="row"] .ws-choice-list-items {
+  grid-template-columns: repeat(auto-fit, minmax(min(66mm, 100%), 1fr));
+}
+@container (min-width: 110mm) {
+  .ws-picture-gaps[data-variant="grid"] .ws-picture-gaps-items {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.7em 1em;
+  }
+  .ws-picture-gaps[data-variant="grid"] .ws-picture {
+    max-inline-size: calc(32mm + 24px + 0.3em);
+  }
+}
+/* The panel of the app is narrower than paper. Three columns would leave no room for the pictures. */
+@container (110mm < width < 170mm) {
+  #sheet-area .ws-picture-choice .ws-picture-choice-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.2em;
+  }
+}
+.ws-matching[data-variant="cards"] .ws-matching-left .ws-picture {
+  inline-size: calc(4.2em + 24px + 0.3em);
+}
+#sheet-area .ws-matching[data-variant="cards"] .ws-matching-left .ws-picture {
+  inline-size: min(100%, 9em);
+}
+#sheet-area .ws-beside {
+  flex-wrap: wrap;
+}
+/* Four pictures fill one row or two. */
+@container (min-width: 110mm) {
+  .ws-picture-gaps[data-variant="grid"] .ws-picture-gaps-items:has(> li:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (min-width: 155mm) {
+  .ws-picture-gaps[data-variant="grid"] .ws-picture-gaps-items:has(> li:nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.7em 0.3em;
+  }
+  .ws-picture-gaps .ws-picture-gaps-items:has(> li:nth-child(4):last-child) .ws-picture-gaps-text::before {
+    min-inline-size: 1.2em;
+  }
+}
+/* Only for the printed book. */
+.ws-paper {
+  display: none;
+  margin: 0.4em 0;
+  color: var(--_ws-muted);
+  font-size: 0.8em;
+}
+.book .ws-paper {
+  display: block;
+}
+
+/* -- the view in the app -- */
+#sheets,
+#sheet-area {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#sheets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  align-content: start;
+  gap: 12px;
+  padding: 18px 20px 22px;
+}
+.sheet-card.btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: start;
+  gap: 7px;
+  height: auto;
+  padding: 8px 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--card);
+  color: var(--foreground);
+  text-align: left;
+  white-space: normal;
+  transition: none;
+}
+.sheet-card.btn:hover {
+  border-color: var(--primary);
+}
+.sheet-card img {
+  width: 100%;
+  height: auto;
+  border-radius: 9px;
+}
+.sheet-card strong {
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.sheet-card small {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.sheet-card .sheet-number,
+.sheet-card .sheet-score {
+  position: absolute;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 26px;
+  height: 24px;
+  justify-content: center;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-card .sheet-number {
+  left: 14px;
+}
+.sheet-card .sheet-score {
+  right: 14px;
+}
+.sheet-card .sheet-score[data-done="true"] {
+  background: #1f9d63;
+  color: #fff;
+}
+.sheet-card .sheet-score svg {
+  width: 14px;
+  height: 14px;
+}
+.sheet-card[data-next="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.sheet-head > strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 750;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sheet-area > .worksheet {
+  max-width: none;
+  min-height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Takes the place of "Check" after a praise. */
+#sheet-area .ws-practice-button[hidden] {
+  display: none;
+}
+#sheet-area .sheet-onward {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.sheet-onward svg {
+  width: 17px;
+  height: 17px;
+}
+/* The Russian keys help with free writing. Gaps have words to tap. */
+#sheet-keys .keys-float {
+  position: static;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.view:has(.ws-writing [lang="ru"] .ws-practice-input:focus) #sheet-keys .keys-float {
+  display: grid;
+}
+.sheets-wait {
+  padding: 40px 20px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+#sheet-area .worksheet-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.sheet-cover {
+  flex: none;
+  width: 96px;
+  height: auto;
+  border-radius: 10px;
+}
+
+/* -- the window with the book -- */
+.book {
+  background: #e9ebf3;
+}
+#book-tools {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+#book-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+#book-tools .select {
+  width: auto;
+  max-width: 260px;
+}
+#book-print {
+  margin-left: auto;
+}
+#book {
+  padding: 22px 12px 40px;
+}
+/* workbook.ts makes the exercises smaller until they fit on the paper. Without the speakers they need less room. */
+.book .worksheet-body {
+  zoom: var(--fit, 1);
+}
+/* Text breaks a little differently at the size of the screen. */
+.book[data-measure="paper"] .worksheet {
+  zoom: 1 !important;
+}
+.book[data-measure="paper"] .ws-say {
+  display: none;
+}
+#book-voice {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.book-contents h3 {
+  margin-bottom: 0.5em;
+  color: var(--_ws-accent);
+}
+.book-contents ol {
+  columns: 2;
+  column-gap: 9mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82em;
+}
+.book-contents li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.22em 0;
+  break-inside: avoid;
+  border-bottom: 1px dotted var(--border);
+}
+.book-contents li > span:nth-child(2) {
+  flex: 1;
+}
+.book-contents small {
+  color: var(--_ws-muted);
+}
+.book-parts ol {
+  columns: 1;
+  font-size: 1.1em;
+}
+.book-parts li > b:first-child {
+  width: 1.6em;
+}
+.book-parts li {
+  gap: 1em;
+  padding: 0.7em 0;
+}
+.book-parts small {
+  display: block;
+  margin-top: 0.2em;
+}
+.book-number {
+  min-width: 1.4em;
+  color: var(--_ws-muted);
+}
+@media print {
+  .book {
+    background: #fff;
+  }
+  #book-tools,
+  .ws-say {
+    display: none;
+  }
+  .book .worksheet-body {
+    zoom: var(--fit-paper, 1);
+  }
+  #book {
+    padding: 0;
+  }
+}
+@media (max-width: 820px) {
+  /* The sheet has its title below. The score and the print button stand one above the other. */
+  .sheet-head > strong {
+    visibility: hidden;
+  }
+  body[data-page="exercises"] #heading > div:last-child {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 0;
+  }
+  body[data-page="exercises"] #heading .highscore {
+    margin: 0;
+    line-height: 24px;
+  }
+  body[data-page="exercises"] #heading .btn {
+    height: 32px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 480px) {
+  body[data-page="exercises"] #heading .btn span {
+    display: none;
+  }
+  .sheet-cover {
+    width: 76px;
+  }
+  #sheet-area .worksheet-head > div {
+    min-width: 0;
+  }
+  #sheet-area .worksheet-title {
+    font-size: 1.4rem;
+    overflow-wrap: anywhere;
+  }
+  #sheets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px 12px;
+  }
+}

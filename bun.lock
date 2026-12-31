@@ -11,7 +11,7 @@
         "defuss-lid": "0.5.0",
         "defuss-morph": "0.3.1",
         "defuss-query": "0.2.1",
-        "defuss-shadcn": "0.10.2",
+        "defuss-shadcn": "file:./vendor/defuss-shadcn",
         "defuss-vad": "2.0.3",
         "lucide": "1.8.0",
         "ort-speech": "npm:onnxruntime-web@1.31.1",
@@ -252,7 +252,7 @@
 
     "defuss-search": ["defuss-search@0.5.0", "", { "peerDependencies": { "defuss-lexicalsearch": "^0.4.0", "defuss-vectorsearch": "^0.4.0" }, "optionalPeers": ["defuss-lexicalsearch", "defuss-vectorsearch"] }, "sha512-EEUVEIKMDzkt+GO9OmvIv1FXMczRremsIVpmrJ6XiQGSRutL/rP8BOFh4wVhoKRNwz+ApawC56goOPeChw3F+Q=="],
 
-    "defuss-shadcn": ["defuss-shadcn@0.10.2", "", { "dependencies": { "defuss-dataview": "0.10.0", "defuss-morph": "0.2.0", "defuss-query": "0.2.0", "defuss-store": "0.1.0" } }, "sha512-fIl5h6h3GLNn2xIXJe7LYMFtKZxj50i4B9OJnOAmoLnTFZlWOnknXFL677M65vGRU6vOe0bt0FZ1tK9H0N75ew=="],
+    "defuss-shadcn": ["defuss-shadcn@file:vendor/defuss-shadcn", { "dependencies": { "defuss-dataview": "0.10.0", "defuss-morph": "0.2.0", "defuss-query": "0.2.0", "defuss-store": "0.1.0" } }],
 
     "defuss-storage": ["defuss-storage@0.4.1", "", {}, "sha512-C+p8PBqeAhCefACA/dKxVR9ZmAMIaLb7R30UiuA850gFUyP8gMJxsWa9qC4tsYeqhq8VUrz23NZFcxDR+QVD9w=="],
 

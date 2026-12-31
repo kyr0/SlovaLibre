@@ -224,7 +224,7 @@ encouraging|И зонт, к вечеру обещают дождь.|And an umbre
     `curious|Что будем делать вечером?|What shall we do tonight?|Was machen wir heute Abend?
 thoughtful|Давай просто отдохнём дома.|Let’s just relax at home.|Lass uns einfach zu Hause entspannen.
 happy|Тогда я на диван!|I’m heading for the couch, then!|Dann ab aufs Sofa!
-curious|Подвинешься чуть-чуть?|Could you move over a little?|Rutschst du ein bisschen?
+curious|Подвинешься чуть-чуть?|Could you move over a little?|Rutschst du ein Stück?
 encouraging|Конечно, вот тебе плед.|Of course, here’s a blanket for you.|Klar, hier ist eine Decke für dich.
 happy|Как же уютно!|This is so cozy!|Ist das gemütlich!
 

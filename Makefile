@@ -27,12 +27,10 @@ ALIVE = [ -f $(PID) ] && kill -0 "$$(cat $(PID))" 2>/dev/null
 help: ## list the verbs with their usage (default goal)
 	@awk -F':.*## ' '/^[a-zA-Z0-9_ -]+:.*## /{printf "  %-12s %s\n", $$1, $$2}' $(firstword $(MAKEFILE_LIST))
 
-setup: ## Install the pinned Bun (with mise), locked packages and the UI reference
+setup: ## Install the pinned Bun (with mise), locked packages
 # Not `mise exec`: with the shims on PATH it ranks its Bun after Homebrew's, and postinstall gets the wrong one.
 	@if command -v mise >/dev/null 2>&1; then mise install && PATH="$$(mise where bun)/bin:$$PATH" && export PATH; fi && \
 	bun install --frozen-lockfile
-	mkdir -p .agents/skills
-	cp -R node_modules/defuss-shadcn/skills/defuss-shadcn .agents/skills/
 # Own process group (setsid, else job control) so stop reaps children too; redirected stdio keeps agent shells from hanging.
 start: ## build, then run RUN detached: pid in tmp/, stdout|stderr in var/log/
 	@mkdir -p var/log tmp

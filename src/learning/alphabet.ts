@@ -52,7 +52,7 @@ const table = `
  кот - tomcat|Kater
  кни́га 📖 book|Buch
  ко́фе ☕ coffee|Kaffee
-Л|dunkel, wie l in Englisch „full“|like l in “full”
+Л|dunkel, wie l im englischen „full“|like l in “full”
  лук - onion|Zwiebel
  лимо́н 🍋 lemon|Zitrone
  ла́мпа 💡 lamp|Lampe

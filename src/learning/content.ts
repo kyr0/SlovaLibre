@@ -2,6 +2,7 @@ import { forms } from "./gender"
 import { greetings, version } from "./dialogue"
 import { additions } from "./lexicon"
 import { tokens } from "./token"
+import { opinions, plans } from "./advanced"
 import { basics } from "./basics"
 import { essentials } from "./essentials"
 import { starters } from "./starters"
@@ -9,11 +10,13 @@ import { children, teens } from "./family"
 import { home, food } from "./household"
 import { travel, health } from "./travel"
 import { partners, leisure, errands } from "./social"
+import type { Level } from "./level"
 import type { Lesson, Phrase } from "./scene"
 
 export { moods, roles, type Native, type Mood, type Phrase, type Lesson } from "./scene"
 
-export const topics = [
+/** Topics with a `level` were written for it. The dialogues of the others belong to A1 or A2, see `levelOf`. */
+export const topics: { id: string; en: string; de: string; ru: string; scenes: Lesson[]; level?: Level }[] = [
   { id: "basics", en: "First steps", de: "Erste Schritte", ru: "Первые шаги", scenes: basics },
   {
     id: "starter",
@@ -61,6 +64,8 @@ export const topics = [
     ru: "Здоровье и врачи",
     scenes: health,
   },
+  { id: "plans", en: "Problems and plans", de: "Probleme und Pläne", ru: "Проблемы и планы", scenes: plans, level: "B1" },
+  { id: "opinions", en: "Opinions and arguments", de: "Meinungen und Argumente", ru: "Мнения и аргументы", scenes: opinions, level: "B2" },
 ]
 export const lessons = topics.flatMap((t) => t.scenes)
 export const highlights = lessons.flatMap((l) => l.words)
@@ -191,6 +196,23 @@ export function matchesCard(p: Phrase, query: string) {
     .split(" ")
     .every((term) => text.includes(term))
 }
+/** Dialogues of the everyday topics that a beginner can follow after the first steps. */
+const easy = new Set(
+  `cafe hello metro market weather station kid-snack kid-toilet kid-cold home-teeth food-breakfast food-tea food-checkout food-bakery
+  food-restaurant food-bill free-weather free-tv town-clothes town-post trip-bus trip-tram trip-taxi trip-checkin trip-flight trip-hotel
+  care-doctor care-pharmacy`.split(/\s+/),
+)
+export const levelOf = (l: Lesson): Level => {
+  const topic = topicOf(l)
+  return topic.level ?? (topic.id === "basics" || easy.has(l.id) ? "A1" : "A2")
+}
+/** The dialogues of a level in learning order. */
+export const lessonsAt = (level: Level) => lessons.filter((l) => levelOf(l) === level)
+const cardLevels = new Map<string, Level>(firstWords.map((p) => [p.id, "A1"]))
+for (const l of lessons.toSorted((a, b) => levelOf(a).localeCompare(levelOf(b))))
+  for (const p of [...spokenLines(l), ...l.words, ...spokenWords(l)]) if (!cardLevels.has(p.id)) cardLevels.set(p.id, levelOf(l))
+/** A word belongs to the lowest level with a dialogue that needs it, a word of level A0 to A1. */
+export const cardLevel = (p: Phrase) => cardLevels.get(p.id)
 /** A view of one shared deck, with the words of level A0 first. Filtering never copies a review or changes its due date. */
 export function cardsFor(
   scope: string,

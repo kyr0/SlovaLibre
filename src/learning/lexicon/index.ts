@@ -4,6 +4,7 @@ import { first } from "./lessons-01-34"
 import { middle } from "./lessons-35-67"
 import { last } from "./lessons-68-100"
 import { easiest } from "./lessons-basics"
+import { advanced } from "./lessons-advanced"
 import { essential } from "./essentials"
 
 export const additions: Phrase[] = []
@@ -22,7 +23,7 @@ function rows(text: string, width: number) {
     })
 }
 const none = { pictures: "", scenes: "" }
-for (const part of [easiest, first, middle, last, { ...none, ...essential }]) {
+for (const part of [easiest, first, middle, last, advanced, { ...none, ...essential }]) {
   for (const [ru, en, de, image] of rows(part.entries, 4)) {
     const id = wordId(ru)
     if (tokens(ru)[0] !== ru || cues.has(id)) throw Error("Invalid or repeated word " + ru)

@@ -5,12 +5,12 @@ import { tokens, wordId } from "./token"
 /** Example: word with accent, how it sounds, English, German. */
 const table = `
 # Letters that look familiar | Bekannte Form, anderer Laut
-> В, Н, Р, С, У and Х look like Latin letters but stand for v, n, r, s, u and ch. | В, Н, Р, С, У und Х sehen aus wie lateinische Buchstaben, stehen aber für w, n, r, s, u und ch.
+> В, Н, Р, С, У and Х look like Latin letters but stand for v, n, r, s, oo and the ch in “loch”. | В, Н, Р, С, У und Х sehen aus wie lateinische Buchstaben, stehen aber für w, n, r, ß, u und ch.
 рестора́н | ристаран | restaurant | Restaurant
 вход | фхот | entrance | Eingang
 сно́ва | снова | again | wieder
 # Stress and о | Betonung und о
-> Every word has one strong vowel. It can move, so learn it with the word. An о without stress sounds like а. | Jedes Wort hat einen starken Vokal. Er kann wandern, also lerne ihn mit. Ein unbetontes о klingt wie а.
+> Every word has one stressed vowel. The stress can move in other forms, so learn it with the word. An о without stress sounds like а. | Jedes Wort hat einen betonten Vokal. Die Betonung kann in anderen Formen wandern, also lerne sie mit. Ein unbetontes о klingt wie а.
 молоко́ | малако | milk | Milch
 хорошо́ | харашо | good | gut
 окно́ | акно | window | Fenster
@@ -20,7 +20,7 @@ const table = `
 язы́к | йизык | tongue, language | Zunge, Sprache
 телефо́н | тилифон | phone | Telefon
 # ё is always stressed | ё ist immer betont
-> Books often print ё as plain е. You still say yo. | In Büchern steht oft nur е statt ё. Gesprochen wird trotzdem jo.
+> Books often print ё as plain е. You still say ё. | In Büchern steht oft nur е statt ё. Gesprochen wird trotzdem ё.
 ёлка | йолка | Christmas tree | Weihnachtsbaum
 зелёный | зилёный | green | grün
 ещё | йищо | more, still | noch

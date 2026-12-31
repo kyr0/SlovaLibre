@@ -2,7 +2,7 @@ import { forgetSilero, sileroUrl, SILERO } from "../voice/silero"
 import { allBytes, loadFiles, missingBytes, removeFiles } from "./kartoffel/files"
 import { detector, forgetDetector, lidPack, type Language } from "./language"
 import { chatModels, clearLfmCache } from "./lfm"
-import { speechLibrary, voiceOf } from "./speech"
+import { arrive, speechLibrary, voiceOf } from "./speech"
 
 type Report = (fraction: number) => void
 /** `bytes` is the size of the whole model, `missing` what a download still has to fetch. */
@@ -32,35 +32,39 @@ async function has(name: string, url: string) {
   }
 }
 
-const asr = (language: "ru" | "de"): Pack => ({
-  id: "asr-" + language,
-  kind: "ASR",
-  name: "TinyASR",
-  languages: [language],
-  async status() {
-    const api = await recognition()
-    const { bytes } = api.packFor(language)
-    return status(bytes, (await api.hasPack(language)) ? 0 : bytes)
-  },
-  remove: async () => (await recognition()).removePack(language),
-  async download(signal, report) {
-    const api = await recognition()
-    signal.throwIfAborted()
-    const worker = new api.TinyASR({
-      onProgress: (p) => {
-        if (p.phase === "download") report(p.loaded / p.total)
-      },
-    })
-    const cancel = () => worker.dispose()
-    signal.addEventListener("abort", cancel, { once: true })
-    try {
-      await worker.prepare(language)
-    } finally {
-      signal.removeEventListener("abort", cancel)
-      worker.dispose()
-    }
-  },
-})
+/** `languages` are those that one model file understands. */
+const asr = (...languages: ("ru" | "en" | "de")[]): Pack => {
+  const [language] = languages
+  return {
+    id: "asr-" + language,
+    kind: "ASR",
+    name: "TinyASR",
+    languages,
+    async status() {
+      const api = await recognition()
+      const { bytes } = api.packFor(language)
+      return status(bytes, (await api.hasPack(language)) ? 0 : bytes)
+    },
+    remove: async () => (await recognition()).removePack(language),
+    async download(signal, report) {
+      const api = await recognition()
+      signal.throwIfAborted()
+      const worker = new api.TinyASR({
+        onProgress: (p) => {
+          if (p.phase === "download") report(p.loaded / p.total)
+        },
+      })
+      const cancel = () => worker.dispose()
+      signal.addEventListener("abort", cancel, { once: true })
+      try {
+        await worker.prepare(language)
+      } finally {
+        signal.removeEventListener("abort", cancel)
+        worker.dispose()
+      }
+    },
+  }
+}
 
 // The teacher reads one role and the other voice reads the learner's, so both belong to the download.
 const cast = ["anya", "maxim"] as const
@@ -129,6 +133,18 @@ const tts = (language: Language, name: string): Pack => ({
   },
 })
 
+/** Speech waits for a voice that is on its way. */
+const voice = (pack: Pack): Pack => ({
+  ...pack,
+  download: (signal, report) =>
+    arrive(pack.languages[0], (tell) =>
+      pack.download(signal, (fraction) => {
+        report(fraction)
+        tell(fraction)
+      }),
+    ),
+})
+
 /** Everything lessons, cards and voice chat need besides the chat model itself. */
 export const packs: Pack[] = [
   {
@@ -151,12 +167,12 @@ export const packs: Pack[] = [
       forgetDetector()
     },
   },
-  asr("ru"),
-  // For quick translations. English is part of the Russian model.
+  // English and German are for quick translations.
+  asr("ru", "en"),
   asr("de"),
-  tts("ru", "Tiny Vanya"),
-  german,
-  tts("en", "Kitten TTS"),
+  voice(tts("ru", "Tiny Vanya")),
+  voice(german),
+  voice(tts("en", "Kitten TTS")),
 ]
 
 /** Remove every downloaded model, the chat models included. */

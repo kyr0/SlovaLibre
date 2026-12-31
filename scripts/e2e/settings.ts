@@ -4,29 +4,25 @@ import { run, saidText } from "./page"
 
 // A phone without WebGPU, on a project page as GitHub hosts it. Chrome's test microphone plays a recorded sentence.
 const args = ["--disable-webgl", "--disable-webgpu", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + resolve("test/fixtures/russian.wav")]
-await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }, microphone: false }, async ({ page, faults, url, serveModels, click, noOverflow }) => {
+await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }, microphone: false }, async ({ page, faults, url, click, noOverflow }) => {
   await page.goto(url)
   await page.waitForSelector("#abc")
   await click("lessons")
   // Logo, icons, manifest and preview picture all load.
   assert((await page.locator('#brand img[alt="SlovaLibre"]').evaluate((e) => (e as HTMLImageElement).naturalWidth)) > 0)
-  const broken = await page.evaluate(async () => {
+  const icons = await page.evaluate(async () => {
     const manifest = document.querySelector<HTMLLinkElement>("link[rel=manifest]")!.href
     const { icons } = (await (await fetch(manifest)).json()) as { icons: { src: string }[] }
-    const urls = [
+    return [
       ...[...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="mask-icon"]')].map((e) => e.href),
       ...icons.map((icon) => new URL(icon.src, manifest).href),
       new URL(document.querySelector<HTMLMetaElement>('meta[property="og:image"]')!.content, document.baseURI).href,
     ]
-    const found = await Promise.all(
-      urls.map(async (url) => {
-        const response = await fetch(url)
-        return response.ok && response.headers.get("content-type")?.startsWith("image/") ? [] : [url]
-      }),
-    )
-    return urls.length < 11 ? ["only " + urls.length + " icons"] : found.flat()
   })
-  assert.deepEqual(broken, [])
+  assert(icons.length >= 11, icons.join())
+  // Playwright blocks favicon.ico in the page while the test serves the models, so ask the server.
+  const broken = await Promise.all(icons.map(async (url) => ((await fetch(url)).headers.get("content-type")?.startsWith("image/") ? [] : [url])))
+  assert.deepEqual(broken.flat(), [])
   // Nothing leaves the page for another address than Hugging Face.
   const refused = await page.evaluate(() => {
     const blocked = new Promise((done) => document.addEventListener("securitypolicyviolation", (event) => done(event.blockedURI), { once: true }))
@@ -35,29 +31,48 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
   })
   assert.match(String(refused), /^https:\/\/example\.invalid/)
   assert(faults.splice(0).every((fault) => /example\.invalid/.test(fault)))
-  await serveModels()
 
-  // Every model shows its size, stored or not. Each has its own download, and one loads them all.
-  await click("models")
+  // The speech models for Russian and the language of the app load by themselves. Every model shows its size, stored or not.
   const list = page.locator("#pack-list")
+  const openModels = async () => {
+    await click("settings")
+    await click("settings-models")
+  }
+  await openModels()
   await list.locator('[data-pack="vad"]').waitFor()
   const facts = async () => (await list.locator("small").allInnerTexts()).map((text) => text.replaceAll("\u00a0", " "))
   // A tab that is too wide would scroll sideways.
   const fits = async () => assert.equal(await page.locator("#settings .dialog-body").evaluate((e) => [e, ...e.querySelectorAll("section")].every((box) => box.scrollWidth <= box.clientWidth)), true)
   assert.deepEqual(await facts(), [
     "Detects when you speak · 2 MB",
-    "Russian · Understands your voice · 33 MB",
+    "Russian, English · Understands your voice · 33 MB",
     "German · Understands your voice · 32 MB",
     "Russian · Reads aloud · 102 MB",
     "German · Reads aloud · 30 MB",
     "English · Reads aloud · 23 MB",
     "Answers in chat · 219 MB",
   ])
+  for (const id of ["vad", "asr-ru", "tts-ru", "tts-en"]) await list.locator(`[data-pack="${id}"][data-ready="true"]`).waitFor()
+  assert.equal(await list.locator('[data-ready="false"] [data-action^="pack-"]').count(), 2)
+  await noOverflow()
+  await fits()
+  // Another language of the app brings its own voice and recognizer.
+  await page.keyboard.press("Escape")
+  await click("language")
+  await click("de")
+  await openModels()
+  for (const id of ["asr-de", "tts-de"]) await list.locator(`[data-pack="${id}"][data-ready="true"]`).waitFor()
+  assert.match((await facts())[1], /^Russisch, Englisch · /)
+  await page.keyboard.press("Escape")
+  await click("language")
+  await click("en")
+  await openModels()
+  // Once removed, each model has its own download, and one button loads them all.
+  await click("clear-packs")
+  await list.locator('[data-pack="vad"][data-ready="false"]').waitFor()
   assert.equal(await list.locator('[data-ready="false"] [data-action^="pack-"]').count(), 6)
   assert.match(await page.innerText('[data-action="download-packs"]'), /22\d\sMB/)
   assert.equal(await page.locator("#pack-total, [data-action=clear-packs]").count(), 0)
-  await noOverflow()
-  await fits()
   await click("pack-vad")
   await list.locator('[data-pack="vad"][data-ready="true"]').waitFor()
   await click("pack-tts-de")
@@ -71,7 +86,7 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
     const weights = "https://huggingface.co/LiquidAI/LFM2.5-230M-GGUF/resolve/03502067c64ce32ac4fe87b0cec0310a1a13d3e9/LFM2.5-230M-Q4_0.gguf"
     await (await caches.open("lfm-demo-230m-v1")).put(weights, new Response("weights"))
   })
-  await click("models")
+  await openModels()
   assert.match(await list.locator('[data-pack="lfm-230m"] small').innerText(), /No longer used · 149\sMB/)
   await click("unpack-lfm-230m")
   await list.locator('[data-pack="lfm-230m"]').waitFor({ state: "detached" })

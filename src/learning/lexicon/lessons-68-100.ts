@@ -74,7 +74,7 @@ export const last = {
 значит|means|bedeutet|📖
 видите|do you see|sehen Sie|👀
 поверните|please turn|biegen Sie ab|↪️
-идёт|goes|fährt|🚌
+идёт|goes|fährt, geht|🚌
 центр|city center|Stadtzentrum|🏙️
 выйти|to get off|aussteigen|🚏
 остановке|bus stop|Haltestelle|🚏
@@ -167,7 +167,7 @@ export const last = {
 отплывает|sets sail|legt ab|⛵
 часа|o’clock|Uhr|🕒
 длится|lasts|dauert|⏳
-прогулка|outing|Ausflug|🚤
+прогулка|outing, walk|Ausflug, Spaziergang|🚤
 плывём|we’re sailing|wir fahren mit dem Boot|🛥️
 острова|of the island|der Insel|🏝️
 обратно|back|zurück|🔙

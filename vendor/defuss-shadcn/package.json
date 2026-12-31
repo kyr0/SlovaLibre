@@ -1,0 +1,19 @@
+{
+  "name": "defuss-shadcn",
+  "version": "0.10.6",
+  "description": "The parts of defuss-shadcn v0.10.6 that SlovaLibre uses, unchanged except for removed source map links.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Aron Homberg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyr0/defuss-shadcn.git"
+  },
+  "homepage": "https://shadcn.defuss.org/",
+  "dependencies": {
+    "defuss-dataview": "0.10.0",
+    "defuss-morph": "0.2.0",
+    "defuss-query": "0.2.0",
+    "defuss-store": "0.1.0"
+  }
+}

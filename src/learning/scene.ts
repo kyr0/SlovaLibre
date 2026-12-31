@@ -36,6 +36,10 @@ export const roles = {
   learner: ["Learner", "Lernender"],
   colleague: ["Colleague", "Kollege"],
   clerk: ["Clerk", "Schalter"],
+  boss: ["Boss", "Chef"],
+  applicant: ["Applicant", "Bewerber"],
+  landlord: ["Landlord", "Vermieter"],
+  tenant: ["Tenant", "Mieter"],
 } as const
 export type Role = keyof typeof roles
 export type Lesson = {

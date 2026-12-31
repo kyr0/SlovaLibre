@@ -2,7 +2,7 @@ import type { BrowserTTS } from "../../vendor/speech/lib/nano"
 import type { Teacher } from "../learning/dialogue"
 import type { Mood } from "../learning/content"
 import { delivery } from "./delivery"
-import { speakGerman, type Report } from "./kartoffel"
+import { speakGerman, warmGerman, type Report } from "./kartoffel"
 import { missingBytes } from "./kartoffel/files"
 import { identify, type Language } from "./language"
 
@@ -17,17 +17,27 @@ function engineFor(lib: Library, teacher: Teacher, language: Language) {
   engines.set(key, engine)
   return engine
 }
+let warming = new AbortController()
+let german: Promise<void> | undefined
 /** Load a Russian voice before it is needed, so that the first line starts at once. */
 export async function warmVoice(teacher: Teacher) {
+  const { signal } = warming
   const lib = await speechLibrary()
   const engine = engineFor(lib, teacher, "ru")
   if (engine.warm || engine.tts.busy) return engine.warm
   // An interrupted line stops the worker, so ask again each time. A loaded voice is ready at once.
   engine.warm = engine.tts
-    .prepare("ru", voiceOf(lib, teacher, "ru"))
+    .prepare("ru", { ...voiceOf(lib, teacher, "ru"), signal })
     .catch(() => {})
     .finally(() => (engine.warm = undefined))
   return engine.warm
+}
+export const warmGermanVoice = () => (german = warmGerman(warming.signal))
+/** Stop loading voices in advance. A voice would store its files again after they were removed. */
+export async function coolVoices() {
+  warming.abort()
+  warming = new AbortController()
+  await Promise.all([german, ...[...engines.values()].map((engine) => engine.warm)])
 }
 export function speechLibrary() {
   return (module ??= (import(new URL("tts/nano.js", document.baseURI).href) as Promise<Library>).catch(
@@ -42,6 +52,25 @@ export function voiceOf(lib: Library, teacher: Teacher, language: Language) {
   const speaker = teacher === "anya" ? ("F" as const) : ("M" as const)
   const voice = localStorage.getItem("volna:voice:" + teacher + ":" + language)
   return voice && lib.speakers[language][speaker].includes(voice) ? { voice } : { speaker }
+}
+type Watcher = (fraction: number) => void
+const arrivals = new Map<Language, { done: Promise<unknown>; watchers: Set<Watcher> }>()
+/** Download a voice in the background. Whoever wants to hear it meanwhile waits for it instead of loading it a second time. */
+export function arrive(language: Language, download: (report: Watcher) => Promise<void>) {
+  const watchers = new Set<Watcher>()
+  const work = download((fraction) => watchers.forEach((watch) => watch(fraction)))
+  arrivals.set(language, { done: work.catch(() => {}), watchers })
+  return work.finally(() => arrivals.delete(language))
+}
+async function awaitVoice(language: Language, signal: AbortSignal, onProgress: Report) {
+  const arrival = arrivals.get(language)
+  if (!arrival) return
+  const watch = (fraction: number) => onProgress({ stage: "loading", loaded: fraction, total: 1 })
+  arrival.watchers.add(watch)
+  const stopped = new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }))
+  await Promise.race([arrival.done, stopped])
+  arrival.watchers.delete(watch)
+  signal.throwIfAborted()
 }
 /** Whether this voice can speak without a download. */
 export async function voiceStored(teacher: Teacher, language: Language) {
@@ -72,6 +101,7 @@ export async function synthesize(
   const lang = language ?? (await identify(text))
   signal.throwIfAborted()
   if (!lang) throw new Error("Unidentified speech")
+  await awaitVoice(lang, signal, onProgress)
   const manner = delivery()
   if (lang === "de") return speakGerman(text, teacher, { ...manner, drill }, signal, onProgress)
   const lib = await speechLibrary()
@@ -80,7 +110,9 @@ export async function synthesize(
   // The runtime rejects a second job while it still loads.
   await engine.warm
   signal.throwIfAborted()
-  return engine.tts.synthesize(text, {
+  // The Russian voice takes a plus for its own accent mark and rejects "шесть + шесть".
+  const said = lang === "ru" ? text.replace(/\s*\+\s*/g, " плюс ").replace(/\s*−\s*/g, " минус ") : text
+  return engine.tts.synthesize(said, {
     language: lang,
     ...voiceOf(lib, teacher, lang),
     speed: (pace[lang] ?? 1) * manner.speed,

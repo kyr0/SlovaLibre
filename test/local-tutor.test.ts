@@ -6,6 +6,7 @@ import { usableAnswer } from "../src/learning/followup"
 import { informal } from "../src/local/translate"
 import {
   beforeAnnouncement,
+  briefing,
   context,
   englishReply,
   instruction,
@@ -13,6 +14,7 @@ import {
   learnerPart,
   practiceReply,
   russianPrefix,
+  smallTalk,
   translatedText,
   type Turn,
 } from "../src/local/tutor"
@@ -76,6 +78,36 @@ test("an English reply ends with its first question", () => {
   // A question beyond the last allowed sentence takes its place.
   expect(englishReply("Great! Italy is nice. It is warm. Where do you want to go? And when?", 2)).toBe("Great! Where do you want to go?")
   expect(englishReply("Great! Italy is nice. It is warm. Where do you want to go? And when?", 3)).toBe("Great! Italy is nice. Where do you want to go?")
+})
+
+test("a greeting is not said twice, so it cannot replace the answer", () => {
+  // The reply to "Well, okay, how about you?" in a chat that had begun with a greeting. At A1 only "Hello!" was left of it.
+  expect(englishReply("Hello! I'm just going to sleep.", 1, true)).toBe("I'm just going to sleep.")
+  expect(englishReply("Hi there! Hello! What do you do today?", 1, true)).toBe("What do you do today?")
+  expect(englishReply("Hello! I'm fine.", 2)).toBe("Hello! I'm fine.")
+  expect(englishReply("I like tea. Is there anything else I can help you with?", 2, true)).toBe("I like tea.")
+})
+
+test("the answer to how are you gets an answer, only right after the question", () => {
+  const how = "Привет! Как дела?"
+  expect(smallTalk("Ну, нормально, а у тебя?", how)?.ru).toBe("Хорошо, спасибо! Что ты делаешь сегодня?")
+  expect(smallTalk("Хорошо", how)?.ru).toBe("Здорово! Что ты делаешь сегодня?")
+  expect(smallTalk("Не очень", how)?.ru).toBe("Жаль! Что случилось?")
+  expect(smallTalk("Хорошо", "Ты любишь чай?")).toBeUndefined()
+})
+
+test("the model gets the whole chat, and what the learner told about themselves again before a question about it", () => {
+  const facts = ["My dog is called Rex.", "My sister lives in Berlin."]
+  const past = [...facts, ...Array.from({ length: 9 }, (_, i) => `I like number ${i}.`)].map((user): Turn => ({ user, reply: "Nice!", teacher: "maxim", complete: true }))
+  const count = (messages: Message[]) => messages.reduce((sum, { content }) => sum + content.length / 4, 0)
+  const all = briefing(past, "I am tired.", "maxim", undefined, "A2", count).map(({ content }) => content)
+  for (const { user } of past) expect(all).toContain(user)
+  expect(all.at(-1)).toBe("I am tired.")
+  // At A1 the model otherwise only comments. A question of the learner stays as it is.
+  expect(briefing(past, "I am tired.", "maxim", undefined, "A1", count).at(-1)!.content).toBe("I am tired. Ask me about it.")
+  const asked = briefing(past.slice(0, 5), "What is my dog called?", "maxim", undefined, "A1", count).at(-1)!.content
+  expect(asked).toStartWith(facts.join(" "))
+  expect(asked).toEndWith("What is my dog called?")
 })
 
 test("for a suggestion the model plays the learner", () => {

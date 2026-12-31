@@ -2,8 +2,7 @@ import { strict as assert } from "node:assert"
 import { plain, run, saidText } from "./page"
 
 // The quick translator in a dialogue. This browser has no translator of its own, so only the checked sentences of the app get one.
-await run("quick", {}, async ({ page, url, serveModels, click, quiet, rehearse, say, reads, noOverflow }) => {
-  await serveModels()
+await run("quick", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow }) => {
   await page.goto(url)
   await click("language")
   await click("de")
@@ -60,6 +59,11 @@ await run("quick", {}, async ({ page, url, serveModels, click, quiet, rehearse, 
   await rehearse("de:Mir ist kalt.", "Привет!")
   await click("mic")
   await click("quick")
+  // The microphone stays on, also when the learner types a sentence with an M.
+  await page.keyboard.type("Mm")
+  assert.equal(await field.inputValue(), "Mm")
+  assert.equal(await page.locator('#top [data-action="mic"]').getAttribute("aria-pressed"), "true")
+  await field.fill("")
   await say("de:Mir ist kalt.")
   await page.waitForFunction(() => document.querySelector<HTMLInputElement>("#lesson-text")!.value && !document.querySelector(".interpreting"), undefined, { timeout: 60000 })
   assert.equal(plain(await field.inputValue()), "mir ist kalt")

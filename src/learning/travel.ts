@@ -362,7 +362,7 @@ sad|Не очень. У меня насморк.|Not great. I have a runny nose.
 curious|А горло болит?|Does your throat hurt too?|Hast du auch Halsschmerzen?
 sad|Да, и голос пропал.|Yes, and I’ve lost my voice.|Ja, und meine Stimme ist weg.
 encouraging|Хочешь, я побуду с тобой?|Would you like me to stay with you for a while?|Soll ich ein bisschen bei dir bleiben?
-happy|Да, мне так спокойнее.|Yes, I feel better with you here.|Ja, dann bin ich beruhigter.
+happy|Да, мне так спокойнее.|Yes, I feel better with you here.|Ja, dann fühle ich mich besser.
 
 как ты себя чувствуешь|how are you feeling|wie fühlst du dich
 не очень|not great|nicht so gut
@@ -449,7 +449,7 @@ neutral|Нет, я мерил утром.|No, I checked this morning.|Nein, ich 
     "doctor",
     "patient",
     `
-curious|У вас есть аллергия?|Do you have any allergies?|Haben Sie Allergien?
+curious|У вас есть аллергия?|Do you have an allergy?|Haben Sie eine Allergie?
 neutral|Да, на кошек.|Yes, to cats.|Ja, gegen Katzen.
 curious|Что происходит рядом с кошкой?|What happens when you’re near a cat?|Was passiert, wenn eine Katze in der Nähe ist?
 sad|Я чихаю, и глаза чешутся.|I sneeze and my eyes itch.|Ich niese und meine Augen jucken.
@@ -496,7 +496,7 @@ happy|Вот, здесь десять штук.|Here you go. There are ten in th
     "doctor",
     `
 sad|У меня болит зуб.|I have a toothache.|Ich habe Zahnschmerzen.
-curious|Какой именно?|Which one exactly?|Welcher genau?
+curious|Какой именно?|Which tooth exactly?|Welcher Zahn genau?
 neutral|Вот этот, внизу слева.|This one, on the bottom left.|Der hier, unten links.
 encouraging|Откройте рот, пожалуйста.|Please open your mouth.|Öffnen Sie bitte den Mund.
 thoughtful|Я немного боюсь.|I’m a little scared.|Ich habe ein bisschen Angst.

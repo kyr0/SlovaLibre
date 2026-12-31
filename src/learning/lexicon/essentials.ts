@@ -39,14 +39,14 @@ export const essential = {
 каждый|every|jeder|🔁
 всегда|always|immer|♾️
 никогда|never|nie|🙅
-который|which one|der wievielte|🕰️
+который|which|welcher, der wievielte|🕰️
 одиннадцать|eleven|elf|🕚
 двенадцать|twelve|zwölf|🕛
 пятнадцать|fifteen|fünfzehn|⏱️
 был|he was|er war|⏮️
 была|she was|sie war|◀️
 были|were|waren|🔙
-стоит|costs|kostet|🏷️
+стоит|costs, stands|kostet, steht|🏷️
 дорого|expensive|teuer|💸
 дайте|give me|geben Sie mir|🤲
 касса|checkout|Kasse|🛒
@@ -63,7 +63,7 @@ export const essential = {
 потому|because|weil|🔗
 хотел|he wanted|er wollte|💭
 хотела|she wanted|sie wollte|🌠
-могли|you could|Sie könnten|🙌
+могли|could|konnten, könnten|🙌
 хороший|good|gut|👍
 маленький|small|klein|🐜
 красиво|beautiful|schön|🌺

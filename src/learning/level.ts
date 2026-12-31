@@ -2,6 +2,8 @@ type Exchange = [said: string, reply: string]
 type Rules = {
   sentences: number
   instruction: string
+  /** Said after each statement of the learner. With a longer chat behind it, the model otherwise only comments at A1. */
+  nudge?: string
   /** Replies to a statement and to a question, and what the learner could answer. */
   examples?: { said?: Exchange[]; asked?: Exchange[]; learner: Exchange[] }
 }
@@ -16,6 +18,7 @@ export const levels = {
   A1: {
     sentences: 1,
     instruction: "Он учит русский всего три дня. Пиши только одно короткое предложение, простыми словами, в настоящем времени.",
+    nudge: "Ask me about it.",
     examples: {
       said: [
         ["I like soup.", "Good, what soup do you like?"],

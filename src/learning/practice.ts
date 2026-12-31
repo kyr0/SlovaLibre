@@ -27,7 +27,7 @@ export function isRight(method: Exercise, answer: string, target: string, senten
   return (method === "speak" ? speechMatches : typedMatches)(answer, target, sentence)
 }
 
-function shuffle<T>(items: T[], random: () => number) {
+export function shuffle<T>(items: T[], random: () => number) {
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1))
     ;[items[i], items[j]] = [items[j], items[i]]

@@ -21,7 +21,8 @@ async function start(...args: string[]) {
   const reading = (async () => {
     for await (const part of child.stdout.pipeThrough(new TextDecoderStream())) log += part
   })()
-  for (let i = 0; !log.includes("http://") && i < 200; i++) await Bun.sleep(50)
+  // The build takes a second, or many beside the other parts.
+  for (let i = 0; !log.includes("http://") && i < 1200; i++) await Bun.sleep(50)
   assert.match(log, new RegExp(`^\\S+Z INFO SlovaLibre http://127\\.0\\.0\\.1:${port}$`, "m"))
   return {
     url: `http://127.0.0.1:${port}/`,

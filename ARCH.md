@@ -58,7 +58,7 @@ VERIFIED: The German and the English model have no useful seed of their own. The
 
 VERIFIED: The Russian model knows two readings of some words and picks one by context. In 23 lines and cards it picked the wrong one, such as `ка́кая` instead of `кака́я`. `src/learning/stress.ts` lists these texts with the right accent. Only a whole text matches, because in another sentence the same letters can have the other reading.
 
-VERIFIED: `src/learning/praise.ts` lists what the teacher says after a right answer in the alphabet and the vocabulary. The clips are recorded with the local voices F1 and M1. Live synthesis was rejected, because praise must come at once, also before a voice is downloaded. A phrase returns after 18 others at the earliest. A sound comes first, because a clip still has to load. `src/voice/chime.ts` renders it once from sine partials of a wooden bar, through the equalizer and plate reverb of defuss-audio-processors. It costs about 30 ms and no download. The praise starts 0.45 seconds later over the last note. After the praise, `say()` in `src/app.ts` schedules the word and then the translation, each 0.5 s after the end of the line before. In the alphabet both lines need voices that are already stored, so a right answer never starts a download.
+VERIFIED: `src/learning/praise.ts` lists what the teacher says after a right answer, a finished sheet, a passed test or a completed dialogue. The clips are recorded with the local voices F1 and M1. Live synthesis was rejected, because praise must come at once, also before a voice is downloaded. A phrase returns after 18 others at the earliest. A sound comes first, because a clip still has to load. `src/voice/chime.ts` renders it once from sine partials of a wooden bar, through the equalizer and plate reverb of defuss-audio-processors. It costs about 30 ms and no download. The praise starts 0.45 seconds later over the last note. After the praise, `say()` in `src/app.ts` schedules the word and then the translation, each 0.5 s after the end of the line before. In the alphabet both lines need voices that are already stored, so a right answer never starts a download.
 
 VERIFIED: A wrong vocabulary answer stays on the card for two more tries. `tryAgain` in `src/app.ts` checks it before the questionnaire moves on, so the rating never appears for an answer that can still be corrected. Recognition can mishear a right answer, so spoken answers get the same three tries, and the learner chooses the rating in any case.
 
@@ -68,7 +68,7 @@ VERIFIED: The processors come from defuss-audio-processors. Its live mode needs 
 
 The gate retains both sample rates through pre-roll. TinyASR uses normalized 16 kHz frames. The replay uses the 24 kHz samples. Models and detector initialization precede opening the microphone. Each onset starts a fresh utterance in the prepared workers. A turn ID and cancellation signal fence off late events.
 
-VERIFIED: TinyASR needs a language before decoding, and the app always knows it: Russian, or the language of the learner while a quick translation is on. Decoding the chat in Russian, English and German and picking the most likely text was rejected. Learners speak Russian here, so that choice could only go wrong on short words. One decoder also saves two workers. The German model has 32 MB and loads only for the first spoken quick translation in German. The Russian model includes English. Typed messages and the voice for generated replies still use text detection. The UI language is independent of speech recognition.
+VERIFIED: TinyASR needs a language before decoding, and the app always knows it: Russian, or the language of the learner while a quick translation is on. Decoding the chat in Russian, English and German and picking the most likely text was rejected. Learners speak Russian here, so that choice could only go wrong on short words. One decoder also saves two workers. The German model has 32 MB and loads only for the first spoken quick translation in German. The Russian model includes English. Typed messages and the voice for generated replies still use text detection. The UI language is independent of speech recognition. If the model for the language of the learner does not load, only the quick translation stays deaf. The microphone belongs to the whole app, so it stays on and hears Russian again afterwards. While the translation is open, the key M writes a letter and does not switch the microphone.
 
 VERIFIED: Choosing Russian was not enough to keep Latin letters out. The model file gives every language the English word pieces as well. In a test, 65 of 96 English and German recordings came back in Latin letters although Russian was set. The vendored runtime therefore drops all pieces with letters of another script when it loads Russian. The same 96 recordings now give Cyrillic letters or nothing, and 220 Russian recordings read as before, with 0.21% wrong characters. Transliterating Latin text afterwards was rejected, because it would keep English words that nobody said.
 
@@ -92,6 +92,8 @@ VERIFIED: The build ships the German dictionary as a 4.5 MB file, because the co
 
 VERIFIED: `src/local/packs.ts` lists the VAD, ASR and TTS downloads and asks each library for its own cache state, so the panel in Settings cannot disagree with what the workers load. The sizes come from the same file lists. The panel also lists stored chat models. Each entry can be removed on its own. Downloads run one at a time because each step holds a whole model in memory.
 
+VERIFIED: `src/local/downloads.ts` loads the speech models without being asked: at the start and after a change of the language, for Russian and the learner's language. Voices come first, because every view reads aloud. A button for it was rejected, because nobody can use the app without these models. A line that needs a voice on its way waits for that download instead of starting a second one. If a download fails, the next use of the model tries again. Removing a model first stops the voices that load in advance, or they would store their files again. TinyASR has one file for Russian, Ukrainian and English, so learners who read English need no second recognizer.
+
 VERIFIED: `src/learning/dictionary.ts` explains words without a card. It loads `public/dictionary/words.dict` (1.2 MB) once, when such a word first appears. The on-device chat model was rejected for this job: in a test on 2026-12-30 it returned wrong words or chatter for most single words.
 
 VERIFIED: Both models are shown as they come, including hair, clothing and jewellery. Only `src/avatar/teeth.ts` changes them: it whitens the teeth and raises Masha's upper row. Maxim's camera sits 60 pixels lower, so his eyes are at the height of Masha's. The camera has no perspective and uses the frame of the still portraits, so the image can fade out above the live model within a second. The model holds still during the fade, or both would show side by side. The light in the textures is painted for this view. The renderer draws up to twice the displayed resolution on a GPU. FXAA was rejected because it blurs hair and lashes.
@@ -110,11 +112,15 @@ The tutor measures the prompt with the model tokenizer. It keeps recent complete
 
 VERIFIED: LFM2.5 does not list Russian among its languages. In 12 test sentences the 230M model translated none into German reliably, and both sizes often answered Russian input with fragments. The 350M model answered the same input sensibly in English. `src/local/translate.ts` therefore puts Chrome's on-device translator between the model and the learner. It took about 5 ms per sentence. A larger Russian model would have avoided the detour, but needs a bigger download and a new runtime.
 
-VERIFIED: The model gets one plain instruction and the last six exchanges. It is a teacher or a young man from Moscow, has a normal chat with a friend and always ends with a new question. In between stands one Russian sentence or two for the level that the learner has chosen, from `src/learning/level.ts`. The model does not know which words are easy. "Simple words" in the instruction left 29% of its words at A1 outside the first vocabulary of the app, and suggested answers came with 44%, because they did not know the level at all. At A1 seven short exchanges now stand before the conversation. They differ in topic, and other ones are used when the learner asks a question. At A1 and A2 the suggestions have examples of their own. In the test 22% of all words at A1 are outside that vocabulary, and 40% at B2. An earlier prompt with five example exchanges failed, because the model copied the last one: 12 of 40 single messages were answered with a bicycle. A module with prepared topics, several prompts per answer and a filter for questions followed, and its replies did not fit together. A prompt completely in Russian failed too: Masha called herself Dmitri, and she asked back less often. The model often ignores the number of sentences, so `englishReply` cuts the answer and keeps the question. At A1 the question alone remains if both together have more than eight words. In the test with the real model, an answer has about 5 words at A1, 7 at A2, 11 at B1 and 23 at B2. An answer takes about 0.1 seconds on an Apple chip.
+VERIFIED: The model gets one plain instruction and the whole chat, as far as it fits into the context of the model. `briefing` in `src/local/tutor.ts` builds it. It is a teacher or a young man from Moscow, has a normal chat with a friend and always ends with a new question. In between stands one Russian sentence or two for the level that the learner has chosen, from `src/learning/level.ts`. The model does not know which words are easy. "Simple words" in the instruction left 29% of its words at A1 outside the first vocabulary of the app, and suggested answers came with 44%, because they did not know the level at all. At A1 seven short exchanges now stand before the conversation. They differ in topic, and other ones are used when the learner asks a question. At A1 and A2 the suggestions have examples of their own. In the test 24% of all words at A1 are outside that vocabulary, and 40% at B2. An earlier prompt with five example exchanges failed, because the model copied the last one: 12 of 40 single messages were answered with a bicycle. A module with prepared topics, several prompts per answer and a filter for questions followed, and its replies did not fit together. A prompt completely in Russian failed too: Masha called herself Dmitri, and she asked back less often. The model often ignores the number of sentences, so `englishReply` cuts the answer and keeps the question. At A1 the question alone remains if both together have more than eight words. In the test with the real model, an answer has about 5 words at A1, 7 at A2, 11 at B1 and 23 at B2. An answer takes about 0.1 seconds on an Apple chip.
 
 VERIFIED: The chat model does not make the quick translations. With the instruction "Translate into simple conversational russian" it returned none of 12 everyday sentences in usable Russian. It repeated the German text, or it answered in Portuguese or Polish. Asked to say the sentence in easy English first, it turned "Can you help me, please?" into "Can I help you?". `src/learning/quick.ts` therefore looks for a card or first sentence of the app, and `intoRussian` in `src/local/translate.ts` asks Chrome's translator for the rest. German goes through English, because the hint that turns "вы" into "ты" works there. A request such as "Can you please help me?" stays formal. Chrome starts only one new pair of languages per click or key. The first version asked for four at once and failed on the first visit. The pairs into Russian come first now, and each further press starts the next one. The translations live in a list of their own and never reach the chat model.
 
-VERIFIED: Only greetings have prepared lines. The one for "How are you?" asks what the learner is doing today. With "And you?" the model answered "I'm fine" with the same question again.
+VERIFIED: Only greetings have prepared lines. The one for "How are you?" asks what the learner is doing today. With "And you?" the model answered "I'm fine" with the same question again. The answers "I'm fine, and you?", "good" and "not so good" have a prepared line too, but only right after "How are you?".
+
+VERIFIED: The chat once passed on only its last six exchanges, and the model mixed older facts with its examples: a dog called Rex became Max. With the whole chat it still confused them, so before a question about the learner `briefing` repeats the last six statements of the learner. After 11 exchanges the model then named the dog and the city of the sister at A1, A2 and B1. With a longer chat it asked back in only 28% of its answers at A1. Each statement at A1 therefore ends with "Ask me about it.", also in the examples. "Ask me one short question." brought more questions, but they changed the subject.
+
+VERIFIED: The model often greets again in the middle of a chat, and at A1 the first sentence is all that remains. "Hello! I'm just going to sleep." became a second "Привет!". `englishReply` therefore removes a greeting once the chat has begun.
 
 VERIFIED: The model invents the facts about the teachers, and it does not always fit the message before it. It answered "It was good" with "Nice to meet you too!".
 
@@ -129,6 +135,56 @@ VERIFIED: The suggested next line depends on the tutor's last message only. If t
 ## Word meanings
 
 VERIFIED: `src/learning/glosses.ts` holds the meaning of each ambiguous word for the lesson lines that contain it, written once by a large language model with the whole sentence in view. Dictionaries list several meanings, and a learner cannot tell which applies. A test checks that every word of every lesson shows exactly one meaning in both languages. A small model at runtime found the right meaning for only 4 of 16 words. In chat the translated sentence selects among the known meanings. The usual meaning and the dictionary are the fallback. The sentences of the first words work the same way: their translation selects, and the key `a0` holds a meaning that differs from the usual one in the dialogues.
+
+## Worksheets
+
+```mermaid
+flowchart LR
+  C["One file per level"] --> S["sheet.ts builds the markup"]
+  S --> V["Exercises view"]
+  S --> W["workbook.html"]
+  V --> P["Practice component"]
+  W --> P
+  P <--> L["localStorage"]
+  W --> D["Printer"]
+```
+
+VERIFIED: One description of a sheet serves the screen and the paper. `src/exercises/sheet.ts` turns it into the worksheet markup of defuss-shadcn, and the Practice component of the library lays fields over it, compares the answers and stores them. Own exercise components were rejected, because they would need a second layout for printing. The solutions stand in the markup, so a learner who looks for them finds them.
+
+VERIFIED: npm offers defuss-shadcn up to 0.10.2, and the worksheets came later. A dependency on the GitHub repository downloads 200 MB. The project therefore contains the parts in use, about 750 KB.
+
+- The Practice component adds its fields to the sheet. defuss-morph would remove them, so the app builds a sheet once per visit and leaves it alone until the learner opens another one or changes the language.
+- Fields have numbers in the order of the page. Mixed words and pairs therefore follow a fixed order that depends on neither the language nor chance. Otherwise a stored answer would move to another gap.
+- The sheets load with the first visit of the view and are no part of the start.
+- `src/workbook.ts` makes the exercises of a page smaller in steps until they fit on A4. A fixed small size was rejected, because most sheets have room for larger print. The screen and the paper have a size each, because the paper has no speaker buttons. The paper is measured at the size of the print, since text breaks differently in the enlarged view. The browser test prints all 133 sheets with a title page and two pages of contents and counts 136 pages.
+- VERIFIED: `src/exercises/aloud.ts` decides what a speaker button reads. The app and the workbook share it. It replaces single letters by their names, because the voice cannot read them. It splits an explanation such as "Nach в steht" into pieces, so that each voice reads its own language. At an empty gap it leaves out the answer. A test checks that every text of every sheet has something to read in both languages.
+- The speakers of a picture stand beside or below it. On top of it they hid most of a small picture. The panel of the app is narrower than A4, so pictures with options stand in two columns there and in three on paper.
+- The speaker icon is a mask in the stylesheet. A drawing in each button was rejected, because a sheet has dozens of them.
+- The workbook opens in its own window, because the app has a fixed height and would print only the visible part. Both windows share the storage, so a result appears in the app at once.
+- A sheet is done with 80 percent of its points. All points would punish a slip in a drawing.
+
+## Level tests
+
+```mermaid
+flowchart LR
+  B["bank.ts, one row per question"] --> Q["questions.ts draws 20 by seed"]
+  Q --> V["Tests view"]
+  V --> R["Run: level, seed, answers"]
+  R --> E["results.ts counts by part"]
+  E --> L["localStorage"]
+```
+
+VERIFIED: A test is a level, a seed and a list of answers. `questionsOf` in `src/tests/questions.ts` draws the same 20 questions from the same seed, so a reload continues at the same question without storing any question. A random draw at each start was rejected, because it would need a copy of all questions in the storage.
+
+VERIFIED: The learner chooses where to start, and each level has its own test. An adaptive test that picks each question by the last answer would be shorter. It needs a measured difficulty for every question, and the project has no such data. 14 of 20 right answers pass. 11 questions have options, 14 at level A0, and the learner writes or says the other answers. Someone who only guesses gets 3 or 4 right and practically never passes.
+
+VERIFIED: The levels have not been compared with an official exam. The README therefore calls the result an estimate.
+
+- The questions reuse what the other views have: the word comparison and the microphone of Vocabulary, the voices, and the pictures of the cards. Nothing is marked during a test, because feedback would teach the next answer.
+- Russian word order is free. A spoken reply is therefore compared word by word in any order. Its row names words that may be missing or replaced. An added не is always wrong, because it turns the reply into its opposite.
+- A word order exercise lists every order that counts as right. Its first tile has a small letter, since a capital would show the beginning.
+- What the teacher reads in a listening question is marked as secret, and the portrait does not show it. A word to read aloud becomes a dictation if the learner prefers to write, because copying it would test nothing.
+- The Russian voice reads all 439 texts of the tests with the right stress. This was checked in the sounds that the model returns, so none of them is in `src/learning/stress.ts`.
 
 ## Conversation state
 
@@ -165,11 +221,11 @@ A static host cannot send security headers of our choice, so `src/index.html` ca
 
 A defuss-db worker stores the reviews in OPFS, in the scope `volna/learner/reviews`. Web Locks serialize the access of several tabs. A review holds the card ID, date, interval, ease, repetitions and lapses. Each grade checks the repetition count that the learner saw, so a second tab cannot grade the same review twice. Bookmarking a card again keeps its interval.
 
-VERIFIED: `src/learning/backup.ts` writes the reviews, the points of Basics and the completed dialogues to one JSON file and reads it again. A browser can delete the data of a site, and a new address starts empty, so the learner needs a copy in their own hands. Loading merges instead of replacing: the state with more repetitions wins. An old file can therefore never undo newer practice.
+VERIFIED: `src/learning/backup.ts` writes the reviews, the points of Basics, the completed dialogues, the worksheets and the test results to one JSON file and reads it again. A browser can delete the data of a site, and a new address starts empty, so the learner needs a copy in their own hands. Loading merges instead of replacing: the state with more repetitions wins. An old file can therefore never undo newer practice.
 
 ## Curriculum
 
-All 112 dialogues share a vocabulary index. Tokenization preserves ё and internal hyphens, folds case and ignores combining stress marks. An exact match reuses the original card ID. Any other form gets a deterministic ASCII ID derived from its Cyrillic spelling. A new unindexed form fails the curriculum checks. Filters select existing cards. A grade affects the same form in every lesson. The built-in review set can reach 2,237 rows including bookmarked lines. Storage reads pages of 1,000.
+All 136 dialogues share a vocabulary index. Tokenization preserves ё and internal hyphens, folds case and ignores combining stress marks. An exact match reuses the original card ID. Any other form gets a deterministic ASCII ID derived from its Cyrillic spelling. A new unindexed form fails the curriculum checks. Filters select existing cards. A grade affects the same form in every lesson. The built-in review set can reach 2,817 rows including bookmarked lines. Storage reads pages of 1,000.
 
 Each scheduled card uses a [defuss-shadcn Questionnaire](https://shadcn.defuss.org/questionnaire/questionnaire.html) with a recall step and a rating step. The controller handles keyboard selection, native answer validation, skipping and step events. During a turn defuss-morph updates the cue and feedback in place. The controller retains its own fieldsets, current answer and focus. A new card mounts a fresh form. Another practice mode keeps the card, and it keeps the form too if it asks in the same way. Questionnaire draft storage is disabled. Browser preferences include the selected method, mixed rotation index and on-screen keyboard setting.
 
@@ -177,11 +233,17 @@ A mixed review uses the next exercise in a repeating sequence of choice, typing 
 
 VERIFIED: TinyASR writes numbers as digits, so "Мне двадцать лет" arrives as "Мне 20 лет". `speechMatches` in `src/learning/token.ts` therefore turns the number words of the line into digits whenever the transcript has some. Before that, 18 of 98 readings of the lines with numbers could never match. Turning digits into words was rejected, because Russian numbers change with the case and the transcript does not show which form was said. The writing exercise still asks for the word.
 
+VERIFIED: `levelOf` in `src/learning/content.ts` gives each dialogue one level, and `cardLevel` puts a word into the lowest level with a dialogue that needs it. A level per word was rejected, because it would have to be kept up to date by hand for 2,001 cards. The app stores one level for all views. The filter only hides new cards. A card with a review stays in the queue, or its repetition would be lost after a change of the level. `src/learning/advanced.ts` holds the dialogues of B1 and B2.
+
 VERIFIED: The dialogues of `src/learning/basics.ts` come first, and a browser without a stored choice opens the first of them. Both Russian voices read all their lines, and TinyASR recognized 144 of 144 readings. They are a topic of their own, so the IDs and reviews of the older dialogues stay the same.
 
 VERIFIED: `src/learning/essentials.ts` lists the 277 first words in learning order with one sentence each. 211 of them had a card from the dialogues, and `src/learning/lexicon/essentials.ts` adds the other 66. A separate deck was rejected: the learner would have had to learn "вода" twice. `exampleFor` prefers the short sentence, except in the scope of a dialogue or topic. A test checks that each sentence has at most six words, all from the same group or an earlier one.
 
 VERIFIED: `src/learning/alphabet.ts` holds the letters and words of the alphabet, `src/learning/rules.ts` the special rules and `src/learning/challenge.ts` the points. 45 of the 99 words share their picture with a vocabulary card. The other 54 have own pictures. Points are stored per word in localStorage with the local date of the last repetition, separate from the review schedule: a review moves a card into the future, while the challenge wants the same word again on the same day. A clock set back does not open another day. The score in the page header counts words instead of points. All 99 words take 2,079 points and at least seven days, but the first right answers should already show.
+
+VERIFIED: The days that are left once came from the word that needs most practice. As long as one of the 99 words was untouched, that was always seven. `summary` now divides the open points by the pace since the first day. Each word stores the day of its first point, because a backup from another browser may hold an earlier one. Scores from before get the latest day that three points a day allow. Today counts toward the pace only when it raises it, so the number does not jump every morning. It never falls below the time that the rule of three a day leaves.
+
+VERIFIED: `src/goal.ts` counts up the goal in the page header. The new number waits for the praise, because the card covers the panel and draws the eye. Views only pass the number, so none of them can forget the animation. The glow is a shadow: an element of its own made the page wider on a phone.
 
 VERIFIED: `src/learning/sheets.ts` holds the tables of numbers, times and prices. They share the points, the praise and the microphone with the alphabet, so a row only adds its text and its sign. TinyASR writes "семь тридцать" as "7:30", so spoken text is compared in digits. The longest row wins: "двадцать пять" counts as 25 and not as 5 as well. Typed text must be in words, since a typed 7 would practice nothing. Both Russian voices read all 62 rows with the right stress, and TinyASR recognized 121 of 124 readings. `scripts/sheet-art.ts` draws the pictures from the sign of the row, so a clock cannot show another time than its text.
 
@@ -197,6 +259,6 @@ The SVG compiler places local vector drawings into illustrated backgrounds. A wo
 
 ## Verification
 
-The unit tests check the curriculum, the schedule, storage with simultaneous grades, the progress file, the static server, sample alignment and Silero. `scripts/e2e.ts` runs the built site in Chromium with the real models, in eight parts side by side. The part `talk` holds conversations with the real chat model in English and checks that the replies fit the topic, that most of them ask something back and that most have an answer to suggest. Chromium has no usable translator, so the way through the translator was tested by hand in Chrome. The page may not report an error, and any request to an unknown address fails the test.
+The unit tests check the curriculum, the schedule, storage with simultaneous grades, the progress file, the static server, sample alignment and Silero. `scripts/e2e.ts` runs the built site in Chromium with the real models, in twelve parts side by side. The part `talk` holds conversations with the real chat model in English and checks that the replies fit the topic, that most of them ask something back and that most have an answer to suggest. Chromium has no usable translator, so the way through the translator was tested by hand in Chrome. The page may not report an error, and any request to an unknown address fails the test.
 
 VERIFIED: The browser test speaks with the Russian voice of the app into a microphone that the test controls, and TinyASR has to understand it. One part uses the test microphone of Chrome with a recorded sentence instead. Texts sent to a voice are compared with what is on the screen. The chat part gets real answers from LFM2.5 on a graphics chip. A headless Chromium on macOS reaches it only with `--use-angle=metal`. These synthetic voices cannot show how well learners are understood.

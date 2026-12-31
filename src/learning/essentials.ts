@@ -185,7 +185,7 @@ export const essentials: [group: string, rows: string][] = [
 восемь|Дом восемь рядом.|House number eight is nearby.|Haus Nummer acht ist in der Nähe.
 девять|Дом девять очень далеко.|House number nine is very far away.|Haus Nummer neun ist sehr weit weg.
 десять|Дом десять слева.|House number ten is on the left.|Haus Nummer zehn ist links.
-сколько|Сколько вас?|How many are you?|Wie viele sind Sie?
+сколько|Сколько вас?|How many of you are there?|Wie viele sind Sie?
 много|Это очень много.|That is a lot.|Das ist sehr viel.
 мало|Это мало.|That is not much.|Das ist wenig.
 ещё|Ещё один чай, пожалуйста.|One more tea, please.|Noch einen Tee, bitte.

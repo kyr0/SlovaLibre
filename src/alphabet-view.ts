@@ -5,7 +5,7 @@ import { picture } from "./learning/content"
 import { rules, type Example } from "./learning/rules"
 import { sheets, type Sheet, type SheetWord } from "./learning/sheets"
 import type { Native } from "./learning/scene"
-import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, packButton, s, t, withButton, type Icon } from "./ui"
+import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, s, t, withButton, type Icon } from "./ui"
 
 const letterWord = (index = s.letter) => letters[index].words[s.picks[index]]
 /** The open table of numbers, times or prices, if it is not the one with the letters. */
@@ -19,11 +19,19 @@ export function tableWord(): Word {
 /** For the page header: words of the open table that were right at least once, all of them, the repetitions of today and what the challenge still needs. */
 export function basicsScore() {
   const words = tableWords()
-  const { started, days, today } = summary(s.scores, words.map((w) => w.ru), localDay())
-  const left = days
-    ? t(`at least ${days} more ${days === 1 ? "day" : "days"}`, `noch mindestens ${days} ${days === 1 ? "Tag" : "Tage"}`)
-    : t("challenge complete", "Challenge komplett")
-  return { started, total: words.length, standing: [t(`${today} done today`, `heute ${today} geschafft`), left] }
+  const { started, days, today, since, perDay, steady } = summary(s.scores, words.map((w) => w.ru), localDay())
+  const [en, de] = [days === 1 ? "day" : "days", days === 1 ? "Tag" : "Tage"]
+  const left = !days
+    ? t("challenge complete", "Challenge komplett")
+    : steady
+      ? t(`about ${days} more ${en}`, `noch etwa ${days} ${de}`)
+      : t(`at least ${days} more ${en}`, `noch mindestens ${days} ${de}`)
+  // The date is a local day. Noon keeps it from slipping to the day before.
+  const start = since && new Date(since + "T12:00").toLocaleDateString(s.lang, { day: "numeric", month: "long", year: "numeric" })
+  const about = start
+    ? t(`Started on ${start}. You manage about ${perDay} repetitions a day.`, `Angefangen am ${start}. Du schaffst etwa ${perDay} Wiederholungen am Tag.`)
+    : t("Every word needs 21 repetitions, three a day.", "Jedes Wort braucht 21 Wiederholungen, drei am Tag.")
+  return { started, total: words.length, about, standing: [t(`${today} done today`, `heute ${today} geschafft`), left] }
 }
 /** The word before or after the current one, through the whole table. */
 export const wordStep = (step: -1 | 1) => tableWords()[tableWords().indexOf(tableWord()) + step] as Word | undefined
@@ -77,8 +85,8 @@ function cheer() {
     ? `<b>+${counted}</b> ${total} / ${goal}`
     : total >= goal
       ? t("Already mastered", "Schon gemeistert")
-      : t("Right! Today’s 3 are done", "Richtig! Heute sind die 3 voll")
-  return cheerCard({ serial, word, praise, won, note })
+      : t("Right! This one is done for today", "Richtig! Für heute ist das geschafft")
+  return cheerCard({ serial, image: picture(word).slice(1), praise, won, note })
 }
 function hint() {
   if (s.starting) return s.live
@@ -146,7 +154,6 @@ function practiceTable(head: string[], rows: string) {
       ${floatingKeys()}
       <button class="btn" type="submit" data-size="icon" aria-label="${t("Check", "Prüfen")}">${icon("Send")}</button>
     </form>
-    ${packButton()}
   </div>`
 }
 /** An example with a speaker behind the word and one behind its translation. A tap anywhere else reads the word. */
@@ -178,7 +185,7 @@ export function alphabet() {
   const tab = (id: typeof s.tab, sign: Icon, label: string) =>
     btn("tab-" + id, icon(sign) + label, "ghost", `id="tab-${id}" role="tab" aria-selected="${s.tab === id}" aria-controls="abc"`)
   const head = `<div class="card-header abc-head">
-    <div class="tabs" role="tablist" aria-label="Basics">${tab("letters", "ALargeSmall", t("Alphabet", "Alphabet"))}${tab("rules", "CircleAlert", t("Special rules", "Sonderregeln"))}${tab("numbers", "Hash", t("Numbers", "Zahlen"))}${tab("clock", "Clock", t("Time", "Uhrzeit"))}${tab("prices", "RussianRuble", t("Prices", "Preise"))}</div>
+    <div class="tabs" role="tablist" aria-label="${t("Basics", "Grundkurs")}">${tab("letters", "ALargeSmall", t("Alphabet", "Alphabet"))}${tab("rules", "CircleAlert", t("Special rules", "Sonderregeln"))}${tab("numbers", "Hash", t("Numbers", "Zahlen"))}${tab("clock", "Clock", t("Time", "Uhrzeit"))}${tab("prices", "RussianRuble", t("Prices", "Preise"))}</div>
   </div>`
   const sheet = openSheet()
   return { head, body: sheet ? sheetTable(sheet) : s.tab === "letters" ? table() : guide() }

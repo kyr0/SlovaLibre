@@ -1,4 +1,4 @@
-// Header pictures of the three views without a lesson scene. They share the picture-book style of scene-art.ts.
+// Header pictures of the views without a lesson scene. They share the picture-book style of scene-art.ts.
 import {
   at,
   cloud,
@@ -157,4 +157,75 @@ const vocab = picture(
     spark(250, 34, 0.9) +
     spark(38, 104, 0.7),
 )
-export const headerArt = { alphabet, chat, vocab }
+/** Dots to draw over. */
+const dots = (d: string, width: number) =>
+  `<path d="${d}" fill="none" stroke="#6a4fe0" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0.100 ${width * 1.6}"/>`
+const task = (y: number, done: boolean) =>
+  `<rect x="16" y="${y}" width="20" height="20" rx="5" fill="#fff" stroke="${done ? "#35bd8b" : "#c9c0e6"}" stroke-width="3"/>` +
+  stroke(`M46 ${y + 6}H84M46 ${y + 16}H70`, "#d3cbea", 5) +
+  (done ? stroke(`M20 ${y + 10} 25 ${y + 15} 34 ${y + 2}`, "#1f9d6d", 5) : "")
+const exercises = picture(
+  gradient("wall", "#c3b8f4", "#fbeaf3") + gradient("ground", "#f3c493", "#dd9a68"),
+  rect(0, 0, 360, 200, "url(#wall)") +
+    repeat(9, (i) => rect(i * 42 - 6, 0, 18, 160, "#ffffff2e")) +
+    oval(180, 84, 140, 100, "url(#glow)") +
+    rect(0, 150, 360, 50, "url(#ground)") +
+    rect(0, 147, 360, 7, "#ffe0b8") +
+    // A cup of pencils.
+    at(
+      46,
+      92,
+      path("M12 10 6-34l7-10 6 9 4 45Z", "#ffd35c") +
+        path("M6-34 13-44 19-35Z", "#ffeccb") +
+        path("M26 10V-40l6-9 7 9V10Z", "#ef7a6d") +
+        path("M26-40 32-49 39-40Z", "#ffeccb") +
+        path("M42 10 50-28l8-7 4 10-7 35Z", "#48b8a0") +
+        path("M50-28 58-35 62-25Z", "#ffeccb") +
+        path("M4 6H64L59 66H9Z", "#5d52b8") +
+        path("M4 6H64L62.800 20H5.200Z", "#7a6fd6") +
+        spark(34, 42, 1.3, "#ffe08a"),
+    ) +
+    shadow(206, 180, 124) +
+    // The open workbook: letters to trace on the left, solved exercises on the right.
+    group(
+      "translate(206 100) rotate(-3)",
+      rect(-104, -62, 208, 134, "#5a3fd0", 12) +
+        path("M0-58Q-46-72-97-60V60Q-46 50 0 66Z", "#fffdf8") +
+        path("M0-58Q46-72 97-60V60Q46 50 0 66Z", "#fffaf0") +
+        stroke("M0-58V66", "#d9cfee", 3) +
+        dots("M-78-6-58-50-38-6M-71-22H-45", 6) +
+        dots("M-29-29Q-32-37-22-37-13-37-13-28V-8M-13-20Q-31-24-31-13-31-6-23-6-15-6-13-14", 5) +
+        stroke("M-82 14Q-48 6-14 15M-82 29Q-48 21-14 30M-82 44Q-58 38-40 40", "#d3cbea", 5) +
+        task(-44, true) +
+        task(-14, true) +
+        task(16, false),
+    ) +
+    group("translate(243 155) rotate(52) scale(.95)", pencil(0, 0, 0)) +
+    spark(118, 26, 1.1) +
+    spark(318, 40, 0.9) +
+    spark(30, 40, 0.7),
+)
+/** One stair per level. The first ones are done. */
+const stairs = (["#35bd8b", "#35bd8b", "#ffc65c", "#8b72f2", "#ef7a6d"] as const).map((color, i) => {
+  const [x, height] = [66 + i * 46, 26 + i * 21]
+  return rect(x, 178 - height, 47, height, color, 4) + rect(x, 178 - height, 47, 8, "#ffffff66", 4) + (i < 2 ? stroke(`M${x + 14} ${200 - height} ${x + 21} ${207 - height} ${x + 34} ${193 - height}`, "#fff", 6) : "")
+})
+const tests = picture(
+  gradient("sky", "#9fc9f5", "#fdeedd") + gradient("ground", "#b9e39a", "#74c090"),
+  rect(0, 0, 360, 200, "url(#sky)") +
+    oval(272, 48, 82, 70, "url(#glow)") +
+    at(62, 44, cloud(0, 0, 0.9)) +
+    at(158, 28, cloud(0, 0, 0.55)) +
+    path("M0 150Q90 126 180 146T360 140V200H0Z", "url(#ground)") +
+    path("M0 178Q110 164 220 178T360 172V200H0Z", "#63b487") +
+    shadow(181, 181, 132) +
+    stairs.join("") +
+    // The flag on the last stair.
+    rect(271, 14, 6, 56, "#7a5a49", 3) +
+    path("M277 17Q293 9 306 17T332 17V45Q318 53 306 45T277 45Z", "#5a3fd0") +
+    group("translate(304 31) scale(.95)", path("M0-11 3-3.500 11-3 5 2.500 7 10.500 0 6-7 10.500-5 2.500-11-3-3-3.500Z", "#ffe08a")) +
+    spark(112, 86, 1.1) +
+    spark(206, 52, 0.9) +
+    spark(340, 78, 0.7),
+)
+export const headerArt = { alphabet, chat, vocab, exercises, tests }

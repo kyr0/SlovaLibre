@@ -1,10 +1,10 @@
 import { strict as assert } from "node:assert"
-import { cardsFor, firstWords, lessons, picture, sentenceOf, spokenWords, words } from "../../src/learning/content"
+import { cardLevel, cardsFor, firstWords, lessons, picture, sentenceOf, spokenWords, words } from "../../src/learning/content"
 import { run, saidText } from "./page"
 
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
-await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehearse, say, reads, setting }) => {
-  await serveModels()
+const at = (level: string) => words.filter((card) => cardLevel(card) === level)
+await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, reads, setting }) => {
   await page.goto(url)
   const open = async (lesson: string) => {
     await page.evaluate((lesson) => localStorage.setItem("lesson", lesson), lesson)
@@ -36,7 +36,7 @@ await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehe
   await reads(sentenceOf(firstWords[2])!.ru, () => click("listen-" + sentenceOf(firstWords[2])!.id))
   assert.equal(await page.locator("#list [aria-current] strong").innerText(), firstWords[2].ru)
   await page.locator("#scope").selectOption("")
-  assert.equal(await page.locator("#list .word-row").count(), words.length + 1)
+  assert.equal(await page.locator("#list .word-row").count(), at("A1").length + 1)
   // Beside "All cards" the learner steps through them. The card is read aloud, marked and in view, and the page stays put.
   const step = (way: "prev" | "next") => page.locator(`#heading [data-action="${way}"]`)
   const marked = () => page.locator("#list .word-row").evaluateAll((rows) => rows.findIndex((row) => row.matches("[aria-current]")))
@@ -52,7 +52,7 @@ await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehe
   assert.deepEqual(view, { above: 0, below: 0, scrolled: true, page: top })
   assert.equal(await page.locator("#russian").innerText(), await page.locator("#list [aria-current] strong").innerText())
   await page.locator("#scope").selectOption("health")
-  assert.equal(await page.locator("#list .word-row").count(), cardsFor("health", hello, new Map()).length)
+  assert.equal(await page.locator("#list .word-row").count(), cardsFor("health", hello, new Map()).filter((card) => cardLevel(card) === "A1").length)
   await page.locator("#word-search").fill("голова")
   assert.equal(await page.locator("#list .word-row").count(), 2)
   // The next card comes from the cards that were found.
@@ -110,7 +110,7 @@ await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehe
   assert.equal(await page.evaluate(() => localStorage.getItem("mixedCursor")), null)
   // The page header counts the cards whose last answer was right.
   const score = () => page.locator("#heading .highscore").innerText()
-  assert.equal((await score()).replace(/\s/g, ""), `0/${words.length.toLocaleString("en")}`)
+  assert.equal((await score()).replace(/\s/g, ""), `0/${at("A1").length.toLocaleString("en")}`)
   await click("grade-good")
   await page.waitForFunction(() => document.querySelector("#heading .highscore strong")!.textContent === "1")
 
@@ -246,6 +246,7 @@ await run("vocab", {}, async ({ page, url, serveModels, find, click, quiet, rehe
   await click("de")
   assert.equal(await mode.locator('[aria-selected="true"]').innerText(), "Lesen")
   await click("lessons")
+  await page.locator("#app-level").selectOption("A2")
   await click("choose")
   await click("choose-" + lessons.findIndex((lesson) => lesson.id === "free-piano"))
   await click("vocab")

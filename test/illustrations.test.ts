@@ -50,13 +50,13 @@ test("all spoken forms have a single stable card, also in lesson and topic views
       }
     }
   }
-  expect(expected.size).toBe(1010)
+  expect(expected.size).toBe(1400)
   for (const p of firstWords) expected.add(p.ru.toLowerCase())
-  expect(expected.size).toBe(1076)
+  expect(expected.size).toBe(1453)
   expect(deck).toHaveLength(expected.size)
   expect(new Set(deck.map((p) => p.ru.toLowerCase()))).toEqual(expected)
   expect(highlights).toHaveLength(6 * lessons.length)
-  expect(words.length).toBe(1565)
+  expect(words.length).toBe(2001)
   expect(new Set(cardsFor("", lessons[0], saved))).toEqual(new Set(words))
   for (const p of additions) {
     expect(p.id).toBe(wordId(p.ru))
@@ -107,5 +107,5 @@ test("every card and conversation has distinct, attributed, self-contained vecto
     check(path)
   }
   // The header pictures were drawn for SlovaLibre and need no attribution.
-  for (const view of ["alphabet", "chat", "vocab"]) check(`/scenes/view-${view}.svg`, "Drawn for SlovaLibre")
+  for (const view of ["alphabet", "chat", "vocab", "exercises", "tests"]) check(`/scenes/view-${view}.svg`, "Drawn for SlovaLibre")
 }, 30000)

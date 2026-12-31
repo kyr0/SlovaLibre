@@ -70,4 +70,4 @@ export async function speakGerman(text: string, teacher: Teacher, manner: Manner
   return { samples: await run(text, teacher, manner, signal, report), sampleRate }
 }
 /** Load the model before it is needed. */
-export const warmGerman = () => run(undefined, "anya", { speed: 1, pitch: 0, range: 1, seed: 0 }).then(() => {}).catch(() => {})
+export const warmGerman = (signal?: AbortSignal) => run(undefined, "anya", { speed: 1, pitch: 0, range: 1, seed: 0 }, signal).then(() => {}).catch(() => {})

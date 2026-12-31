@@ -26,7 +26,7 @@ wonderful|Прекрасно!|Wonderful!|Wunderbar!
 exactly|Точно!|Exactly!|Genau!
 bravo|Браво!|Bravo!|Bravo!
 class|Класс!|Cool!|Klasse!
-clever|Умница!|Clever!|Schlau!
+clever|Умница!|Clever you!|Kluges Köpfchen!
 very-good|Очень хорошо!|Very good!|Sehr gut!
 magnificent|Великолепно!|Magnificent!|Großartig!
 marvellous|Замечательно!|Marvellous!|Hervorragend!
@@ -43,7 +43,7 @@ good|Хорошо!|Good!|Gut!
 next|Молодец, идём дальше!|Well done, let’s go on!|Gut gemacht, weiter geht’s!
 proud|Я горжу́сь тобой!|I’m proud of you!|Ich bin stolz auf dich!
 progress|Ты делаешь успехи!|You’re making progress!|Du machst Fortschritte!
-so-good|Как хорошо!|How good!|Wie gut!`),
+so-good|Как хорошо!|How nice!|Wie schön!`),
   ...parse(
     `
 well-said|Красиво сказано!|Nicely said!|Schön gesagt!

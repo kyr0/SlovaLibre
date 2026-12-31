@@ -8,11 +8,16 @@ import {
   matchingLessons,
   matchesCard,
   cardsFor,
+  cardLevel,
+  firstWords,
+  lessonsAt,
+  levelOf,
+  spokenWords,
 } from "../src/learning/content"
 import { tokens } from "../src/learning/token"
 
 test("all scenes have two alternating roles, short spoken turns and distinct vocabulary", () => {
-  expect(lessons.length).toBeGreaterThanOrEqual(112)
+  expect(lessons.length).toBeGreaterThanOrEqual(136)
   expect(new Set(lessons.map((l) => l.id)).size).toBe(lessons.length)
   expect(new Set(words.map((p) => p.ru.trim().toLowerCase().replaceAll("ё", "е"))).size).toBe(words.length)
   for (const lesson of lessons) {
@@ -20,7 +25,8 @@ test("all scenes have two alternating roles, short spoken turns and distinct voc
     for (const name of lesson.speakers) expect(roles[name]?.length).toBe(2)
     expect(lesson.lines).toHaveLength(6)
     expect(lesson.words).toHaveLength(6)
-    for (const line of lesson.lines) expect(line.ru.split(/\s+/).length).toBeLessThanOrEqual(7)
+    const longest = levelOf(lesson) < "B" ? 7 : 9
+    for (const line of lesson.lines) expect([line.ru, line.ru.split(/\s+/).length <= longest]).toEqual([line.ru, true])
     for (const card of lesson.words) {
       // These two original headwords occur in the neuter and genitive plural.
       const form = card.id === "market-w1" ? "сладкое" : card.id === "market-w4" ? "рублей" : card.ru
@@ -79,5 +85,20 @@ test("new learners start with short everyday questions, and each dialogue adds o
     const words = lesson.lines.flatMap((line) => tokens(line.ru)).filter((word) => !known.has(word))
     expect(new Set(words).size).toBeLessThanOrEqual(12)
     for (const word of words) known.add(word)
+  }
+})
+
+test("every dialogue has one level, and a word belongs to the lowest level that needs it", () => {
+  const levels = ["A1", "A2", "B1", "B2"] as const
+  expect(levels.flatMap(lessonsAt).map((l) => l.id).toSorted()).toEqual(lessons.map((l) => l.id).toSorted())
+  for (const level of levels) {
+    expect([level, lessonsAt(level).length >= 12]).toEqual([level, true])
+    expect(lessonsAt(level)).toEqual(lessons.filter((l) => levelOf(l) === level))
+  }
+  for (const lesson of topics[0].scenes) expect(levelOf(lesson)).toBe("A1")
+  for (const word of firstWords) expect(cardLevel(word)).toBe("A1")
+  for (const word of words) {
+    const needed = lessons.filter((l) => l.words.includes(word) || spokenWords(l).includes(word)).map(levelOf)
+    if (!firstWords.includes(word)) expect([word.ru, cardLevel(word)]).toEqual([word.ru, needed.toSorted()[0]])
   }
 })

@@ -4,7 +4,7 @@ tmp/*
 output/*
 input/*
 .DS_Store
-dist/
+/dist/
 .vae/SWARM_STATUS.yaml
 node_modules/
 coverage/
@@ -14,7 +14,6 @@ __pycache__/
 .env.local
 .env.*.local
 .claude/
-# `make setup` copies the skill from the package.
 .agents/
 
 # Model weights belong in the browser cache only.

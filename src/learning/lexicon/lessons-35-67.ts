@@ -34,7 +34,7 @@ export const middle = {
 люблю|I love|ich liebe|❤️
 вставать|to get up|aufstehen|🌅
 часов|o’clock|Uhr|🕖
-звонил|rang|hat geklingelt|⏰
+звонил|rang, called|hat geklingelt, hat angerufen|⏰
 пять|five|fünf|5️⃣
 опоздаем|we’ll be late|wir kommen zu spät|🏃
 всё|everything or that’s it|alles oder das war’s|✅
@@ -50,7 +50,7 @@ export const middle = {
 слева|on the left|links|⬅️
 от|from|von|↖️
 крана|tap|Wasserhahn|🚰
-пойдёт|it’ll start flowing|es wird fließen|💧
+пойдёт|will flow, will go|wird fließen, wird gehen|💧
 ага|yeah|ja|👍
 моя|my|meine|🙋‍♀️
 зубная|dental|für die Zähne|🦷
@@ -70,7 +70,7 @@ export const middle = {
 для|for|für|🎁
 душа|of the shower|der Dusche|🚿
 вижу|I see|ich sehe|👀
-ванна|bath|Bad|🛁
+ванна|bathtub, bath|Badewanne, Bad|🛁
 готова|ready|fertig|✅
 пену|bath foam|Badeschaum|🫧
 утка|duck|Ente|🦆
@@ -95,7 +95,7 @@ export const middle = {
 игрушки|toys|Spielzeug|🧸
 соберу|I’ll gather up|ich sammle ein|🧺
 машинки|toy cars|Spielzeugautos|🚗
-сложи|put them together|leg sie zusammen|📦
+сложи|put in, put together|leg hinein, leg zusammen|📦
 коробку|box|Kiste|📦
 нижнюю|bottom|unterste|⬇️
 полку|shelf|Regalbrett|📚
@@ -106,14 +106,14 @@ export const middle = {
 раковиной|sink|Spüle|🚰
 взять|to take|nehmen|🤲
 пошла|I’m off|ich gehe jetzt|🚶‍♀️
-будешь|would you like|möchtest du|🤲
+будешь|would you like, you will|möchtest du, du wirst|🤲
 завтрак|breakfast|Frühstück|🍳
 молоком|milk|Milch|🥛
 нарезать|to slice|in Scheiben schneiden|🔪
 обед|lunch|Mittagessen|🍱
 проголодалась|I got hungry|ich habe Hunger bekommen|😋
 столовую|canteen|Kantine|🍽️
-куриный|made with chicken|mit Hühnchen|🍗
+куриный|made with chicken|vom Huhn|🍗
 рисом|rice|Reis|🍚
 рыбу|fish|Fisch|🐟
 скоро|soon|bald|🔜
@@ -146,7 +146,7 @@ export const middle = {
 буханку|loaf|Laib|🍞
 две|two|zwei|2️⃣
 булочки|bread rolls|Brötchen|🥐
-держите|here you go|bitte schön|🤲
+держите|here you go, hold|hier bitte, halten Sie fest|🤲
 готовы|ready|bereit|✅
 овощами|vegetables|Gemüse|🥦
 соус|sauce|Soße|🥣
@@ -191,7 +191,7 @@ export const middle = {
 лук|onion|Zwiebel|🧅
 доске|cutting board|Schneidebrett|🪵
 кастрюлей|cooking pot|Kochtopf|🍲
-дело|task|Aufgabe|📋
+дело|matter, task|Sache, Aufgabe|📋
 накроешь|will you set the table|deckst du den Tisch|🍽️
 стол|table|Tisch|🍽️
 тарелок|plates|Teller|🍽️
@@ -227,7 +227,7 @@ export const middle = {
 возьму|I’ll take|ich nehme|🤲
 куртку|jacket|Jacke|🧥
 вечеру|evening|Abend|🌆
-обещают|they predict|sie sagen voraus|🌦️
+обещают|they promise, they predict|sie versprechen, sie sagen voraus|🌦️
 отдохнём|let’s rest|ruhen wir uns aus|😌
 диван|couch|Sofa|🛋️
 чуть-чуть|a tiny bit|ein ganz kleines bisschen|🤏
@@ -235,7 +235,7 @@ export const middle = {
 бери|take it|nimm es|🤲
 настроена|in tune|gestimmt|🎵
 покажешь|will you show me|zeigst du mir|👉
-поставь|put it here|setz es hierhin|👇
+поставь|put|setz, stell|👇
 звучит|it sounds|es klingt|🎶
 чуть|a little|ein bisschen|🤏
 сильнее|harder|stärker|💪

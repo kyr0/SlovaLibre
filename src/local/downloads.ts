@@ -1,6 +1,7 @@
-import { packs, clearPacks } from "./packs"
+import { packs, clearPacks, type Pack } from "./packs"
 import { cachedLfm, chatModels, clearLfmCache } from "./lfm"
 import { checkCache, unloadModel } from "./chat"
+import { coolVoices } from "./speech"
 import { notify, refreshPacks, s, t } from "../ui"
 
 let owner: AbortController | undefined
@@ -18,14 +19,18 @@ export async function checkPacks() {
   refreshPacks()
 }
 
-/** One at a time: each step holds a whole model in memory while it verifies the bytes. */
-export async function downloadPacks(id?: string) {
-  if (owner) return
+/** One at a time: each step holds a whole model in memory while it verifies the bytes. True if everything arrived. */
+async function load(wanted: () => Pack[]) {
+  if (owner) return false
   const { signal } = (owner = new AbortController())
+  const tried = new Set<Pack>()
   s.packError = false
   try {
-    for (const pack of packs) {
-      if (id ? pack.id !== id : s.packs[pack.id]?.ready) continue
+    // The learner may change the language in the meantime, so ask again after each model.
+    for (;;) {
+      const pack = wanted().find((p) => !tried.has(p) && !s.packs[p.id]?.ready)
+      if (!pack) return true
+      tried.add(pack)
       s.packLoading = { id: pack.id, fraction: 0 }
       refreshPacks()
       await pack.download(signal, (fraction) => {
@@ -36,16 +41,28 @@ export async function downloadPacks(id?: string) {
       signal.throwIfAborted()
       await checkPacks()
     }
-    if (packs.every((p) => s.packs[p.id]?.ready))
-      notify(t("Speech models ready. Everything runs on this device.", "Sprachmodelle bereit. Alles läuft auf diesem Gerät."))
   } catch {
     s.packError = !signal.aborted
+    return false
   } finally {
     owner = undefined
     s.packLoading = undefined
     await checkPacks()
   }
 }
+
+/** For the buttons in the settings. */
+export async function downloadPacks(id?: string) {
+  const all = await load(() => packs.filter((p) => !id || p.id === id))
+  if (all && packs.every((p) => s.packs[p.id]?.ready))
+    notify(t("Speech models ready. Everything runs on this device.", "Sprachmodelle bereit. Alles läuft auf diesem Gerät."))
+}
+const rank = { TTS: 0, VAD: 1, ASR: 2 }
+/** What the app needs to read aloud and to listen, in Russian and in the learner's language. Every view reads aloud, so voices come first. */
+const needed = () =>
+  packs.filter(({ languages }) => !languages.length || languages.includes("ru") || languages.includes(s.lang)).sort((a, b) => rank[a.kind] - rank[b.kind])
+/** These models load by themselves, at the start and after a change of the language. A failed one loads again as soon as it is used. */
+export const loadNeeded = () => load(needed)
 
 export function cancelPacks() {
   owner?.abort()
@@ -54,6 +71,8 @@ export function cancelPacks() {
 /** Remove one model, or all of them. */
 export async function removePacks(id?: string) {
   if (owner) return
+  for (const [key, status] of Object.entries(s.packs)) if (!id || key === id) s.packs[key] = { ...status, ready: false }
+  await coolVoices()
   const llm = chatModels.find((m) => m.id === id)
   // A model in use would survive in memory and look downloaded.
   if (!id || llm === chatModels[0]) unloadModel()

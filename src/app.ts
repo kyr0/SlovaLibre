@@ -1,14 +1,19 @@
 import { Recognizer, reread, transcriber } from "./local/asr"
 import { openSheet, tableWord, wordStep } from "./alphabet-view"
+import { blank, onSpeaker, piecesOf, type Piece } from "./exercises/aloud"
+import { choosePart, coverWord, keepResult, loadSheets, openSheet as openWorksheet, stepSheet, unsolve } from "./exercises-view"
+import { readAnswers, storeAnswers } from "./exercises/answers"
+import { answerQuestion, currentAnswer, isTesting, leaveTest, openTest, opening, spokenRight, tapTile, understood, wantsSpeech, winner, writeInstead } from "./tests-view"
+import { addTests, isPassed, readTests, testsKey, type LevelId } from "./tests/results"
+import { addResults, readResults, resultsKey } from "./exercises/results"
 import { listenForWords } from "./drill"
 import { letters, nearly, wordsIn, type Word } from "./learning/alphabet"
 import { rowsIn } from "./learning/sheets"
-import { readLevel } from "./learning/level"
+import { readLevel, type Level } from "./learning/level"
 import { localDay, readPlayed, readScores, repeat, tallyOf } from "./learning/challenge"
 import { rules } from "./learning/rules"
 import { identify, type Language } from "./local/language"
-import { warmGerman } from "./local/kartoffel"
-import { synthesize, Sentences, voiceStored, warmVoice } from "./local/speech"
+import { synthesize, Sentences, voiceStored, warmGermanVoice, warmVoice } from "./local/speech"
 import type { Teacher } from "./learning/dialogue"
 import type { Mood } from "./learning/content"
 import {
@@ -26,7 +31,7 @@ import { intoRussian, fromRussian, prepareTranslator, translateWords } from "./l
 import { annotate } from "./learning/glosses"
 import { knownRussian, quickNote, type Quick } from "./learning/quick"
 import { rehearsal } from "./learning/rehearsal"
-import { cancelPacks, checkPacks, downloadPacks, removePacks } from "./local/downloads"
+import { cancelPacks, checkPacks, downloadPacks, loadNeeded, removePacks } from "./local/downloads"
 import { feminine1st, readerOf } from "./learning/gender"
 import { Dialogue, version } from "./learning/dialogue"
 import "defuss-shadcn/dist/components/core.js"
@@ -34,6 +39,7 @@ import "defuss-shadcn/dist/components/dialog/dialog.js"
 import "defuss-shadcn/dist/components/session/session.js"
 import "defuss-shadcn/dist/components/questionnaire/questionnaire.js"
 import { initialMode, cursorAfterGrade, isRight, maxTries, type Exercise } from "./learning/practice"
+import { shine } from "./goal"
 import { pickPraise, praiseClip, variety, type Praise, type Skill } from "./learning/praise"
 import { withStress } from "./learning/stress"
 import { df$ } from "defuss-query"
@@ -42,6 +48,7 @@ import {
   t,
   stage,
   render,
+  heading,
   panel,
   transcript,
   dialog,
@@ -66,6 +73,9 @@ import {
   exerciseNow,
   recallHidden,
   due,
+  hasScope,
+  neighborLesson,
+  resume,
   type Page,
   learnerVoice,
   learnerGender,
@@ -255,7 +265,7 @@ function celebrateCard(p: Phrase, skill?: Skill) {
   celebrate([p], 1, s.praise)
 }
 const speakSlower = () =>
-  t("Tip: try speaking a little slower. That can help recognition.", "Tipp: Sprich ein wenig langsamer. Das kann der Erkennung helfen.")
+  t("Tip: try speaking a little slower. Then you are often understood better.", "Tipp: Sprich ein wenig langsamer. Dann wirst du oft besser verstanden.")
 /** Keep a wrong answer on the card for another try. False if the answer is right or the tries are used up. */
 function tryAgain(p: Phrase, answer: string, method: Exclude<Exercise, "read">) {
   if (isRight(method, answer, p.ru, exampleFor(p, s.scope, lesson())?.line.ru)) return false
@@ -388,6 +398,7 @@ function finish() {
     const replied = s.replying
     s.playing = s.busy = s.paused = s.replying = false
     s.replaying = undefined
+    turnWord(true)
     if (s.page !== "vocab") panel()
     if (replied) latest()
     stage()
@@ -441,8 +452,21 @@ function dictate(text: string) {
   // Enter is enough to send it.
   field.focus({ preventScroll: true })
 }
+/** What the learner said to a test question waits there. They can say it again or go on. */
+function answerAloud(text: string) {
+  understood(text)
+  s.checking = false
+  s.heard = text ? t("Heard · ", "Erkannt · ") + text : t("I didn’t catch that. Say it once more.", "Nicht verstanden. Sag es noch einmal.")
+  if (ending) {
+    stopListening()
+    nav()
+  }
+  stage()
+  panel()
+}
 /** What the learner said to a card is the answer. */
 function answerCard(text: string) {
+  if (s.page === "tests") return answerAloud(text)
   if (!target) return
   const example = exampleFor(target, s.scope, lesson())
   const matching = speechMatches(text, target.ru, example?.line.ru)
@@ -487,7 +511,7 @@ function speakLine(p: Phrase, lang: Native | "ru") {
 const pauseBetween = 0.5
 /** `first` is praise for a right answer. The phrase follows it, and then its translation, as with `both`. The translation and all that
  * follows praise in the alphabet start no download. */
-async function say(p: Phrase, lang: Native | "ru" = "ru", first?: Praise, both = !!first) {
+async function say(p: Phrase, lang: Native | "ru" = "ru", first?: Praise, both = !!first, pieces: Piece[] = [{ text: lang === "ru" ? p.ru : p[lang], lang }]) {
   stop()
   const turn = id
   s.playing = true
@@ -503,7 +527,12 @@ async function say(p: Phrase, lang: Native | "ru" = "ru", first?: Praise, both =
     const stored = (lang: Native | "ru") => voiceStored(s.teacher, lang).catch(() => false)
     const speaks = !first || s.page !== "alphabet" || (await stored(lang))
     if (turn !== id) return
-    if (speaks) await speakLine(p, lang)
+    if (speaks)
+      for (const [i, { text, lang }] of pieces.entries()) {
+        if (i) player.rest(pauseBetween)
+        await speakLine({ ...p, [lang]: text }, lang)
+        if (turn !== id) return
+      }
     const translates = both && speaks && (await stored(s.lang))
     if (turn !== id) return
     if (translates) {
@@ -537,13 +566,18 @@ function afterReply(advance: boolean) {
   s.noted = undefined
   frames = []
   s.dictated = false
-  if (s.dialogue.succeeded) completed([s.dialogue.lesson.id])
+  const line = s.dialogue.succeeded ? praise() : undefined
+  if (line) {
+    completed([s.dialogue.lesson.id])
+    celebrate([], 1, line)
+  }
   if (advance && !s.dialogue.finished) void selectLine(s.dialogue.turn, "ru", true)
   else {
     s.line = s.dialogue.lastVisible
     render()
   }
   latest()
+  if (line) void applaud(line).catch(() => {})
 }
 /** A tapped suggestion waits in the message field like a spoken sentence, with what the learner said before. They send it, or speak instead. */
 function take(text = "") {
@@ -570,14 +604,18 @@ function put({ text, dictated, recording }: NonNullable<typeof s.quick>) {
   s.dialogue.draft = text
   s.dialogue.recording = recording
 }
+/** The model for the learner's own language did not load. The microphone stays on and hears Russian again after the translation. */
+let deaf = false
 /** The next message is translated and not sent. What stood in the field comes back afterwards. */
 function startQuick(text = "") {
   const field = messageField()
   if (!field || engaged()) return
   s.quick = { text: field.value, dictated: s.dictated, recording: s.dialogue.recording }
   put({ text, dictated: false })
+  deaf = false
   render()
-  if (!s.mic) messageField()?.focus({ preventScroll: true })
+  // With the microphone on, the learner may type as well. On a phone the focus would open the keyboard.
+  if (!s.mic || (!s.expanded && matchMedia("(hover: hover)").matches)) messageField()?.focus({ preventScroll: true })
 }
 function endQuick() {
   const kept = s.quick
@@ -780,8 +818,22 @@ function celebrate(words: Phrase[], counted: number, line: Praise) {
   setTimeout(() => {
     if (s.hit?.serial !== serial) return
     s.hit = undefined
+    shine()
+    turnWord()
     panel()
+    heading()
   }, 1900)
+}
+/** The letter whose word was just right, and the turn of the teacher that praises it. */
+let praisedLetter: { index: number; turn: number; spoken: boolean } | undefined
+/** Go on to the next word of the letter once the teacher has finished and the card is gone. Whoever does something else in the meantime stays where they are. */
+function turnWord(spoken = false) {
+  if (!praisedLetter || praisedLetter.turn !== id) return
+  praisedLetter.spoken ||= spoken
+  if (!praisedLetter.spoken || s.hit) return
+  const { index } = praisedLetter
+  praisedLetter = undefined
+  s.picks[index] = (s.picks[index] + 1) % letters[index].words.length
 }
 /** Spoken tries in a row without a word from the table. */
 let misses = 0
@@ -817,11 +869,12 @@ function score(text: string, spoken: boolean) {
   s.heard =
     "✓ " +
     words.map((word) => word.ru).join(", ") +
-    (counted ? ` · +${counted}` : t(" · today’s 3 are done", " · heute sind die 3 voll")) +
+    (counted ? ` · +${counted}` : t(" · done for today", " · für heute geschafft")) +
     (namedWords(text, spoken).length ? "" : t(` · understood “${text}”`, ` · verstanden: „${text}“`))
   // Several words can count at once. The teacher repeats the one on display.
   s.exampleLang = "ru"
   void say(tableWord(), "ru", s.praise)
+  praisedLetter = openSheet() ? undefined : { index: s.letter, turn: id, spoken: false }
   panel()
   showRow()
   return true
@@ -924,7 +977,7 @@ async function sendChat(text: string, suggested?: Record<Native, string>) {
       if (signal.aborted) return
       spoken = undefined
       s.replying = false
-      notify(t("Audio unavailable. Continuing in text.", "Kein Ton. Weiter im Textchat."))
+      notify(t("Audio unavailable. You can still read and type.", "Der Ton ist gerade nicht verfügbar. Lesen und schreiben kannst du weiter."))
     }
   }
   if (!signal.aborted) await respond()
@@ -985,8 +1038,10 @@ function ear() {
     lessons: !s.dialogue.finished,
     vocab: !s.all,
     chat: s.model === "ready",
+    exercises: false,
+    tests: wantsSpeech(),
   }[s.page]
-  return open ? [s.page, s.page === "alphabet" && s.tab, s.silence, s.quick && s.lang].join() : undefined
+  return open && !(s.quick && deaf) ? [s.page, s.page === "alphabet" && s.tab, s.silence, s.quick && s.lang].join() : undefined
 }
 function showMic() {
   nav()
@@ -1036,7 +1091,8 @@ function sendWhenHeard() {
 }
 /** Listen for replies in chat and lessons, and for the answer of a card. */
 async function listenForSpeech() {
-  const practice = s.page === "vocab"
+  const inTest = s.page === "tests"
+  const practice = s.page === "vocab" || inTest
   const inChat = s.page === "chat"
   const translates = !!s.quick
   if (inChat) prepareTranslator(s.lang)
@@ -1046,7 +1102,11 @@ async function listenForSpeech() {
   const idle = () => (practice ? t("Speak now", "Jetzt sprechen") : t("Mic on", "Mikro an"))
   const started = showStart(signal, idle())
   function fail() {
-    if (!signal.aborted) micFailed()
+    if (signal.aborted) return
+    if (!translates) return micFailed()
+    deaf = true
+    tune()
+    notify(t("I can’t hear English right now. Type your sentence instead.", "Deutsch verstehe ich gerade nicht. Tippe deinen Satz ein."))
   }
   // Serialize decoder start, preroll, live frames and flush. A new VAD onset
   // interrupts playback synchronously, even while the old decoder drains.
@@ -1061,6 +1121,8 @@ async function listenForSpeech() {
     // Nobody knows what the learner wants to have translated.
     translates
       ? text !== ""
+      : inTest
+      ? spokenRight(text)
       : expected
       ? speechMatches(text, expected.ru, exampleFor(expected, s.scope, lesson())?.line.ru)
       : speechMatches(text, s.dialogue.expected?.ru ?? "")
@@ -1075,7 +1137,7 @@ async function listenForSpeech() {
     (s.busy && !s.playing) ||
     sendsHeard ||
     !!document.querySelector("dialog[open]") ||
-    (practice ? !s.current || s.revealed || s.grading || exerciseNow() !== "speak" : ownDraft() && !inField())
+    (inTest ? !wantsSpeech() : practice ? !s.current || s.revealed || s.grading || exerciseNow() !== "speak" : ownDraft() && !inField())
   function enqueue(task: () => void | Promise<void>) {
     work = work.then(() => (signal.aborted ? undefined : task())).catch(fail)
   }
@@ -1093,7 +1155,7 @@ async function listenForSpeech() {
   })
   function begin() {
     stop()
-    if (practice) target = expected = s.current
+    if (practice) target = expected = inTest ? undefined : s.current
     else {
       const field = messageField()
       const text = field?.value ?? ""
@@ -1263,7 +1325,7 @@ async function reviewAction(action: "save" | "grade", p: Phrase, rating?: Rating
 /** Offer the progress as a download. */
 async function saveProgress() {
   await sync()
-  const url = URL.createObjectURL(new Blob([writeBackup([...s.reviews.values()], s.scores, s.played)], { type: "application/json" }))
+  const url = URL.createObjectURL(new Blob([writeBackup({ reviews: [...s.reviews.values()], alphabet: s.scores, dialogues: s.played, exercises: readResults(), answers: readAnswers(), tests: readTests() })], { type: "application/json" }))
   const link = Object.assign(document.createElement("a"), { href: url, download: `slovalibre-${localDay()}.json` })
   link.click()
   // The browser reads the file after the click.
@@ -1276,6 +1338,11 @@ async function restoreProgress(file: File) {
     s.scores = mergeScores(readScores(localStorage.getItem("volna:alphabet")), saved.alphabet)
     localStorage.setItem("volna:alphabet", JSON.stringify(s.scores))
     completed(saved.dialogues)
+    storeAnswers(saved.answers)
+    s.results = addResults(saved.exercises)
+    s.tests = addTests(saved.tests)
+    // An open sheet shows its answers from the file.
+    openWorksheet(s.sheet)
     await sync()
     if (s.page === "vocab" && !s.all) {
       s.current = due()[0]
@@ -1346,9 +1413,17 @@ function change(page: Page) {
   expand(false)
   s.volumeOpen = false
   s.page = page
+  // A praise belongs to the view, and the next view would show its own card for it.
+  s.hit = undefined
   if (page !== "alphabet") dropWords()
   // Ready before the first right answer.
-  if (page === "alphabet" || page === "vocab") chime(outputRate).catch(() => {})
+  if (page !== "chat") chime(outputRate).catch(() => {})
+  if (page === "exercises")
+    loadSheets()
+      .then(() => s.page === page && render())
+      .catch(() => notify(t("Could not load the exercises.", "Übungen konnten nicht geladen werden.")))
+  // A solved card must not hide the microphone of a question.
+  if (page === "tests") newAttempt()
   if (page === "vocab") {
     s.cardQuery = ""
     s.current = due()[0]
@@ -1363,26 +1438,41 @@ function change(page: Page) {
   loadPortraits()
   void warmVoices()
 }
-function choose(index: number) {
-  if (!lessons[index]) return
-  endQuick()
+/** Make a dialogue the current one, in whatever view. */
+function openLesson(index: number) {
   s.quicks.lessons = []
   s.dialogue = new Dialogue(lessons[index])
   recast(lessons[index])
   s.lesson = index
   s.line = 0
   localStorage.setItem("lesson", lesson().id)
+}
+/** Set the level of the whole app. The view stays, and each view follows the next time it is drawn. */
+function setLevel(level: Level) {
+  s.level = level
+  localStorage.setItem("volna:level", level)
+  choosePart(level.toLowerCase())
+  if (!hasScope(level)) s.scope = ""
+  const index = resume(level, lesson().id, s.played)
+  if (index === s.lesson) return
+  if (s.page === "lessons") return choose(index)
+  openLesson(index)
+}
+function choose(index: number | undefined) {
+  if (index === undefined || !lessons[index]) return
+  endQuick()
+  openLesson(index)
   change("lessons")
   queueMicrotask(dialogs)
   // Starting a lesson is a tap, so the browser allows sound. Load the learner's voice after the first line.
   if (!player.muted) void selectLine(0, "ru", true)?.then(() => void warmVoices())
 }
-/** Preload both dialogue voices if they are downloaded. Never start a download here. */
+/** Start both dialogue voices if they are downloaded. The download has its own turn, see `loadNeeded`. */
 async function warmVoices() {
-  if (s.page === "vocab" || !s.packs["tts-ru"]?.ready) return
-  await warmVoice(s.teacher)
-  await warmVoice(s.teacher === "anya" ? "maxim" : "anya")
-  if (s.lang === "de" && s.packs["tts-de"]?.ready) await warmGerman()
+  if (s.page === "vocab") return
+  // The learner may remove a voice in the meantime, so ask before each one.
+  for (const teacher of [s.teacher, s.teacher === "anya" ? "maxim" : "anya"] as const) if (s.packs["tts-ru"]?.ready) await warmVoice(teacher)
+  if (s.lang === "de" && s.packs["tts-de"]?.ready) await warmGermanVoice()
 }
 function chatForms() {
   const forms = new Set(s.previousForms)
@@ -1426,9 +1516,128 @@ function chatSpeech(a: string) {
       return says(welcomeMeaning(), s.lang)
   }
 }
+/** The field of a worksheet that the learner types in. The keys below it leave the cursor there. */
+const sheetField = () => document.querySelector<HTMLInputElement>("#sheet-area .ws-practice-input:focus")
+function sheetAction(a: string, button: HTMLButtonElement) {
+  if (a === "sheet-say" || a === "sheet-meaning") {
+    const { say: ru = "", meaning = "", secret } = button.dataset
+    // The learner hears it while writing.
+    s.said = { id: "sheet", ru: ru.replaceAll(blank, "…"), en: meaning, de: meaning, mood: "neutral", secret: secret === "true" }
+    return say(s.said, a === "sheet-meaning" ? s.lang : "ru", undefined, false, piecesOf(button, s.lang))
+  }
+  if (a === "sheet-book" || a === "sheet-print") {
+    stop()
+    const pages = a === "sheet-print" ? s.sheet : "all"
+    if (!open("workbook.html?" + new URLSearchParams({ pages }), "slovalibre-workbook")) notify(t("Allow pop-ups to open the workbook.", "Erlaube Pop-ups, um das Arbeitsheft zu öffnen."))
+    return
+  }
+  stop()
+  s.hit = undefined
+  if (a.startsWith("part-")) choosePart(a.slice(5))
+  else if (a.startsWith("sheet-open-")) openWorksheet(a.slice(11))
+  else if (a === "sheet-list") openWorksheet()
+  else stepSheet(a === "sheet-next" ? 1 : -1)
+  render()
+  // On a phone the list may be scrolled far down.
+  const card = document.getElementById("panel")!
+  if (card.getBoundingClientRect().top < 0) card.scrollIntoView()
+}
+/** Show the next question from its top, and let the teacher read what belongs to it. */
+function showQuestion() {
+  s.said = opening()
+  render()
+  document.querySelector(".test-question, #tests, #test-result")?.scrollTo(0, 0)
+  // On a phone the portrait stands above the question. The buttons below it have to be in view.
+  if (s.test) document.getElementById("panel")!.scrollIntoView({ block: "nearest" })
+  // A phone would cover the question with its keyboard.
+  if (matchMedia("(pointer: fine)").matches) document.querySelector<HTMLInputElement>("#test-form #typed-answer")?.focus({ preventScroll: true })
+  if (s.said) return say(s.said)
+}
+function testAction(a: string, button: HTMLButtonElement) {
+  if (a === "test-say") {
+    const { say: text = "", lang, secret } = button.dataset
+    const native = lang !== "ru"
+    s.said = { id: "test", ru: native ? "" : text, en: native ? text : "", de: native ? text : "", mood: "neutral", secret: native || secret === "true" }
+    return say(s.said, native ? s.lang : "ru")
+  }
+  if (a.startsWith("test-tile-")) {
+    tapTile(Number(a.slice(10)))
+    return panel()
+  }
+  clearPractice()
+  s.hit = undefined
+  if (a === "test-skip") return submitAnswer("")
+  if (a === "test-level-yes" || a === "test-level-no") {
+    if (a === "test-level-yes") setLevel(readLevel(s.test!.run.level))
+    s.test!.level = a === "test-level-yes" ? "raised" : "kept"
+    queueMicrotask(dialogs)
+    return render()
+  }
+  if (a === "test-write") writeInstead()
+  else if (a === "test-list") leaveTest()
+  else openTest(a === "test-resume" ? undefined : (a.slice(11) as LevelId))
+  return showQuestion()
+}
+function submitAnswer(answer: string) {
+  clearPractice()
+  answerQuestion(answer)
+  const result = s.test?.result
+  if (!result || !isPassed(result)) return showQuestion()
+  const line = praise()
+  celebrate([winner()], result.right, line)
+  s.said = undefined
+  render()
+  return applaud(line).catch(() => {})
+}
+/** Praise without a word to read. */
+async function applaud(line: Praise) {
+  stop()
+  const turn = id
+  s.playing = true
+  stage()
+  try {
+    await player.ready()
+    if (turn === id) await playPraise(line, job.signal)
+  } finally {
+    if (turn === id) finish()
+  }
+}
+// The Practice component compared the answers of a worksheet with the solutions.
+document.addEventListener("ws-practice-check", (event) => {
+  const { right, total } = (event as CustomEvent<{ right: number; total: number }>).detail
+  const cover = coverWord()
+  if (!s.sheet || !total || !cover) return
+  if (keepResult(s.sheet, { right, total })) {
+    const line = praise()
+    celebrate([cover], right, line)
+    void applaud(line).catch(() => {})
+  }
+  render()
+})
+document.addEventListener("ws-practice-change", unsolve)
+// "Start over" and "Solution" send no event of their own.
+document.addEventListener("click", ({ target }) => {
+  const bar = (target as Element).closest?.("#sheet-area .ws-practice-bar")
+  if (bar && (bar.parentElement as HTMLElement & { api: { getState(): { name: string } } }).api.getState().name !== "checked") unsolve()
+})
+// The workbook runs in a window of its own and adds results there.
+window.addEventListener("storage", ({ key }) => {
+  if (key === testsKey) {
+    s.tests = readTests()
+    if (s.page === "tests" && !isTesting()) render()
+  }
+  if (key !== resultsKey) return
+  s.results = readResults()
+  if (s.page === "exercises") render()
+})
 async function action(button: HTMLButtonElement) {
   const a = button.dataset.action!
-  if (pages.includes(a as Page)) return change(a as Page)
+  if (pages.includes(a as Page)) {
+    // A second tap on the menu leads back to the overview.
+    if (a === s.page && a === "exercises") openWorksheet()
+    if (a === s.page && a === "tests") leaveTest()
+    return change(a as Page)
+  }
   if (a.startsWith("mode-")) {
     const mode = initialMode(a.slice(5))
     if (s.mode === mode) return
@@ -1443,14 +1652,14 @@ async function action(button: HTMLButtonElement) {
     return render()
   }
   if (a.startsWith("key-")) {
-    const input = button.closest("form")?.querySelector<HTMLInputElement>("#typed-answer, " + messageFields)
+    const input = button.closest("form")?.querySelector<HTMLInputElement>("#typed-answer, " + messageFields) ?? sheetField()
     if (!input || input.disabled || (input.id === "typed-answer" && s.revealed)) return
     const k = a.slice(4)
     let start = input.selectionStart ?? input.value.length
     const end = input.selectionEnd ?? start
     if (k === "erase" && start === end) start = Math.max(0, start - 1)
     const value = k === "erase" ? "" : k === "space" ? " " : k
-    if (input.value.length - (end - start) + value.length <= input.maxLength) {
+    if (input.maxLength < 0 || input.value.length - (end - start) + value.length <= input.maxLength) {
       input.setRangeText(value, start, end, "end")
       input.dispatchEvent(new Event("input", { bubbles: true }))
     }
@@ -1467,6 +1676,8 @@ async function action(button: HTMLButtonElement) {
     return
   }
   if (/^(abc|tab|rule)-/.test(a)) return alphabetAction(a)
+  if (/^(sheet|part)-/.test(a)) return sheetAction(a, button)
+  if (a.startsWith("test-")) return testAction(a, button)
   if (a.startsWith("line-")) return selectLine(Number(a.slice(5)))
   if (a.startsWith("meaning-")) return selectLine(Number(a.slice(8)), s.lang)
   if (a.startsWith("choose-")) return choose(Number(a.slice(7)))
@@ -1550,9 +1761,11 @@ async function action(button: HTMLButtonElement) {
     case "de":
       cancelTranslation()
       s.noted = undefined
+      s.said = undefined
       s.lang = a
       localStorage.setItem("native", a)
       void explainAll()
+      void loadNeeded().then(warmVoices)
       render()
       queueMicrotask(dialogs)
       break
@@ -1593,11 +1806,6 @@ async function action(button: HTMLButtonElement) {
     case "language":
       dialog(a)
       break
-    case "models":
-      dialog("settings", "models")
-      // A model may have arrived since, for example by loading the chat.
-      void checkPacks()
-      break
     case "settings-preferences":
     case "settings-models":
     case "settings-licenses":
@@ -1614,10 +1822,10 @@ async function action(button: HTMLButtonElement) {
       document.getElementById("progress-file")?.click()
       break
     case "prevLesson":
-      choose(s.lesson - 1)
+      choose(neighborLesson(-1))
       break
     case "nextLesson":
-      choose(s.lesson + 1)
+      choose(neighborLesson(1))
       break
     case "next":
       if (s.page === "vocab") await showCard(neighbor(1))
@@ -1707,12 +1915,21 @@ df$(document).on("click", (event) => {
   if (button && button.type !== "submit")
     void action(button).catch(() => notify(t("Could not complete the action.", "Aktion fehlgeschlagen.")))
 })
+onSpeaker((button) => void sheetAction(button.dataset.action!, button))
 // The open keyboard takes space from the messages, so keep the latest one in view.
 document.addEventListener("focusin", (event) => {
   if (!s.floatingKeys || !(event.target as Element).matches(messageFields)) return
   const list = document.querySelector<HTMLElement>("#rows, #log:not(:has(#intro))")
   if (list) requestAnimationFrame(() => (list.scrollTop = list.scrollHeight))
 })
+// The component finds only the buttons that a dialog has at first. A new level brings other dialogues, each with a new button.
+document.addEventListener(
+  "click",
+  ({ target }) => {
+    if (target instanceof Element) target.closest("[data-dialog-close]")?.closest("dialog")?.close()
+  },
+  true,
+)
 document.addEventListener("click", (event) => {
   // A tap into the field while the learner speaks changes nothing yet.
   if (s.dictated && !engaged() && event.target === messageField()) editMessage()
@@ -1774,10 +1991,16 @@ df$(document).on("change", (event) => {
     render()
   } else if (field.id === "topic") {
     filterLessons()
-  } else if (field.id === "chat-level") {
-    // The next answer follows it. The conversation goes on.
-    s.level = readLevel(field.value)
-    localStorage.setItem("volna:level", s.level)
+  } else if (field.id === "app-level") {
+    if (s.page === "vocab") clearPractice()
+    setLevel(readLevel(field.value))
+    // In the chat the next answer follows the level. The conversation goes on.
+    if (s.page === "vocab") {
+      s.current = s.all ? undefined : due()[0]
+      newAttempt()
+    }
+    render()
+    queueMicrotask(dialogs)
   } else if (field.id === "russian-keys") {
     s.floatingKeys = field.checked
     localStorage.setItem("volna:russianKeys", s.floatingKeys ? "yes" : "no")
@@ -1832,6 +2055,12 @@ df$(document).on("submit", (event) => {
     afterReply(s.dialogue.answer(field.value, recording))
     return
   }
+  if ((event.target as HTMLFormElement).id === "test-form") {
+    event.preventDefault()
+    const answer = currentAnswer(event.target as HTMLFormElement)
+    if (answer) void submitAnswer(answer)
+    return
+  }
   if ((event.target as HTMLFormElement).id === "abc-composer") {
     event.preventDefault()
     const field = document.querySelector<HTMLInputElement>("#abc-text")
@@ -1880,6 +2109,8 @@ df$(document).on("keydown", (e) => {
   const event = e as unknown as KeyboardEvent
   if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
   const field = (event.target as Element).closest?.<HTMLInputElement>("input:not([type=radio], [type=checkbox], [type=range]), textarea, select")
+  // Whoever has the translator open types a sentence, perhaps with the cursor outside the field.
+  if (!field && s.quick) return
   // On a Russian keyboard the same key writes ь. Recognized Russian text waits for Enter, so an M in it is meant for the microphone.
   if (!(field ? /^m$/i.test(event.key) && s.dictated && !s.quick && field === messageField() : /^[mь]$/i.test(event.key))) return
   event.preventDefault()
@@ -1904,7 +2135,7 @@ await sync().catch(() =>
 )
 dialogs()
 render()
-void checkPacks().then(warmVoices)
+void checkPacks().then(loadNeeded).then(warmVoices)
 void checkCache(stop)
 /** Chat and lessons show both pictures. After a failed download the next view tries again. */
 function loadPortraits() {

@@ -31,6 +31,39 @@ export const hasGraphicsChip = (page: Page) =>
     const adapter = await (navigator as any).gpu?.requestAdapter()
     return !!adapter && adapter.info.architecture !== "swiftshader"
   })
+/** Draw over the dotted lines of a letter with the mouse. */
+export async function traceOver(page: Page, drawing: Locator) {
+  await drawing.scrollIntoViewIfNeeded()
+  const strokes = await drawing.evaluate((host) => {
+    const path = host.querySelector<SVGPathElement>("path:not([data-decor])")!
+    const place = path.getScreenCTM()!
+    return path.getAttribute("d")!.split(/(?=M)/).map((line) => {
+      const stroke = document.createElementNS("http://www.w3.org/2000/svg", "path")
+      stroke.setAttribute("d", line)
+      const length = stroke.getTotalLength()
+      return Array.from({ length: 13 }, (_, i) => {
+        const { x, y } = stroke.getPointAtLength((length * i) / 12).matrixTransform(place)
+        return [x, y] as const
+      })
+    })
+  })
+  for (const [start, ...rest] of strokes) {
+    await page.mouse.move(...start)
+    await page.mouse.down()
+    for (const point of rest) await page.mouse.move(...point)
+    await page.mouse.up()
+  }
+}
+/** Fill in a whole worksheet with its own solutions, except the drawings. */
+export const solve = (sheet: Locator) =>
+  sheet.evaluate((root) => {
+    const write = (input: HTMLInputElement, value: string) => {
+      input.value = value
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    }
+    for (const field of root.querySelectorAll<HTMLElement>("[data-solution]:not([data-example]), .ws-answer-box[data-key]")) write(field.querySelector("input, textarea")!, field.dataset.solution ?? field.dataset.key!)
+    for (const choice of root.querySelectorAll<HTMLElement>(".ws-choice[data-correct]")) choice.querySelector("input")!.click()
+  })
 /** The built site in a new browser, with the real models and a microphone that the test speaks into. */
 export async function openSite({ args = ["--disable-webgl"], size = { width: 920, height: 730 }, base = "/", microphone = true }: Options = {}) {
   const site = serveSite({
@@ -62,7 +95,9 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
     if (!/^(blob|data):/.test(request.url()) && ![site.url.origin, "https://huggingface.co"].includes(new URL(request.url()).origin)) faults.push(request.url())
   })
   page.on("websocket", (socket) => faults.push(socket.url()))
-  await page.addInitScript((microphone) => {
+  // The workbook opens a window of its own, so this goes for every page.
+  const context = page.context()
+  await context.addInitScript((microphone) => {
     const w = window as any
     // Every text that goes to a voice, in order.
     w.spoken = []
@@ -96,12 +131,10 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
       return new Promise((done) => play(samples, rate).addEventListener("ended", done))
     }
   }, microphone)
-  /** Playwright blocks favicon.ico as soon as a test intercepts requests, so a test can do it later. */
-  const serveModels = () =>
-    page.route("https://huggingface.co/**", (route) =>
-      // The browser runs its own download and checksum code. It gets the files from the copies on this disk.
-      route.fulfill({ status: 307, headers: { location: site.url.origin + base + models + encodeURIComponent(route.request().url()), "access-control-allow-origin": "*" } }),
-    )
+  // The app loads its models by itself. It runs its own download and checksum code and gets the files from the copies on this disk.
+  await context.route("https://huggingface.co/**", (route) =>
+    route.fulfill({ status: 307, headers: { location: site.url.origin + base + models + encodeURIComponent(route.request().url()), "access-control-allow-origin": "*" } }),
+  )
 
   const find = (action: string) => page.locator(`[data-action="${action}"]:visible`).first()
   const click = async (action: string) => {
@@ -138,7 +171,6 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
     page,
     faults,
     url: site.url.origin + base,
-    serveModels,
     find,
     click,
     quiet,

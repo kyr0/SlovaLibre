@@ -3,8 +3,7 @@ import { rules } from "../../src/learning/rules"
 import { sheets } from "../../src/learning/sheets"
 import { run } from "./page"
 
-await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
-  await serveModels()
+await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
   await page.goto(url)
   // The app starts with the basics.
   await page.waitForSelector("#abc")
@@ -30,6 +29,11 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
       return start.call(this, at)
     }
   })
+  // The voices load by themselves. Their list in the settings shows when they are there.
+  await click("settings")
+  await click("settings-models")
+  for (const voice of ["tts-ru", "tts-de"]) await page.locator(`[data-pack="${voice}"][data-ready="true"]`).waitFor()
+  await page.keyboard.press("Escape")
   const scored = (ru: string) =>
     page.evaluate((ru) => JSON.parse(localStorage.getItem("volna:alphabet") ?? "{}")[ru]?.total ?? 0, ru)
   // The page header counts the words that were right at least once.
@@ -40,13 +44,16 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
   assert.match(await page.locator("#abc-status").innerText(), /„код“/)
   assert.equal(await scored("кот"), 0)
   assert.equal(praised.length, 0)
+  // The card is gone after two seconds, so look for it before the word is sent.
+  const card = page.waitForFunction(() => document.querySelector("#abc-row-6[data-hit]") && document.querySelector<HTMLElement>(".cheer-card")?.innerText)
   await page.fill("#abc-text", "Мёд")
   await page.press("#abc-text", "Enter")
-  await page.waitForSelector("#abc-row-6[data-hit]")
-  assert.match(await page.locator(".cheer-card").innerText(), /\+1\s+1 \/ 21/)
+  assert.match(String(await (await card).jsonValue()), /\+1\s+1 \/ 21/)
   assert.equal(await page.inputValue("#abc-text"), "")
   await page.waitForSelector(".cheer", { state: "detached" })
   assert.equal(await scored("мёд"), 1)
+  // The goal glows after the praise and counts up.
+  await page.locator('.highscore[data-glow] strong:text-is("1")').waitFor()
   assert.match(await total(), /^1\s*\/ 99$/)
   assert.deepEqual(await page.locator("#heading #challenge span").allInnerTexts(), ["heute 1 geschafft", "noch mindestens 7 Tage"])
   assert.equal(praised.length, 1)
@@ -60,8 +67,10 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
     const sounds = await page.evaluate(() => (window as any).started as number[][])
     return sounds.filter(([at], i) => sounds.findIndex((other) => other[0] === at) === i)
   }
-  // No Russian voice is stored. The praise starts no download for the word and says no translation alone.
-  assert.equal((await linesSaid()).length, 2)
+  // The word and its translation follow the praise. After that the letter shows its next word.
+  assert.equal(await page.locator("#abc-row-6 .abc-text strong").innerText(), "мёд")
+  assert.equal((await linesSaid()).length, 4)
+  await page.waitForFunction(() => document.querySelector("#abc-row-6 .abc-text strong")?.textContent === "ёж")
 
   await click("abc-next-0")
   assert.equal(await page.locator("#abc-row-0 .abc-text strong").innerText(), "автобус")
@@ -113,7 +122,7 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
     await page.waitForSelector("#abc-row-11[data-hit]", { state: "detached" })
     assert.equal(await scored("кот"), count)
   }
-  await status("heute sind die 3 voll")
+  await status("für heute geschafft")
   assert(praised.length >= 4 && new Set(praised).size === praised.length)
   // The microphone stays open from view to view. The browser is asked only once.
   await click("lessons")
@@ -212,7 +221,7 @@ await run("alphabet", {}, async ({ page, url, serveModels, find, click, quiet, r
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 })
     const heights = new Set<number>()
-    for (const view of ["alphabet", "lessons", "chat", "vocab"]) {
+    for (const view of ["alphabet", "lessons", "chat", "vocab", "exercises", "tests"]) {
       await click(view)
       assert((await page.locator("#heading-note").innerText()).length > 3)
       await page.locator("#heading-title img").evaluate((e) => (e as HTMLImageElement).decode())

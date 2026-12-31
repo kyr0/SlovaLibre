@@ -2,8 +2,7 @@ import { strict as assert } from "node:assert"
 import { run } from "./page"
 
 // A redraw changes what differs and leaves the rest of the page alone: no blank frame, no jump, no closed window.
-await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, async ({ page, url, serveModels, click }) => {
-  await serveModels()
+await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, async ({ page, url, click }) => {
   await page.goto(url)
   await page.waitForSelector("#abc")
   await click("lessons")
@@ -71,6 +70,16 @@ await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, as
   assert.deepEqual(await moving("tab-rules"), [])
   assert.deepEqual(await moving("tab-letters"), [])
   await kept("#abc")
+  assert.deepEqual(await moving("vocab"), [])
+  // The first visit loads the worksheets. Afterwards they are there at once.
+  await click("exercises")
+  await page.locator(".sheet-card").first().waitFor()
+  assert.deepEqual(await moving("part-a1"), [])
+  assert.deepEqual(await moving("sheet-open-a1-05"), [])
+  assert.deepEqual(await moving("sheet-list"), [])
+  assert.deepEqual(await moving("tests"), [])
+  assert.deepEqual(await moving("test-start-B2"), [])
+  assert.deepEqual(await moving("test-list"), [])
   assert.deepEqual(await moving("vocab"), [])
   await mark("#practice-mode")
   for (const mode of ["type", "choice", "read", "mixed"]) assert.deepEqual(await moving("mode-" + mode), [], mode)

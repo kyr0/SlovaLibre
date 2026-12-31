@@ -2,8 +2,8 @@ import { strict as assert } from "node:assert"
 import { lessons } from "../../src/learning/content"
 import { gpu, hasGraphicsChip, plain, run, saidText } from "./page"
 
-await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ page, url, serveModels, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
-  await serveModels()
+const piano = lessons.findIndex((lesson) => lesson.id === "free-piano")
+await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
   await page.goto(url)
   // The still image fades out above the live model.
   await page.waitForSelector("#avatar[data-teacher=anya] canvas + img", { state: "attached", timeout: 45000 })
@@ -18,7 +18,6 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await click("teacher-anya")
   await click("language")
   await click("de")
-  await page.evaluate(() => localStorage.setItem("lesson", "free-piano"))
   await page.reload()
 
   const usable = await hasGraphicsChip(page)
@@ -29,7 +28,7 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
     return { chat: false }
   }
   // The level is chosen in the page header, also before the model is there, and stays.
-  const level = page.locator("#chat-level")
+  const level = page.locator("#app-level")
   assert.equal(await level.inputValue(), "A1")
   assert.deepEqual(await level.locator("option").allInnerTexts(), ["A1", "A2", "B1", "B2"])
   await level.selectOption("B2")
@@ -131,6 +130,11 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   assert.equal(await page.locator("#log .quick").count(), 0)
 
   // A scene: the tutor opens with its first line and the learner gets a suggestion.
+  await click("lessons")
+  await level.selectOption("A2")
+  await click("choose")
+  await click("choose-" + piano)
+  await click("chat")
   await click("roleplay")
   await page.waitForSelector('[data-action="cue"]:enabled')
   assert.equal(await turns.count(), 1)
@@ -209,5 +213,5 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await page.reload()
   await click("chat")
   await page.waitForSelector("#message", { timeout: 60000 })
-  return { chat: true, lesson: lessons.findIndex((lesson) => lesson.id === "free-piano") }
+  return { chat: true, lesson: piano }
 })

@@ -1,16 +1,15 @@
 import { strict as assert } from "node:assert"
-import { lessons, spokenWords } from "../../src/learning/content"
+import { lessons, lessonsAt, spokenWords } from "../../src/learning/content"
 import { plain, run, saidText } from "./page"
 
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
-await run("lessons", {}, async ({ page, url, serveModels, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
+await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
   const write = async (text: string) => {
     await page.fill("#lesson-text", text)
     await page.press("#lesson-text", "Enter")
   }
   const replies = page.locator(".reply")
   const said = (index: number) => saidText(replies.nth(index).locator(".bubble-content > span"))
-  await serveModels()
   await page.goto(url)
   await page.waitForSelector("#abc")
   await click("lessons")
@@ -19,18 +18,27 @@ await run("lessons", {}, async ({ page, url, serveModels, click, quiet, rehearse
   // A new learner starts with the easiest dialogue, here from the first to the last line.
   assert.equal(await page.locator("#heading-note").innerText(), "Как тебя зовут?")
   const score = async () => (await page.locator("#heading .highscore").innerText()).replace(/\s/g, "")
-  assert.equal(await score(), `0/${lessons.length}`)
+  assert.equal(await score(), `0/${lessonsAt("A1").length}`)
+  const praised: string[] = []
+  page.on("request", (request) => /voice\/praise-/.test(request.url()) && praised.push(request.url()))
+  const cheer = page.waitForFunction(() => document.querySelector<HTMLElement>("#lesson-cheer .cheer-card")?.innerText)
   for (const reply of ["Привет", "меня зовут саша", "Очень приятно!"]) await write(reply)
   await page.waitForSelector(".lesson-done")
+  // A dialogue ends with a praise, spoken and on a card. After it the goal counts up and glows.
+  assert.match(String(await (await cheer).jsonValue()), /Dialogue completed!|Dialog geschafft!/)
+  assert.equal(praised.length, 1)
+  assert.equal(await score(), `0/${lessonsAt("A1").length}`)
+  await page.locator('.highscore[data-glow] strong:text-is("1")').waitFor()
+  assert.equal(await page.locator(".cheer").count(), 0)
   assert.equal(await page.locator("#lesson-composer").count(), 0)
   assert.match((await saidText(page.locator('#rows .message:not([data-align="end"]) .bubble-content').nth(2)))!, /А меня зовут Маша!/)
   assert.equal(await page.locator('.reply[data-match="true"]').count(), 3)
   // The page header counts the dialogues that were played through, each one once.
-  assert.equal(await score(), `1/${lessons.length}`)
+  assert.equal(await score(), `1/${lessonsAt("A1").length}`)
   await click("restart-lesson")
   for (const reply of ["Привет", "меня зовут саша", "Очень приятно!"]) await write(reply)
   await page.waitForSelector(".lesson-done")
-  assert.equal(await score(), `1/${lessons.length}`)
+  assert.equal(await score(), `1/${lessonsAt("A1").length}`)
   // Whoever has chosen a dialogue comes back to it.
   await click("choose")
   await reads(cafe.lines[0].ru, () => click("choose-" + lessons.indexOf(cafe)))
@@ -290,6 +298,18 @@ await run("lessons", {}, async ({ page, url, serveModels, click, quiet, rehearse
   assert.equal(await headerMic(), "false")
 
   // Search, roles and names.
+  // The level in the header counts for the whole app. The page opens a dialogue of that level.
+  const level = page.locator("#app-level")
+  await level.selectOption("B2")
+  assert.equal(await page.locator("#heading-note").innerText(), lessonsAt("B2")[0].ru)
+  assert.equal(await score(), `0/${lessonsAt("B2").length}`)
+  assert(!(await page.locator("#topic option").evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value))).includes("leisure"))
+  await click("choose")
+  assert.equal(await page.locator("#choices button:visible").count(), lessonsAt("B2").length)
+  await page.locator("#choices button").last().click()
+  await page.locator("#choose").waitFor({ state: "hidden" })
+  assert.equal(await page.locator("#heading-note").innerText(), lessonsAt("B2").at(-1)!.ru)
+  await level.selectOption("A2")
   await click("choose")
   await page.locator("#topic").selectOption("leisure")
   await page.locator("#lesson-search").fill("Klavier")

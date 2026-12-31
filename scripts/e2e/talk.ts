@@ -12,8 +12,7 @@ const hardShare = (texts: string[]) => {
 }
 
 // The browser of the test has no translator, so this part starts behind it. The rest of the chat is in chat.ts.
-await run("talk", { args: gpu }, async ({ page, url, serveModels }) => {
-  await serveModels()
+await run("talk", { args: gpu }, async ({ page, url }) => {
   await page.goto(url)
   if (!(await hasGraphicsChip(page))) {
     console.warn(new Date().toISOString(), "WARN no graphics chip, so the chat model was not tested")

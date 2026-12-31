@@ -118,7 +118,7 @@ curious|А можно пену?|Can I have bubbles?|Kann ich Badeschaum haben?
 encouraging|Конечно, только немного.|Sure, just a little.|Klar, aber nur ein bisschen.
 curious|Где моя утка?|Where’s my duck?|Wo ist meine Ente?
 surprised|Смотри, она под полотенцем!|Look, it’s under the towel!|Schau mal, sie ist unter dem Handtuch!
-happy|Ура, будем плавать!|Hooray, let’s swim!|Hurra, wir gehen schwimmen!
+happy|Ура, будем плавать!|Hooray, let’s swim!|Hurra, jetzt schwimmen wir!
 
 ванна готова|your bath is ready|das Bad ist fertig
 можно пену|can I have bubbles|kann ich Badeschaum haben
@@ -414,7 +414,7 @@ happy|Большое спасибо, приходите ещё!|Thanks very much
 happy|Да, вам с доставкой?|Yes, would you like delivery?|Ja, sollen wir liefern?
 neutral|Да, одну большую пиццу с грибами.|Yes, one large mushroom pizza.|Ja, eine große Pizza mit Pilzen.
 curious|Назовите адрес, пожалуйста.|Your address, please.|Ihre Adresse, bitte.
-neutral|Улица Мира, дом пять, квартира три.|Five Mira Street, flat three.|Mira-Straße fünf, Wohnung drei.
+neutral|Улица Мира, дом пять, квартира три.|Five Peace Street, flat three.|Friedensstraße fünf, Wohnung drei.
 encouraging|Хорошо, привезём через полчаса.|Okay, we’ll deliver it in half an hour.|Gut, wir liefern in einer halben Stunde.
 
 заказать пиццу|order a pizza|eine Pizza bestellen

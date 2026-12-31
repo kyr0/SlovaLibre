@@ -63,6 +63,7 @@ await cp("node_modules/defuss-brotli/LICENSE", dest + "/brotli/LICENSE.txt", { d
 await cp("node_modules/defuss-brotli/THIRD_PARTY_NOTICES.txt", dest + "/brotli/THIRD_PARTY_NOTICES.txt", { dereference: true })
 for (const [file, out] of Object.entries({
   "src/index.html": "index.html",
+  "src/workbook.html": "workbook.html",
   "src/theme.css": "theme.css",
   "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm": "ort-wasm-simd-threaded.wasm",
   "node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs": "ort-wasm-simd-threaded.mjs",
@@ -89,14 +90,11 @@ const styles = [
   "session",
   "form",
 ]
-await Bun.write(
-  dest + "/components.css",
-  (
-    await Promise.all(
-      styles.map((name) => Bun.file(base + (name === "core" ? "" : name + "/") + name + ".min.css").text()),
-    )
-  ).join("\n"),
-)
+const css = async (names: string[]) =>
+  (await Promise.all(names.map((name) => Bun.file(base + (name === "core" ? "" : name + "/") + name + ".min.css").text()))).join("\n")
+await Bun.write(dest + "/components.css", await css(styles))
+const sheetStyles = (await readdir(base)).filter((name) => /^(?:worksheet|workbook|ws-.+)$/.test(name)).sort()
+await Bun.write(dest + "/worksheets.css", (await css(sheetStyles)) + "\n" + (await Bun.file("src/exercises.css").text()))
 if (site) {
   const html = await Bun.file(dest + "/index.html").text()
   await Bun.write(
@@ -118,7 +116,7 @@ await bundle({
 })
 await bundle({
   // The second one is also the worker that opens the database.
-  entrypoints: ["src/app.ts", "src/local-data.ts"],
+  entrypoints: ["src/app.ts", "src/local-data.ts", "src/workbook.ts"],
   target: "browser",
   format: "esm",
   outdir: dest,

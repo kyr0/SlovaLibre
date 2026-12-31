@@ -72,11 +72,11 @@ test("three repetitions count per day, so 21 take at least seven days", () => {
       return result.counted
     })
     expect(counted).toEqual([true, true, true, false, false])
-    expect(scoreOf(scores, "кот", day)).toEqual({ total: days * perDay, day, today: perDay })
+    expect(scoreOf(scores, "кот", day)).toEqual({ total: days * perDay, day, today: perDay, first: "2026-12-28" })
   }
   expect(days).toBe(7)
   expect(repeat(scores, "кот", "2027-05-01").counted).toBeFalse()
-  expect(summary(scores, ["кот"], "2027-05-01")).toEqual({ today: 0, started: 1, mastered: 1, days: 0 })
+  expect(summary(scores, ["кот"], "2027-05-01")).toMatchObject({ today: 0, started: 1, mastered: 1, days: 0, since: "2026-12-28" })
   // One right repetition is enough for the score in the page header.
   expect(summary({ кот: { total: 1, day: "2026-12-30", today: 1 } }, ["кот", "кит"], "2026-12-30").started).toBe(1)
 })
@@ -92,12 +92,36 @@ test("the remaining days follow the word that needs most practice", () => {
   expect(left({ ...kit, кот: { total: 20, day, today: 3 } }, "2026-12-31")).toBe(1)
 })
 
+test("the remaining days follow the pace since the first day", () => {
+  const ids = letterWords.map(({ ru }) => ru)
+  const practice = (scores: Scores, day: string, words: number) => ids.slice(0, words).reduce((all, id) => repeat(all, id, day).scores, scores)
+  // One word on the first evening says nothing about the pace.
+  expect(summary(practice({}, "2026-12-29", 1), ids, "2026-12-29")).toMatchObject({ steady: false, days: 7, since: "2026-12-29" })
+  const first = practice({}, "2026-12-29", 40)
+  const rest = ids.length * goal - 40
+  expect(summary(first, ids, "2026-12-29")).toMatchObject({ steady: true, perDay: 40, days: Math.ceil(rest / 40) })
+  // The next morning changes nothing. A longer break does, and more practice brings the end closer.
+  expect(summary(first, ids, "2026-12-30").days).toBe(Math.ceil(rest / 40))
+  expect(summary(first, ids, "2027-01-02")).toMatchObject({ since: "2026-12-29", perDay: 10, days: Math.ceil(rest / 10) })
+  const second = practice(practice(first, "2026-12-30", 99), "2026-12-30", 99)
+  expect(summary(second, ids, "2026-12-30")).toMatchObject({ perDay: 119, days: Math.ceil((rest - 198) / 119) })
+  // Nobody is faster than three repetitions of a word per day.
+  const all = [1, 2, 3].reduce((scores) => practice(scores, "2026-12-29", 99), {} as Scores)
+  expect(summary(all, ids, "2026-12-29").days).toBe(6)
+})
+
+test("scores from before the first day was noted get the latest day that fits", () => {
+  const old: Scores = { кот: { total: 7, day: "2027-01-02", today: 1 } }
+  expect(summary(old, ["кот"], "2027-01-05").since).toBe("2026-12-31")
+  expect(repeat(old, "кот", "2027-01-05").scores.кот).toEqual({ total: 8, day: "2027-01-05", today: 1, first: "2026-12-31" })
+})
+
 test("midnight opens a new day in local time, and a clock set back does not", () => {
   expect(localDay(new Date(2027, 0, 2, 0, 1))).toBe("2027-01-02")
   expect(localDay(new Date(2027, 0, 1, 23, 59))).toBe("2027-01-01")
   const scores: Scores = { кот: { total: 3, day: "2026-12-30", today: 3 } }
   expect(repeat(scores, "кот", "2026-12-29").counted).toBeFalse()
-  expect(repeat(scores, "кот", "2026-12-31").scores.кот).toEqual({ total: 4, day: "2026-12-31", today: 1 })
+  expect(repeat(scores, "кот", "2026-12-31").scores.кот).toEqual({ total: 4, day: "2026-12-31", today: 1, first: "2026-12-30" })
 })
 
 test("damaged storage starts at zero and keeps the valid words", () => {
