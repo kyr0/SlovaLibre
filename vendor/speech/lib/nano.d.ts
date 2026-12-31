@@ -33,6 +33,11 @@ export interface Options extends Selection {
     pitch?: number;
     /** How far the melody of a Russian voice moves, 0.5 to 1.5. Defaults to 1. Lower values sound flatter. */
     range?: number;
+    /**
+     * 0 to 1. Each value gives an English voice another rhythm and melody at about the same pace.
+     * Without it, or at 0.5, the voice is unchanged. The same seed always sounds the same.
+     */
+    seed?: number;
 }
 export interface Speech {
     engine: (typeof engines)[Language];
@@ -57,6 +62,7 @@ export type Job = {
     speed: number;
     pitch: number;
     range: number;
+    seed: number;
 };
 type Render = {
     phonemes: string[];

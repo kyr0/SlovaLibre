@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import type { Message } from "../vendor/defuss-backplane/src/russian/providers"
+import type { Message } from "../src/local/lfm"
 import {
   beforeAnnouncement,
   context,

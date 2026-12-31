@@ -38,3 +38,29 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-30T23:19:48Z s=8db47078 FINDING src/avatar/motion.ts, src/local/delivery.ts learn=test: test/motion.test.ts
 2026-12-30T23:19:48Z s=8db47078 FINDING LICENSE, package.json, README.md, ASSETS.md, src/licenses.ts, vendor/kartoffel/NOTICE.txt learn=none: decisions of the owner, not a check
 2026-12-30T23:19:48Z s=8db47078 FINDING README.md, ARCH.md, ASSETS.md learn=none: statements about behavior need a reader
+2026-12-31T00:00:38Z s=8db47078 DONE fp=a0e304fc5c4e cov=85.9% paths=ARCH.md,ASSETS.md,PROVIDERS.md,README.md(+28)
+2026-12-31T00:00:38Z s=8db47078 FINDING src/local/kartoffel/clear.ts, edges.ts learn=test: test/german-voice.test.ts
+2026-12-31T00:00:38Z s=8db47078 FINDING src/local/kartoffel/edges.ts learn=test: test/german-voice.test.ts
+2026-12-31T00:00:38Z s=8db47078 FINDING src/licenses.ts learn=test: test/licenses.test.ts bundles app and server and compares
+2026-12-31T00:00:38Z s=8db47078 FINDING src/insert.ts, src/app.ts:dictate learn=test: test/insert.test.ts and scripts/e2e.ts
+2026-12-31T00:00:38Z s=8db47078 FINDING src/ui.ts:input, src/app.ts:provided learn=none: old keys need no test, the new ones are used in scripts/e2e.ts
+2026-12-31T00:00:38Z s=8db47078 FINDING src/browser.ts, src/settings.ts, src/voice/direct.ts learn=test: scripts/static-test.ts
+2026-12-31T00:00:38Z s=8db47078 FINDING README.md, ARCH.md, PROVIDERS.md, ASSETS.md learn=none: statements about behavior need a reader
+2026-12-31T00:15:50Z s=8db47078 DONE fp=7adf7cd9deeb cov=86.0% paths=ARCH.md,ASSETS.md,PROVIDERS.md,README.md(+31)
+2026-12-31T00:15:50Z s=8db47078 FINDING src/local/delivery.ts, src/local/kartoffel/style.ts, vendor/speech learn=test: test/german-voice.test.ts and test/motion.test.ts check bounds and pace, the speech library its own input check
+2026-12-31T00:15:50Z s=8db47078 FINDING src/ui.ts:neighbor, heading, markCard learn=test: scripts/e2e.ts steps through due cards, the list and a search
+2026-12-31T00:42:21Z s=8db47078 DONE fp=30fddb1ba085 cov=86.4% paths=ARCH.md,ASSETS.md,PROVIDERS.md,README.md(+51)
+2026-12-31T00:42:21Z s=8db47078 FINDING src/learning/token.ts:speechMatches learn=test: test/illustrations.test.ts and test/practice.test.ts
+2026-12-31T00:42:21Z s=8db47078 FINDING src/local/asr.ts:hearings learn=test: test/asr.test.ts
+2026-12-31T00:42:21Z s=8db47078 FINDING src/learning/basics.ts learn=test: test/curriculum.test.ts, test/dialogue.test.ts and test/gender.test.ts
+2026-12-31T00:42:21Z s=8db47078 FINDING scripts/e2e.ts learn=test: scripts/e2e.ts
+2026-12-31T00:42:21Z s=8db47078 FINDING src/alphabet-view.ts, src/theme.css learn=test: scripts/e2e.ts hears both, the color was checked in a screenshot
+2026-12-31T01:17:48Z s=8db47078 DONE fp=19e66c977447 cov=86.9% paths=ARCH.md,ASSETS.md,Makefile,PROVIDERS.md(+89)
+2026-12-31T01:17:48Z s=8db47078 FINDING vendor/defuss-backplane, src/voice/link.ts, src/local-data.ts learn=test: test/local-data.test.ts and scripts/e2e/vocab.ts
+2026-12-31T01:17:48Z s=8db47078 FINDING src/learning/backup.ts learn=test: test/backup.test.ts, scripts/e2e/alphabet.ts and scripts/e2e/vocab.ts
+2026-12-31T01:17:48Z s=8db47078 FINDING scripts/site.ts, scripts/start.ts learn=test: test/site.test.ts and scripts/e2e/server.ts
+2026-12-31T01:17:48Z s=8db47078 FINDING src/ui.ts:packList learn=test: scripts/e2e/settings.ts checks sizes and width
+2026-12-31T01:17:48Z s=8db47078 FINDING src/theme.css:#abc learn=none: checked in screenshots at 390, 920 and 1280 pixels
+2026-12-31T01:17:48Z s=8db47078 FINDING src/licenses.ts learn=test: test/licenses.test.ts bundles the app and compares
+2026-12-31T01:24:18Z s=8db47078 DONE fp=69e905fbdaf8 cov=86.9% paths=ARCH.md,ASSETS.md,Makefile,PROVIDERS.md(+89)
+2026-12-31T01:24:18Z s=8db47078 FINDING public/icons, .agents, scripts/build.ts, src/local/asr.ts learn=none: nothing refers to them, the browser test loads all icons and pages

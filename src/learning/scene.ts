@@ -33,7 +33,7 @@ export const roles = {
   partnerF: ["She", "Sie"],
   partnerM: ["He", "Er"],
   anya: ["Masha", "Mascha"],
-  learner: ["Learner", "Lernende"],
+  learner: ["Learner", "Lernender"],
   colleague: ["Colleague", "Kollege"],
   clerk: ["Clerk", "Schalter"],
 } as const

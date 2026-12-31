@@ -1,5 +1,3 @@
-import type { Message } from "../../vendor/defuss-backplane/src/russian/providers"
-
 // Pinned weights and mobile kernels. The runtime is the one of the standalone LFM WebGPU demo.
 export const MODEL = Object.freeze({
   id: "LiquidAI/LFM2.5-350M-GGUF",
@@ -28,6 +26,10 @@ export const chatModels = [
 ]
 export type ChatModel = (typeof chatModels)[number]
 
+export interface Message {
+  role: "system" | "assistant" | "user"
+  content: string
+}
 export interface LoadProgress {
   status: string
   message?: string

@@ -6,7 +6,7 @@ const pause = 20
 const longest = 312
 /** A click lasts one frame. Words such as мышь have only a few with a voice. */
 const shortest = 2
-type Frame = { pcm: Int16Array; mono: Int16Array; voiced: boolean }
+type Frame = { mono: Int16Array; voiced: boolean }
 type Options = {
   /** The avatar speaks. Its voice must not score for the learner. */
   speaking(): boolean
@@ -15,7 +15,7 @@ type Options = {
   onLevel(level: number): void
   onError(error?: unknown): void
   /** Called for one word at a time, in the order they were spoken. */
-  onWord(frames: Frame[]): Promise<void>
+  onWord(mono16k: Int16Array[]): Promise<void>
 }
 /** The microphone stays on: every word is recognized by itself, so practice needs no tap in between. */
 /** `power` closes the microphone itself, see startMic(). */
@@ -31,13 +31,13 @@ export async function listenForWords(options: Options, signal: AbortSignal, powe
         frames = []
         if (!options.speaking()) options.onHearing(true)
       },
-      onFrame(pcm, mono, voiced = false) {
+      onFrame(_, mono, voiced = false) {
         if (options.speaking()) frames = []
-        else if (frames.length < longest) frames.push({ pcm, mono, voiced })
+        else if (frames.length < longest) frames.push({ mono, voiced })
       },
       onEnd() {
         const voiced = frames.map((frame) => frame.voiced)
-        const word = wordFrames(frames, voiced)
+        const word = wordFrames(frames, voiced).map((frame) => frame.mono)
         frames = []
         options.onHearing(false)
         if (voiced.lastIndexOf(true) - voiced.indexOf(true) < shortest) return

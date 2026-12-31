@@ -36,7 +36,7 @@ export type TutorAvatar = {
 }
 
 /** The model and decoder ship locally. Animation follows the Web Audio output
- * analyser; a streaming provider never needs to predict clip durations. */
+ * analyser; no voice needs to know the length of a clip in advance. */
 export async function createAvatar(host: HTMLElement, teacher: Teacher = "anya"): Promise<TutorAvatar> {
   // An offline render of this exact model remains visible during decoding,
   // or if this browser cannot create a WebGL2 context.

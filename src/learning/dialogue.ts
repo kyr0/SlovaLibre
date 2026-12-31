@@ -6,14 +6,14 @@ export const teachers = {
   anya: { en: "Masha", de: "Mascha", ru: "Маша", model: "tutor", poster: "poster" },
   maxim: { en: "Maxim", de: "Maxim", ru: "Максим", model: "male", poster: "male" },
 }
-export const greeting = {
-  id: "hello-l0-maxim",
-  ru: "Привет, я Максим!",
-  en: "Hi, I’m Maxim!",
-  de: "Hallo, ich bin Maxim!",
+/** Lines in which Masha says her name, as Maxim says them. */
+export const greetings: Record<string, Pick<Phrase, "ru" | "en" | "de">> = {
+  "hello-l0": { ru: "Привет, я Максим!", en: "Hi, I’m Maxim!", de: "Hallo, ich bin Maxim!" },
+  "basic-name-l4": { ru: "А меня зовут Максим!", en: "And my name is Maxim!", de: "Und ich heiße Maxim!" },
 }
 export function version(p: Phrase, teacher: Teacher) {
-  return p.id === "hello-l0" && teacher === "maxim" ? { ...p, ...greeting } : p
+  const own = greetings[p.id]
+  return own && teacher === "maxim" ? { ...p, ...own, id: p.id + "-maxim" } : p
 }
 
 export type Reply = {
@@ -47,7 +47,7 @@ export class Dialogue {
   answer(text: string, audio?: Int16Array[]) {
     const expected = this.expected
     text = text.trim()
-    if (!expected || (!text && !audio?.length)) return false
+    if (!expected || !text) return false
     const matched = speechMatches(text, expected.ru)
     this.replies.push({ line: this.turn + 1, text, audio, matched, accepted: matched })
     this.clear()

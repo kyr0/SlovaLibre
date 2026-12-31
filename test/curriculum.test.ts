@@ -9,9 +9,10 @@ import {
   matchesCard,
   cardsFor,
 } from "../src/learning/content"
+import { tokens } from "../src/learning/token"
 
 test("all scenes have two alternating roles, short spoken turns and distinct vocabulary", () => {
-  expect(lessons.length).toBeGreaterThanOrEqual(100)
+  expect(lessons.length).toBeGreaterThanOrEqual(112)
   expect(new Set(lessons.map((l) => l.id)).size).toBe(lessons.length)
   expect(new Set(words.map((p) => p.ru.trim().toLowerCase().replaceAll("ё", "е"))).size).toBe(words.length)
   for (const lesson of lessons) {
@@ -59,13 +60,24 @@ test("lesson, topic and global review share saved IDs without double counting gr
   expect(cardsFor("leisure", lesson, saved).filter((p) => p === line)).toHaveLength(1)
   expect(cardsFor("home", lesson, saved)).not.toContain(line)
   expect(cardsFor("", lesson, saved)).toHaveLength(words.length + 2)
-  expect(lessons.slice(0, 6).map((l) => l.id)).toEqual([
-    "cafe",
-    "hello",
-    "metro",
-    "market",
-    "weather",
-    "station",
-  ])
   expect(saved.size).toBe(3)
+})
+
+test("new learners start with short everyday questions, and each dialogue adds only a few words", () => {
+  expect(lessons.slice(0, 7).map((l) => l.ru)).toEqual([
+    "Как тебя зовут?",
+    "Как дела?",
+    "Откуда ты?",
+    "Где ты живёшь?",
+    "Сколько тебе лет?",
+    "Кем ты работаешь?",
+    "Брат и сестра",
+  ])
+  const known = new Set<string>()
+  for (const lesson of topics[0].scenes) {
+    for (const line of lesson.lines) expect([line.ru, tokens(line.ru).length <= 6]).toEqual([line.ru, true])
+    const words = lesson.lines.flatMap((line) => tokens(line.ru)).filter((word) => !known.has(word))
+    expect(new Set(words).size).toBeLessThanOrEqual(12)
+    for (const word of words) known.add(word)
+  }
 })

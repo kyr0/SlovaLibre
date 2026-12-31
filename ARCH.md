@@ -1,6 +1,8 @@
 # Architecture
 
-The browser owns microphone permission, voice detection, interruption and playback. In server mode the Bun process owns provider credentials, turn orchestration and the review database. Local interruption stops scheduled audio before a network round trip. A cancelled turn can no longer enqueue PCM or commit a speculative answer.
+SlovaLibre is a static website. The browser records, recognizes, answers, speaks and stores the progress. A host only delivers files.
+
+VERIFIED: Until 31 December 2026 a Bun server kept the review database and could connect to paid speech and chat services. It was removed, because every voice, the recognizer and a chat model run on the device. Keeping it for local use was rejected: two storage paths and two ways to speak had to be built and tested, and the local app behaved differently from the published one.
 
 ## Browser
 
@@ -9,16 +11,16 @@ flowchart TD
   M["Microphone"] --> W["Resampler and cleaning"]
   W --> V{"Silero hears a voice?"}
   V -- "no" --> W
-  V -- "yes" --> R["TinyASR or provider"]
+  V -- "yes" --> R["TinyASR"]
   R --> F["Message field, card or alphabet"]
   F --> A["Lesson script or chat model"]
-  A --> S["Local voice or provider"]
+  A --> S["Local voice"]
   S --> P["Player and avatar"]
 ```
 
 The UI uses semantic defuss-shadcn components and a local token theme. defuss-query handles selections and events. defuss-morph updates the controls and transcript while the 3D renderer retains its canvas. Keyed SVGs keep icons in the SVG namespace through changes in shape.
 
-A microphone AudioWorklet feeds a windowed-sinc resampler. `src/voice/clean.ts` then applies a low cut at 80 Hz and a noise gate to each frame. Every 32 ms it sends aligned 512-sample frames at 16 kHz to Silero through defuss-vad and 768 samples at 24 kHz to the capture gate. The app serves the WASM runtime. The browser downloads Silero weights from Hugging Face on first use and verifies the SHA-256 even on cache hits. A confirmed onset stops playback first, then sends up to 640 ms of pre-roll followed by speech. By default, forty quiet frames close the turn after 1280 ms, so a learner can pause to think. The learner can select 24 or 60 frames instead. Browser echo cancellation, noise suppression and automatic gain are requested. A recording made for imitation without ASR stays in the browser.
+A microphone AudioWorklet feeds a windowed-sinc resampler. `src/voice/clean.ts` then applies a low cut at 80 Hz and a noise gate to each frame. Every 32 ms it sends aligned 512-sample frames at 16 kHz to Silero through defuss-vad and 768 samples at 24 kHz for the recording to the capture gate. The app serves the WASM runtime. The browser downloads Silero weights from Hugging Face on first use and verifies the SHA-256 even on cache hits. A confirmed onset stops playback first, then sends up to 640 ms of pre-roll followed by speech. By default, forty quiet frames close the turn after 1280 ms, so a learner can pause to think. The learner can select 24 or 60 frames instead. Browser echo cancellation, noise suppression and automatic gain are requested. Recordings stay in memory.
 
 VERIFIED: Quiet speech is raised to about -20 dBFS with one gain per turn, set from its first 320 ms. An automatic level that moved during the sentence made TinyASR lose first words and raised its character errors on quiet speech from 4 to 11 percent. On 99 synthetic Russian sentences the final chain lowered character errors from 7.7 to 5.7 percent for quiet speech and from 16.3 to 13.4 percent with loud fan noise. Normal speech stayed at 3.4 and 3.3 percent. The gate alone made no measurable difference for recognition. It lowers pauses by at most 15 dB, because a hard gate can swallow soft consonants.
 
@@ -28,7 +30,7 @@ VERIFIED: Lessons, chat and the spoken cards share one way to listen, `listenFor
 
 VERIFIED: `src/voice/mic.ts` asks the learner to speak only after the first frame with a non-zero sample. An opened device can deliver digital zeros first, and speech would be lost there. After 1.6 seconds of zeros it stops waiting, since a muted microphone sends nothing else.
 
-The player schedules mono PCM on one AudioContext. Complete lines from local synthesis and the recorded praise first pass through `src/voice/polish.ts`. Streamed API speech plays unchanged. Each mood takes effect at the scheduled start of its clip. Four continuously blended visemes follow the energy and frequency balance of playing audio. The speech shapes of the model pull the corners of the mouth down, so the avatar raises a smile with every open shape. They are acoustic estimates. Seven facial poses also drive brows, eyes and head motion. Software renderers skip idle movement. Replaying a learner recording skips the tutor analyser.
+The player schedules mono PCM on one AudioContext. Complete lines from local synthesis and the recorded praise first pass through `src/voice/polish.ts`. Each mood takes effect at the scheduled start of its clip. Four continuously blended visemes follow the energy and frequency balance of playing audio. The speech shapes of the model pull the corners of the mouth down, so the avatar raises a smile with every open shape. They are acoustic estimates. Seven facial poses also drive brows, eyes and head motion. Software renderers skip idle movement. Replaying a learner recording skips the tutor analyser.
 
 VERIFIED: The volume goes up to 150%. `src/voice/loudness.ts` puts the sidechain compressor of defuss-audio-processors behind the gain of the player. It works as a peak limiter with 2 ms of lookahead at -1 dB, so up to 100% nothing changes. On 25 synthetic lines a gain of 2 made speech 1.47 times as loud with no peak above -0.4 dB. A plain gain of 1.5 clipped all 25. The live mode of the library needs shared memory and so an isolated page. A static host cannot send those headers, so `src/voice/volume-worklet.ts` runs the same engine in a small worklet of our own. If it does not load, the volume stops at 100%.
 
@@ -42,7 +44,9 @@ VERIFIED: The voice models deliver 24 kHz and the player runs at 48 kHz. Chrome 
 
 VERIFIED: Lessons and cards have no recordings, only the praise does. The app had 8,134 clips before. They were dropped because they took 84 MB, two of their voices came with unclear terms, and a repeated line always sounded the same. In exchange the first line needs a voice download.
 
-VERIFIED: The voice models read the same text the same way every time. A random seed does not help: only the German model draws random numbers, and they change its sound too little to hear. `src/local/delivery.ts` therefore draws a pace, a pitch and a width of the melody for each line. The pace differs by up to 5%, the pitch by 0.4 semitones. The English voices only accept a pace. In a check with 24 Russian lines TinyASR understood 22 to 23 at both ends of the range and 23 in the middle.
+VERIFIED: The voice models read the same text the same way every time. `src/local/delivery.ts` therefore draws a pace, a pitch, a width of the melody and a seed for each line. The pace differs by up to 5%, the pitch by 0.4 semitones. The Russian voices take the first three, the English ones only the pace and the seed. In a check with 24 Russian lines TinyASR understood 22 to 23 at both ends of the range and 23 in the middle.
+
+VERIFIED: The German and the English model have no useful seed of their own. The random numbers of the German one only change a noise that nobody hears, and the English one repeats rhythm and melody exactly. The seed of the app picks something that both models have learned instead. For German, `src/local/kartoffel/style.ts` mixes in up to 30% of one of the four speaking styles of the model. The English voices hold one style per length of text, and the seed takes that of a text up to six sounds shorter or longer. Both change rhythm, melody and stress, and the voice stays the same. The pace is corrected, because a style can speak up to 13% slower or 9% faster. A speech recognizer understood 142 of 176 varied readings and 69 of 88 plain ones.
 
 VERIFIED: The Russian model knows two readings of some words and picks one by context. In 23 lines and cards it picked the wrong one, such as `ка́кая` instead of `кака́я`. `src/learning/stress.ts` lists these texts with the right accent. Only a whole text matches, because in another sentence the same letters can have the other reading.
 
@@ -54,23 +58,27 @@ VERIFIED: The processors come from defuss-audio-processors. Its live mode needs 
 
 ## Browser speech
 
-The gate retains both sample rates through pre-roll. TinyASR uses normalized 16 kHz frames. The optional provider and local replay use the 24 kHz samples. Models and detector initialization precede opening the microphone. Each onset starts a fresh utterance in the prepared workers. A turn ID and cancellation signal fence off late events.
+The gate retains both sample rates through pre-roll. TinyASR uses normalized 16 kHz frames. The replay uses the 24 kHz samples. Models and detector initialization precede opening the microphone. Each onset starts a fresh utterance in the prepared workers. A turn ID and cancellation signal fence off late events.
 
-VERIFIED: TinyASR needs a language before decoding, and the app always passes Russian. Decoding the chat in Russian, English and German and picking the most likely text was rejected. Learners speak Russian here, so that choice could only go wrong on short words. One decoder also saves the German model and two workers. Provider recognition gets the same Russian hint. A German TinyASR model stored by an older release is deleted when the app checks its downloads. Typed messages and the voice for generated replies still use text detection. The UI language is independent of speech recognition.
+VERIFIED: TinyASR needs a language before decoding, and the app always passes Russian. Decoding the chat in Russian, English and German and picking the most likely text was rejected. Learners speak Russian here, so that choice could only go wrong on short words. One decoder also saves the German model and two workers. A German TinyASR model stored by an older release is deleted when the app checks its downloads. Typed messages and the voice for generated replies still use text detection. The UI language is independent of speech recognition.
 
-VERIFIED: Voice chat writes its transcript into the message field and focuses it, so Enter sends it. Sending each final transcript at once is faster, but only an option in Settings. Short learner sentences are often misheard, and a wrong transcript costs a whole exchange. A new utterance replaces the waiting text only once it contains words, so noise cannot delete it. Text the learner typed or corrected stays as it is, because the app ignores speech until the field is empty. A provider recognizer receives the same transcription-only request as the exercises.
+VERIFIED: Voice chat writes its transcript into the message field and focuses it, so Enter sends it. Sending each final transcript at once is faster, but only an option in Settings. Short learner sentences are often misheard, and a wrong transcript costs a whole exchange. A new utterance changes the text only once it contains words, so noise cannot delete anything. If the cursor stands in the field when the learner starts to speak, `src/insert.ts` puts the words there. This lets the learner add a missing word by voice. Without focus the utterance replaces a waiting transcript, because a second attempt usually means the first was wrong. Typed or corrected text belongs to the learner: without focus the app ignores speech until the field is empty, and it never sends such text by itself.
 
-The suggested openings still start their answer early, while the browser reads them aloud. A sentence buffer consumes cumulative response text once, queues complete sentences in order and flushes the tail at completion. Local speech uses a worker with its own matching ONNX Runtime. Known lesson and translation languages bypass inference. Generated sentences use the verified three-language defuss-lid pack. An unidentified sentence never silently switches to the interface language. The optional API voice runs a separate speak operation per sentence, preserving chat history. PCM from either route goes through the avatar player. Interruption aborts active work and invalidates queued playback.
+The suggested openings still start their answer early, while the browser reads them aloud. A sentence buffer consumes cumulative response text once, queues complete sentences in order and flushes the tail at completion. Local speech uses a worker with its own matching ONNX Runtime. Known lesson and translation languages bypass inference. Generated sentences use the verified three-language defuss-lid pack. An unidentified sentence never silently switches to the interface language. The sound goes through the avatar player. Interruption aborts active work and invalidates queued playback.
 
 VERIFIED: Kartoffel-TinyVoca-Nano v0.3.3 reads German, in `src/local/kartoffel/`. A worker of its own runs the two published ONNX graphs in the ONNX Runtime WASM build that the other voices already use. Both teachers share one loaded model. In Chrome on an Apple computer it spoke ten times faster than real time, and TinyASR transcribed six test sentences per voice with 2.8% wrong characters. The browser demo it is based on ships v0.1 in three converted files. The app loads the unchanged files of v0.3.3 from Hugging Face, so a checksum can prove what runs.
 
-VERIFIED: Every clip of this German model starts and ends with a click of a few milliseconds, about 40 dB below the voice. `src/local/kartoffel/edges.ts` removes both and fades each end over 150 ms. The voice m07 leaves only 60 to 90 ms of silence around the speech, where such a fade would swallow a consonant. Its clips get the missing silence first. Maxim's voice runs at 1.15 times the pace of the model. The model does this itself, so the pitch stays.
+VERIFIED: Every clip of this German model starts and ends with a click of a few milliseconds, about 40 dB below the voice. `src/local/kartoffel/edges.ts` removes both. Its fades take 40 ms and lie only in the silence around the speech, so they cannot swallow a consonant. Maxim's voice leaves 60 to 90 ms of silence. Clips with less than 150 ms get the rest added.
+
+VERIFIED: Longer fades were not what made single words sound cut off. Both voices end a word without a full stop about 100 ms early, and Masha's voice says a first R about 30 dB below the vowel. `src/local/kartoffel/clear.ts` therefore adds the full stop and lets the model say Masha's first R and the L of a final "-el" twice, and `edges.ts` raises soft sounds at both ends. In twelve takes with varied delivery, a speech recognizer heard "Hube" every time before and "Rubel" every time after. Doubling every edge sound was rejected, because it made other sounds worse. So were a vowel or a "ch" before the R and saying it three times: at most 4 of 12 takes were understood.
+
+VERIFIED: Maxim's voice runs at 1.265 times the pace of the model. Masha's runs at the pace of the model, and at 0.9 of it in the alphabet and the vocabulary, where single words are repeated. The model changes the pace itself, so the pitch stays.
 
 VERIFIED: The pronunciation code in `src/local/kartoffel/` is a new TypeScript version of the Python package dizione. A JavaScript port already existed, but without a license. Both ran on about 25,000 different texts: all German texts of the app, dictionary and invented words, numbers, dates and random strings. The results agree except where the port fails. It stops on a text that starts with the end of a sentence, and it leaves out words after impossible dates and times.
 
 VERIFIED: The build ships the German dictionary as a 4.5 MB file, because the copy on Hugging Face is uncompressed and has 30 MB. Both have the same content. `german.ts` corrects a few of its words, such as "Café".
 
-VERIFIED: `src/local/packs.ts` lists the VAD, ASR and TTS downloads and asks each library for its own cache state, so the panel in Settings cannot disagree with what the workers load. The panel also lists stored chat models. Each entry can be removed on its own. Downloads run one at a time because each step holds a whole model in memory.
+VERIFIED: `src/local/packs.ts` lists the VAD, ASR and TTS downloads and asks each library for its own cache state, so the panel in Settings cannot disagree with what the workers load. The sizes come from the same file lists. The panel also lists stored chat models. Each entry can be removed on its own. Downloads run one at a time because each step holds a whole model in memory.
 
 VERIFIED: `src/learning/dictionary.ts` explains words without a card. It loads `public/dictionary/words.dict` (1.2 MB) once, when such a word first appears. The on-device chat model was rejected for this job: in a test on 2026-12-30 it returned wrong words or chatter for most single words.
 
@@ -84,7 +92,7 @@ VERIFIED: `src/learning/gender.ts` recasts a dialogue for the teacher's and the 
 
 ## On-device chat
 
-The local tutor runs in the browser in both builds. A user action starts the download. The loader pins both Hugging Face revisions, verifies the runtime script with SHA-256 before importing it from a Blob and uses the runtime's GGUF reader and Cache Storage. That reader downloads the weights itself, so unlike all other models they have no checksum of their own. They rely on HTTPS and the pinned revision. Loading requires WebGPU. The client never switches to a provider on error. Local messages, translations and unsent drafts stay out of provider requests.
+A user action starts the download. The loader pins both Hugging Face revisions, verifies the runtime script with SHA-256 before importing it from a Blob and uses the runtime's GGUF reader and Cache Storage. That reader downloads the weights itself, so unlike all other models they have no checksum of their own. They rely on HTTPS and the pinned revision. Loading requires WebGPU. Messages and translations stay in memory.
 
 The tutor measures the prompt with the model tokenizer. It keeps recent complete turns within 2,048 tokens, reserving 64 for the reply. With the browser's translator it sends only the last four turns, since each may need two translations and the small model loses the thread of longer talks. Each decoded prefix replaces the previous text to handle split UTF-8 characters. The client stops at two sentences or an unexpected script and marks prepared recovery phrases. For translations it checks the phrasebook first, then the browser's translator. Only in a browser without one it asks the model, in a separate context. Generation and translation share one GPU queue. A new turn cancels a pending translation.
 
@@ -104,42 +112,57 @@ The [defuss-shadcn Session](https://shadcn.defuss.org/chat/session.html) contain
 
 ## Static deployment
 
-The static build runs the vendored turn controller inside the browser. The direct transport passes local events and PCM buffers to the same controller that Bun uses. A defuss-db worker stores reviews and custom phrases in OPFS. Web Locks serialize database operations. The defuss-store profile separates endpoint preferences from tab credentials and ties them to a common revision. Saving provider settings reloads the document and drops in-memory conversations.
+```mermaid
+flowchart LR
+  B["scripts/build.ts"] --> D["dist/"]
+  D --> G["GitHub Pages"]
+  D --> L["scripts/start.ts on this computer"]
+  G --> A["App in the browser"]
+  L --> A
+  H["Hugging Face"] -- "models, once" --> A
+  A <--> O["OPFS and localStorage"]
+```
+
+VERIFIED: `dist/` is the published site, without a separate build for local use. `scripts/site.ts` serves it like GitHub Pages: a missing file gives 404, a folder without a slash redirects, and no request changes anything. Only the caching differs. Pages lets a browser keep files for ten minutes, while the local server makes it ask every time, so a new build shows at once.
+
+VERIFIED: `bun run dev` watches `src/` and `public/`, builds again after a change and reloads the page over an event stream. The script for this exists only in the answer of that server and never in `dist/`. Replacing single modules in the running page was rejected: a whole build takes less than a second, and a reload always shows the state that a visitor gets.
+
+### Security and privacy
+
+A static host cannot send security headers of our choice, so `src/index.html` carries the Content Security Policy. The page may only load from its own address and from Hugging Face. A browser test checks that a request to another address is refused. Speech, chat messages and progress never leave the browser. Hugging Face sees which model files a browser downloads. Other sites under the same hostname share the storage of the app, for example two projects of one GitHub account.
+
+### Progress
+
+A defuss-db worker stores the reviews in OPFS, in the scope `volna/learner/reviews`. Web Locks serialize the access of several tabs. A review holds the card ID, date, interval, ease, repetitions and lapses. Each grade checks the repetition count that the learner saw, so a second tab cannot grade the same review twice. Bookmarking a card again keeps its interval.
+
+VERIFIED: `src/learning/backup.ts` writes the reviews and the alphabet points to one JSON file and reads it again. A browser can delete the data of a site, and a new address starts empty, so the learner needs a copy in their own hands. Loading merges instead of replacing: the state with more repetitions wins. An old file can therefore never undo newer practice.
 
 ## Curriculum
 
-All 100 dialogues share a vocabulary index. Tokenization preserves ё and internal hyphens, folds case and ignores combining stress marks. An exact match reuses the original card ID. Any other form gets a deterministic ASCII ID derived from its Cyrillic spelling. A new unindexed form fails the curriculum checks. Filters select existing cards. A grade affects the same form in every lesson. The built-in review set can reach 2,013 rows including bookmarked lines. Storage reads pages of 1,000.
+All 112 dialogues share a vocabulary index. Tokenization preserves ё and internal hyphens, folds case and ignores combining stress marks. An exact match reuses the original card ID. Any other form gets a deterministic ASCII ID derived from its Cyrillic spelling. A new unindexed form fails the curriculum checks. Filters select existing cards. A grade affects the same form in every lesson. The built-in review set can reach 2,171 rows including bookmarked lines. Storage reads pages of 1,000.
 
 Each scheduled card uses a [defuss-shadcn Questionnaire](https://shadcn.defuss.org/questionnaire/questionnaire.html) with a recall step and a rating step. The controller handles keyboard selection, native answer validation, skipping and step events. During a turn defuss-morph updates the cue and feedback in place. The controller retains its own fieldsets, current answer and focus. A new card mounts a fresh form. Questionnaire draft storage is disabled. Browser preferences include the selected method, mixed rotation index and on-screen keyboard setting.
 
-A mixed review uses the next exercise in a repeating sequence of choice, typing and speech. Explicit ratings commit through Backplane's existing revision check. The rotation advances after a successful mixed grade. Four shuffled choices come from the selected pool, preferring similar word counts, with the full curriculum as fallback. The sampler excludes matching spellings and exact alternative translations in either language. Similar meanings may still exist. Typed text and recognized speech share the same comparison rules.
+A mixed review uses the next exercise in a repeating sequence of choice, typing and speech. Explicit ratings pass the check of the repetition count. The rotation advances after a successful mixed grade. Four shuffled choices come from the selected pool, preferring similar word counts, with the full curriculum as fallback. The sampler excludes matching spellings and exact alternative translations in either language. Similar meanings may still exist. Typed text and recognized speech share the same comparison rules, except for numbers.
+
+VERIFIED: TinyASR writes numbers as digits, so "Мне двадцать лет" arrives as "Мне 20 лет". `speechMatches` in `src/learning/token.ts` therefore turns the number words of the line into digits whenever the transcript has some. Before that, 18 of 98 readings of the lines with numbers could never match. Turning digits into words was rejected, because Russian numbers change with the case and the transcript does not show which form was said. The writing exercise still asks for the word.
+
+VERIFIED: The dialogues of `src/learning/basics.ts` come first, and a browser without a stored choice opens the first of them. Both Russian voices read all their lines, and TinyASR recognized 144 of 144 readings. They are a topic of their own, so the IDs and reviews of the older dialogues stay the same.
 
 VERIFIED: `src/learning/alphabet.ts` holds the letters and words of the alphabet, `src/learning/rules.ts` the special rules and `src/learning/challenge.ts` the points. 39 of the 99 words share their picture with a vocabulary card. The other 60 have own pictures. Points are stored per word in localStorage with the local date of the last repetition, separate from the review schedule: a review moves a card into the future, while the challenge wants the same word again on the same day. A clock set back does not open another day.
 
 VERIFIED: `src/drill.ts` keeps the microphone on between words. A pause of 640 ms ends a word. On 100 synthetic words Silero heard the voice up to 234 ms after the word had begun, since soft consonants carry little voice. Every recording therefore keeps 512 ms before the first detected voice. The gate also keeps the silence at the end of a turn, so a word that follows at once has the same margin. Frames that arrive while the avatar speaks are dropped, so its voice cannot score. In a check with 14 seconds of table words during playback nothing was counted.
 
-VERIFIED: TinyASR often returns nothing for a single word. `src/local/asr.ts` therefore reads a short recording twice: first with the word repeated, then once, each with silence around it. The spoken vocabulary exercise uses the same second reading if the live text does not match. On 62 recorded single words it raised correct results from 21 to 35 and lowered empty ones from 36 to 4. Sentences are read as before.
+VERIFIED: TinyASR often returns nothing for a single word. `src/local/asr.ts` therefore reads a short recording twice: first with the word repeated, then once, each with silence around it. The spoken vocabulary exercise uses the same second reading if the live text does not match. On 62 recorded single words it raised correct results from 21 to 35 and lowered empty ones from 36 to 4. Sentences are read as before. If the two halves of the repeated recording come back in different spellings, such as "Эта книга, это книга", either half may match.
 
 VERIFIED: Of the 99 alphabet words, spoken by both local voices through the whole microphone path, 197 of 198 were recognized. With two other synthetic voices it was 48 of 78. The word on display may therefore differ by one sound, in long words by two. That raised the result to 60 of 78 and accepted a wrong word in 15 of 2,940 comparisons. A final voiced consonant counts like its voiceless partner, since both sound the same. All these figures come from synthetic voices, none from learners.
 
-The illustrated review takes one spoken turn per attempt while the microphone stays on. A turn without recognized words does not count. It binds the recognition result to the card captured at onset. A partial hypothesis is feedback only. A final response reveals the Russian and starts reference playback. Switching cards, modes or topics cancels capture, discards the take and invalidates late replies. Without a recognizer the local endpoint triggers the same reveal. Recognition ignores capitalization, punctuation, stress, hyphen separators and the ё versus е distinction, preserving word boundaries. Only a user rating updates the schedule.
+The illustrated review takes one spoken turn per attempt while the microphone stays on. A turn without recognized words does not count. It binds the recognition result to the card captured at onset. A partial hypothesis is feedback only. A final response reveals the Russian and starts reference playback. Switching cards, modes or topics cancels capture, discards the take and invalidates late replies. Recognition ignores capitalization, punctuation, stress, hyphen separators and the ё versus е distinction, preserving word boundaries. Only a user rating updates the schedule.
 
 The SVG compiler places local vector drawings into illustrated backgrounds. A word card has its own file. Saved lines reuse their lesson cover. The files are served from the same origin. Rendering and search need no model connection.
 
-The optional chat rehearsal sends a lesson ID with each typed or spoken turn. Backplane looks it up in the built-in curriculum and adds the two roles, sample conversation and expressions to the model prompt. Chat text remains in the user role. Starting a new chat clears the ID and the connection history.
-
-## Backplane
-
-The project vendors the [Backplane TypeScript sources](https://github.com/kyr0/defuss-backplane/tree/b474b89ea9430bd87edcb21667c8d5501936536a/src) in `vendor/defuss-backplane/src/`. The original package metadata is preserved as `upstream-package.json`. The `russian/` service embeds the existing database and revision API directly. Its Bun entry point builds only the reachable server modules. The upstream admin console, bot RPC and external deployment tools are outside this listener.
-
-The listener exposes the built assets, `GET /api/state`, `POST /api/reviews` and `/voice` over WebSocket. The browser sends JSON commands and PCM16 frames. Each response includes a monotonically increasing turn ID. For binary replies this is a four-byte little-endian prefix. Stale IDs are ignored even if a provider or the network delivers late audio.
-
-Chat Completions takes one fixed prompt. The turn controller can also answer spoken turns directly. The app does not use that path, the provider tests do. There the first nonempty hypothesis starts a request. Changed hypotheses cancel prior work and coalesce restarts to at most one every 360 ms during speech. Final corrections bypass the timer. The server parses sentence expression tags across token boundaries and strips them from speech and text. For clients requesting server-side speech, incremental synthesizers receive deltas immediately. Fixed-input synthesizers receive short word groups or complete phrases with two ordered requests in flight. Early speech and text stay private until ASR confirms their exact input. This avoids playing an answer to a discarded hypothesis. It cannot remove endpointing or provider latency.
-
-The last ten completed exchanges live in memory per connection. Refreshing or resetting clears them. Raw audio and chat text are not persisted by the service. The review bucket stores card IDs, dates, intervals, ease, repetitions and lapses in the `volna/learner/reviews` scope. Each grade checks the caller's expected repetition count and uses a transactional revision check. A stale write returns HTTP 409. Bookmarking the same card again preserves its interval.
-
-The optional chat vocabulary import sends up to 16 new forms per batch to `POST /api/words`. The chat provider receives a dictionary request separate from the streaming conversation. A batch must return the original forms in order with both glosses and an image cue. The server validates the batch before storing cards in `volna/learner/chatwords`. It maps the symbol to an existing local SVG. The provider cannot choose an asset URL or supply SVG markup. Known words skip inference. A retry reuses any cards already stored. The server retains requested words and meanings, without the surrounding transcript.
-
 ## Verification
 
-The provider and turn tests use real HTTP and WebSocket listeners. Progress of one endpoint depends on an event from the next, so a pipeline that waits for the entire transcript or response cannot pass the overlap test. Separate tests check cancellation, ordering, persistence, simultaneous grades, sample alignment and local Silero inference. The browser test uses Chromium with WebGL and a Russian speech fixture. A loopback service supplies deterministic words and audio for protocol tests. These fixtures cannot establish production latency or ASR word error rate.
+The unit tests check the curriculum, the schedule, storage with simultaneous grades, the progress file, the static server, sample alignment and Silero. `scripts/e2e.ts` runs the built site in Chromium with the real models, in six parts side by side. The page may not report an error, and any request to an unknown address fails the test.
+
+VERIFIED: The browser test speaks with the Russian voice of the app into a microphone that the test controls, and TinyASR has to understand it. One part uses the test microphone of Chrome with a recorded sentence instead. Texts sent to a voice are compared with what is on the screen. The chat part gets real answers from LFM2.5 on a graphics chip. A headless Chromium on macOS reaches it only with `--use-angle=metal`. These synthetic voices cannot show how well learners are understood.

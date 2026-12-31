@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="770" height="150" viewBox="0 0 770 150" fill="#000" role="img" aria-label="SlovaLibre">
- <g transform="translate(-6 -9) scale(0.6)">
+<svg xmlns="http://www.w3.org/2000/svg" width="708" height="150" viewBox="62 0 708 150" fill="#000" role="img" aria-label="SlovaLibre">
+ <view id="bird" viewBox="62 0 92 94"/>
+ <g transform="translate(51.9 -11.4) scale(0.42)">
   <path fill-rule="evenodd" d="
     M50 36
     C54 31 61 32 63 38

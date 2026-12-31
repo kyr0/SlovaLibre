@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test"
 import { germanFrontend } from "../src/local/kartoffel/german"
+import { clear } from "../src/local/kartoffel/clear"
 import { softened } from "../src/local/kartoffel/edges"
+import { styled } from "../src/local/kartoffel/style"
 import { melody } from "../src/local/kartoffel/melody"
 import { symbols } from "../src/local/kartoffel/phones"
 import { files } from "../src/local/kartoffel/files"
@@ -76,29 +78,49 @@ test("a long text is split between sentences and loses nothing", () => {
   expect(symbols).toHaveLength(73)
 })
 
-test("the clicks at both ends of a clip disappear and the speech keeps its level", () => {
+test("a word gets a full stop, and weak sounds at the edges of a sentence are said twice", () => {
+  const read = (text: string, softR = true) => {
+    const [part] = parts(text).map((tokens) => clear(tokens, softR))
+    expect(part.ids).toEqual(part.symbols.map((symbol) => symbols.indexOf(symbol)))
+    expect(part.stress).toHaveLength(part.ids.length)
+    return [part.symbols.slice(1, -1).join(" "), part.pace] as const
+  }
+  expect(read("Rubel")).toEqual(["ʁ ʁ uː b ə l l .", 1.13])
+  expect(read("Rubel", false)).toEqual(["ʁ uː b ə l l .", 1.13])
+  // A text with an end mark keeps its pace.
+  expect(read("Rubel!")).toEqual(["ʁ ʁ uː b ə l l !", 1])
+  expect(read("Brot, Rubel.")).toEqual(["b ʁ oː t , ʁ ʁ uː b ə l l .", 1])
+  // Only at the edges, and only an L after an unstressed E. The full stop stretches just the last of two words.
+  expect(read("Rubel sammeln")[0]).toBe("ʁ ʁ uː b ə l <sp> z a m ə l n .")
+  expect(read("roter Müll")).toEqual(["ʁ ʁ oː t ɐ <sp> m ʏ l .", 1.065])
+})
+
+test("a clip keeps its speech, loses clicks and noise, and its soft edges get louder", () => {
   const rate = 24000
   const ms = (n: number) => (n * rate) / 1000
-  /** A click, silence, a tone as speech, silence and a click, as the model returns them. */
+  /** A click, noise, a soft and a loud tone, a soft tone, noise and a click, as the model returns them. */
   const clip = (before: number, after: number) => {
-    const samples = new Float32Array(ms(before + 300 + after))
-    for (let i = 0; i < ms(300); i++) samples[ms(before) + i] = 0.5 * Math.sin((2 * Math.PI * 200 * i) / rate)
+    const levels = [0.0001, 0.015, 0.5, 0.015, 0.0001]
+    const lengths = [before, 100, 300, 100, after]
+    const samples = Float32Array.from(
+      lengths.flatMap((length, part) => Array.from({ length: ms(length) }, (_, i) => levels[part] * Math.sin((2 * Math.PI * 200 * i) / rate))),
+    )
     for (let i = 0; i < ms(5); i++) samples[i] = samples[samples.length - 1 - i] = 0.02
     return samples
   }
-  const loud = (samples: Float32Array) => samples.findIndex((v) => Math.abs(v) > 0.005)
-  // Little silence around the speech: it grows to the length of the fade.
-  const short = softened(clip(80, 60), rate)
-  expect(short.length).toBe(ms(600))
-  expect(loud(short) / ms(1)).toBeCloseTo(150, 0)
-  // Enough silence: the length stays.
-  const long = softened(clip(400, 300), rate)
-  expect(long.length).toBe(ms(1000))
-  expect(loud(long) / ms(1)).toBeCloseTo(400, 0)
-  for (const samples of [short, long]) {
-    const start = loud(samples)
-    expect(Math.max(...samples.subarray(0, start).map(Math.abs))).toBeLessThan(0.006)
-    expect(Math.max(...samples.subarray(start, start + ms(20)).map(Math.abs))).toBeGreaterThan(0.49)
+  const peak = (samples: Float32Array, from: number, to: number) => samples.slice(ms(from), ms(to)).reduce((top, v) => Math.max(top, Math.abs(v)), 0)
+  // Little silence around the speech: it grows to 150 ms. Enough silence: the length stays.
+  for (const [before, after, start, length] of [[60, 40, 150, 800], [400, 300, 400, 1200]]) {
+    const out = softened(clip(before, after), rate)
+    expect(out.length).toBe(ms(length))
+    // Silence up to the fade, then the soft tone at more than twice its level, from its first moment on.
+    expect(peak(out, 0, start - 41)).toBe(0)
+    expect(peak(out, start - 41, start - 1)).toBeLessThan(0.001)
+    expect(peak(out, start + 5, start + 90)).toBeGreaterThan(0.045)
+    expect(peak(out, start + 5, start + 90)).toBeLessThan(0.1)
+    expect(peak(out, start + 110, start + 390)).toBeCloseTo(0.5, 3)
+    expect(peak(out, start + 410, start + 495)).toBeGreaterThan(0.03)
+    expect(peak(out, start + 541, length)).toBe(0)
   }
   expect(softened(new Float32Array(ms(200)), rate).every((v) => v === 0)).toBe(true)
 })
@@ -112,4 +134,19 @@ test("the melody moves as a whole and swings wider around its middle", () => {
   expect(rounded(melody(curve, voicing, 0, 0.5))).toEqual([141, 200, 283, 110])
   expect(rounded(melody(curve, voicing, 0, 1.5))).toEqual([71, 200, 566, 50])
   expect(melody(curve, new Float32Array(4), 12, 2)).toBe(curve)
+})
+
+test("each seed gives a small dose of one of four styles, and the pace makes up for it", () => {
+  for (const teacher of ["anya", "maxim"] as const) {
+    const seeds = Array.from({ length: 101 }, (_, i) => styled(teacher, i / 100))
+    expect(new Set(seeds.map((style) => style.emotion))).toEqual(new Set([1, 2, 3, 4]))
+    for (const { emotion, strength, pace } of seeds) {
+      expect(strength).toBeWithin(0, 0.3 + 1e-9)
+      // Masha's voice changes too much with a strong dose of these two.
+      if (teacher === "anya" && emotion % 2) expect(strength).toBeLessThanOrEqual(0.2)
+      expect(Math.abs(pace - 1)).toBeLessThan(0.13)
+    }
+  }
+  // A seed of 0 is the plain voice.
+  expect(styled("anya", 0)).toMatchObject({ strength: 0, pace: 1 })
 })

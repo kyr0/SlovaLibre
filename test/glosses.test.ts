@@ -38,8 +38,8 @@ test("an ambiguous word follows its sentence", () => {
   expect(notes("Что такое борщ?")).toContain("Что такое=was ist")
   expect(notes("Привет! Как дела?")).toEqual(["Привет!=hallo", "Как дела?=wie geht’s"])
   // A translated form beats the base form in the dictionary, but never a card.
-  const words = new Map([["живёшь", "du lebst"], ["где", "falsch"]])
-  expect(notes("Где ты живёшь?", { words })).toEqual(["Где=wo", "ты=du", "живёшь?=du lebst"])
+  const words = new Map([["живёте", "Sie wohnen"], ["где", "falsch"]])
+  expect(notes("Где вы живёте?", { words })).toEqual(["Где=wo", "вы=Sie", "живёте?=Sie wohnen"])
   expect(annotate("Да, «Как раз»!", "en").map((p) => p.text).join("")).toBe("Да, «Как раз»!")
 })
 

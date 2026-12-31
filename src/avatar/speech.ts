@@ -1,5 +1,5 @@
 /** Acoustic visemes estimated from the *playing* PCM, independent of language,
- * provider and token timing. These are continuous blends, not recognized phones. */
+ * voice and its timing. These are continuous blends, not recognized phones. */
 export class LipSync {
   private scope = new Float32Array(0)
   private spectrum = new Float32Array(0)

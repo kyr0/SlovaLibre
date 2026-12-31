@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { readings, unrepeated } from "../src/local/asr"
+import { hearings, readings } from "../src/local/asr"
 import { packFor } from "../vendor/tinyasr/asr/index"
 
 test("ASR ships its Russian model address and its browser ABI", async () => {
@@ -26,10 +26,16 @@ test("a short recording is read twice in a row first, a sentence as it is", () =
 })
 
 test("the repetition disappears from the text and nothing else does", () => {
-  expect(unrepeated("Код, код.")).toBe("Код")
-  expect(unrepeated("Доброе утро! Доброе утро!")).toBe("Доброе утро!")
-  expect(unrepeated("Да, да, да, да.")).toBe("Да, да")
-  expect(unrepeated("Кот.")).toBe("Кот.")
-  expect(unrepeated("Кот кит")).toBe("Кот кит")
-  expect(unrepeated(" ")).toBe("")
+  expect(hearings("Код, код.")[0]).toBe("Код")
+  expect(hearings("Доброе утро! Доброе утро!")[0]).toBe("Доброе утро!")
+  expect(hearings("Да, да, да, да.")[0]).toBe("Да, да")
+  expect(hearings("Кот.")[0]).toBe("Кот.")
+  expect(hearings("Кот кит")[0]).toBe("Кот кит")
+  expect(hearings(" ")[0]).toBe("")
+})
+
+test("two different hearings of a repeated word both count", () => {
+  expect(hearings("Эта книга, это книга.")).toEqual(["Эта книга, это книга.", "Эта книга", "это книга."])
+  expect(hearings("Код, код.")).toEqual(["Код"])
+  expect(hearings("Мне 30 лет")).toEqual(["Мне 30 лет"])
 })

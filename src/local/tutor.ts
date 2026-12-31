@@ -1,9 +1,8 @@
-import type { Message } from "../../vendor/defuss-backplane/src/russian/providers"
 import { lessons, spokenLines, type Lesson, type Native } from "../learning/content"
 import { teachers, version, type Teacher } from "../learning/dialogue"
 import { usableAnswer, type Line } from "../learning/followup"
 import { answerTo, done, rehearsals } from "../learning/rehearsal"
-import { MODEL, type Engine } from "./lfm"
+import { MODEL, type Engine, type Message } from "./lfm"
 import type { Interpreter } from "./translate"
 
 export type Turn = {

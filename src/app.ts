@@ -1,4 +1,3 @@
-import { readViaAPI } from "./voice/api-readout"
 import { Recognizer, reread, transcriber } from "./local/asr"
 import { letterWord, wordStep } from "./alphabet-view"
 import { listenForWords } from "./drill"
@@ -72,15 +71,17 @@ import {
   messageField,
   teacherSpeaks,
   draftHint,
+  inField,
   ownDraft,
   shown,
   messageFields,
 } from "./ui"
 import { tokens, speechMatches } from "./learning/token"
 import { exampleFor, lessons, words, phrases, type Phrase, type Native } from "./learning/content"
-import type { Review, Rating } from "../vendor/defuss-backplane/src/russian/schedule"
-import { data, voice, browser } from "./runtime"
-import { type Update } from "./voice/link"
+import type { Rating } from "./learning/schedule"
+import { mergeScores, readBackup, writeBackup } from "./learning/backup"
+import { progress } from "./local-data"
+import { insert, type Draft } from "./insert"
 import { speechFrames, wordFrames } from "./voice/note"
 import type { TutorAvatar } from "./avatar"
 import { portrait } from "./avatar/files"
@@ -101,14 +102,8 @@ let ending = false
 let frames: Int16Array[] = [],
   activeCapture = 0,
   target: Phrase | undefined
-let pendingSpeech = false
-/** The provider reads a line of the learner's role. The avatar keeps its mouth shut then. */
-let borrowed = false
 let spoken: Sentences | undefined
 let queued = Promise.resolve()
-/** A speech provider reads if the learner chose it and it is set up. Otherwise the voice on this device reads. */
-const provided = () => s.audio === "auto" && !!s.providers?.ttsReady
-const deviceVoice = () => s.local || !provided()
 
 function speechStatus(status: string) {
   s.speechStatus = status
@@ -145,6 +140,7 @@ async function speakLocal(
         else speechStatus(t("Preparing speech…", "Stimme wird vorbereitet…"))
       },
       language,
+      s.page === "alphabet" || s.page === "vocab",
     )
     signal.throwIfAborted()
     if (!learner) player.mood(mood)
@@ -159,7 +155,6 @@ async function speakLocal(
 /** Queue sentences for speech. Lines of the learner's role leave the avatar still. */
 function reader(teacher: Teacher, language?: Language, learner = false) {
   const signal = job.signal
-  const local = deviceVoice()
   let failed = false
   return new Sentences((text, mood) => {
     if (!signal.aborted && !s.playing) {
@@ -169,28 +164,15 @@ function reader(teacher: Teacher, language?: Language, learner = false) {
     queued = queued
       .then(async () => {
         if (signal.aborted || failed) return
-        if (local) await speakLocal(text, teacher, mood, signal, language, learner)
-        else {
-          const lang = language ?? (await identify(text))
-          if (!lang) throw new Error("Unidentified speech")
-          signal.throwIfAborted()
-          if (!learner) player.mood(mood)
-          await readViaAPI(text, lang, teacher, mood, signal, (samples) => {
-            if (!s.playing) {
-              s.playing = true
-              stage()
-            }
-            player.pcm(samples, learner, player.rate)
-          })
-        }
+        await speakLocal(text, teacher, mood, signal, language, learner)
       })
       .catch(() => {
         failed = true
         if (!signal.aborted)
           notify(
             t(
-              "Speech unavailable. Check your connection or voice settings.",
-              "Stimme nicht verfügbar. Prüfe Verbindung und Spracheinstellungen.",
+              "Speech unavailable. Check your connection.",
+              "Stimme nicht verfügbar. Prüfe deine Verbindung.",
             ),
           )
       })
@@ -204,36 +186,10 @@ async function drain(text: string) {
   if (turn === id) finish()
 }
 
-const link = voice(
-  receive,
-  (incoming, pcm) => {
-    if (incoming !== id) return
-    if (!s.playing) {
-      s.playing = true
-      stage()
-    }
-    player.pcm(pcm, borrowed, player.rate)
-  },
-  () => {
-    const listening = mic && s.input === "api" && !(s.local && s.page === "chat")
-    if (pendingSpeech || listening) {
-      if (listening) switchOff()
-      stop()
-      render()
-      notify(t("Voice connection lost. Try again.", "Verbindung unterbrochen."))
-    }
-  },
-)
-/** Receives the provider's text for a word of the alphabet. */
-let wordHeard: ((text: string) => void) | undefined
 function stop() {
-  wordHeard?.("")
-  wordHeard = undefined
-  lineSent?.()
-  lineSent = undefined
   if (s.page === "chat") {
     const turn = s.messages.at(-1)
-    if (s.busy && turn && !turn.complete && (s.local || !turn.reply)) turn.failed = true
+    if (s.busy && turn && !turn.complete) turn.failed = true
   }
   target = undefined
   s.checking = false
@@ -242,8 +198,6 @@ function stop() {
   queued = Promise.resolve()
   speechStatus("")
   player.stop()
-  if (pendingSpeech) link.send({ type: "cancel", id })
-  pendingSpeech = borrowed = false
   id++
   job = new AbortController()
   s.playing = s.paused = s.busy = false
@@ -314,8 +268,8 @@ function tryAgain(p: Phrase, answer: string, method: Exclude<Exercise, "read">) 
   if (method === "type") field?.select()
   return true
 }
-/** Final ASR goes through the same validated forward step as typed recall. Without ASR there is no transcript to judge. */
-function finishSpeaking(p: Phrase, transcript?: string) {
+/** The recognized answer goes through the same validated forward step as typed recall. */
+function finishSpeaking(p: Phrase, transcript: string) {
   const form = trainer()
   if (!form || s.page !== "vocab" || s.current !== p || s.all || exerciseNow() !== "speak") return
   s.checking = false
@@ -324,7 +278,7 @@ function finishSpeaking(p: Phrase, transcript?: string) {
     nav()
   }
   // The microphone is always open, so a noise without words must not cost a try.
-  if (transcript !== undefined && !transcript.trim()) {
+  if (!transcript.trim()) {
     s.heard = t("I didn’t catch that. Say it once more.", "Nicht verstanden. Sag es noch einmal.")
     if (++misses === 2) {
       misses = 0
@@ -334,9 +288,9 @@ function finishSpeaking(p: Phrase, transcript?: string) {
     return panel()
   }
   misses = 0
-  if (transcript !== undefined && tryAgain(p, transcript.trim(), "speak")) return
+  if (tryAgain(p, transcript.trim(), "speak")) return
   const field = form.querySelector<HTMLInputElement>("input[data-answer]")!
-  field.value = transcript ?? ""
+  field.value = transcript
   const next = form.querySelector<HTMLButtonElement>('[data-questionnaire="next"]')!
   next.disabled = false
   form.requestSubmit(next)
@@ -422,30 +376,33 @@ function finish() {
   const turn = id
   player.finish(() => {
     if (turn !== id) return
-    pendingSpeech = s.playing = s.busy = s.paused = false
+    s.playing = s.busy = s.paused = false
     s.replaying = undefined
     if (s.page !== "vocab") panel()
     stage()
   })
 }
-/** What the message field held before the current utterance. */
-let before: { text: string; dictated: boolean; recording?: Int16Array[] } = { text: "", dictated: false }
-/** The utterance that a provider transcribes for the message field. */
-let dictation = 0
-/** Put recognized speech into the message field. The learner sends it, or it goes by itself if they chose that. */
+/** What the message field held before the current utterance, and where the cursor stood. */
+let before: Draft & { dictated: boolean; recording?: Int16Array[] } = { text: "", start: 0, end: 0, dictated: false }
+/**
+ * Put recognized speech into the message field. The learner sends it, or it goes by itself if they chose that.
+ * It appears at the cursor. If the learner is not in the field, a new sentence replaces the one that waits there.
+ */
 function dictate(text: string, final: boolean) {
   const field = messageField()
   if (!field) return
   text = text.trim()
   if (!text && !final) return
   const started = !s.hearing
-  // Without recognition the recording itself is the reply.
-  const recorded = s.page === "lessons" && s.input === "record"
-  if (text || recorded) {
-    field.value = text
-    s.dictated = true
-    // The recording of an earlier sentence must not go with this text.
-    if (s.page === "lessons") s.dialogue.recording = final ? frames : undefined
+  // Text that the learner typed stays theirs, also with spoken words in it.
+  const typed = !before.dictated && !!before.text.trim()
+  const next = insert(before, text, field.maxLength)
+  if (text) {
+    field.value = next.text
+    s.dictated = !typed
+    // A recording belongs to spoken text only. Text that was replaced takes its recording with it.
+    const earlier = before.start || before.end < before.text.length ? (before.recording ?? []) : []
+    if (s.page === "lessons") s.dialogue.recording = final && !typed ? [...earlier, ...frames] : undefined
   } else {
     // Noise without words. Keep an earlier sentence that still waits.
     field.value = before.text
@@ -461,99 +418,37 @@ function dictate(text: string, final: boolean) {
     nav()
   }
   if (final) {
-    s.checking = pendingSpeech = false
+    s.checking = false
     stage()
   }
   if (final || started) panel()
-  field.scrollLeft = field.scrollWidth
-  if (!final || !(text || recorded) || document.querySelector("dialog[open]")) return
-  if (s.autoSend) return field.form!.requestSubmit()
+  if (text) field.setSelectionRange(next.cursor, next.cursor)
+  else field.setSelectionRange(before.start, before.end)
+  if (next.cursor === field.value.length) field.scrollLeft = field.scrollWidth
+  if (!final || !text || document.querySelector("dialog[open]")) return
+  if (s.autoSend && !typed) return field.form!.requestSubmit()
   // Enter is enough to send it.
   field.focus({ preventScroll: true })
-  field.setSelectionRange(text.length, text.length)
 }
-function receive(ev: Update) {
-  if (ev.id !== id) return
-  if (ev.id === dictation && (ev.type === "partial" || ev.type === "final" || ev.type === "done")) {
-    if (ev.type !== "done") dictate(ev.text, ev.type === "final")
-    return
-  }
-  if (wordHeard && (ev.type === "partial" || ev.type === "final" || ev.type === "done")) {
-    if (ev.type !== "final") return
-    pendingSpeech = false
-    wordHeard(ev.text)
-    wordHeard = undefined
-    return
-  }
-  const exchange = s.messages.at(-1)
-  switch (ev.type) {
-    case "warning":
-      notify(ev.text)
-      break
-    case "error":
-      // Recognition that failed once would fail again at the next word. A voice or the chat needs no microphone.
-      if (target || wordHeard || ev.id === dictation) switchOff()
-      stop()
-      s.heard = ""
-      render()
-      notify(ev.text)
-      break
-    case "partial":
-    case "final":
-      if (target) {
-        const final = ev.type === "final"
-        const example = s.page === "vocab" ? exampleFor(target, s.scope, lesson()) : undefined
-        const matching = final && speechMatches(ev.text, target.ru, example?.line.ru)
-        s.heard = ev.text
-          ? (!final ? "… " : matching ? "✓ " : t("Heard · ", "Erkannt · ")) + ev.text
-          : final
-            ? t("No words recognized.", "Keine Wörter erkannt.")
-            : ""
-        if (final && s.page === "vocab") {
-          pendingSpeech = false
-          finishSpeaking(target, ev.text)
-        } else panel()
-      } else if (exchange) {
-        exchange.user = ev.text
-        if (ev.type === "final" && !exchange.language) void classifyInput(exchange, ev.text, job.signal)
-        transcript()
-      }
-      break
-    case "delta":
-      if (exchange) {
-        exchange.reply += ev.text
-        spoken?.update(exchange.reply)
-        transcript()
-        df$("#russian").text(exchange.reply)
-      }
-      break
-    case "mood":
-      if (borrowed) break
-      if (spoken) spoken.tone(ev.mood)
-      else if (!s.providers?.ttsReady || !s.autoSpeak) avatar?.setEmotion(ev.mood)
-      else player.mood(ev.mood)
-      break
-    case "done":
-      if (lineSent) {
-        lineSent()
-        lineSent = undefined
-        break
-      }
-      if (exchange) {
-        exchange.complete = true
-        void explain(exchange)
-      }
-      if (spoken && exchange) void drain(exchange.reply)
-      else finish()
-      break
-  }
+/** Show what the learner says to a card. The final text is the answer. */
+function answerCard(text: string, final: boolean) {
+  if (!target) return
+  const example = exampleFor(target, s.scope, lesson())
+  const matching = final && speechMatches(text, target.ru, example?.line.ru)
+  s.heard = text
+    ? (!final ? "… " : matching ? "✓ " : t("Heard · ", "Erkannt · ")) + text
+    : final
+      ? t("No words recognized.", "Keine Wörter erkannt.")
+      : ""
+  if (final) finishSpeaking(target, text)
+  else panel()
 }
 function switchTeacher(teacher: Teacher) {
   if (teacher === s.teacher) return
   clearPractice()
   s.teacher = teacher
-  // The running conversations continue with the new teacher, name and voice included.
-  for (const turn of [...s.messages, ...otherChat.messages]) turn.teacher = teacher
+  // The running conversation continues with the new teacher, name and voice included.
+  for (const turn of s.messages) turn.teacher = teacher
   localStorage.setItem("teacher", teacher)
   recast()
   render()
@@ -577,20 +472,10 @@ async function playPraise(line: Praise, signal: AbortSignal) {
   player.mood("happy")
   await player.cached(praiseClip(line, s.teacher), signal).catch(() => {})
 }
-/** Settles when the provider has sent all sound of a line. */
-let lineSent: (() => void) | undefined
-/** Speak one line, in the voice mode that the learner chose. */
-async function speakLine(p: Phrase, lang: Native | "ru", turn: number) {
+/** Speak one line. In a dialogue the learner's role has the other voice. */
+function speakLine(p: Phrase, lang: Native | "ru") {
   const voice = s.page === "lessons" ? readerOf(s.dialogue.lesson, p.id, s.teacher, s.gender) : s.teacher
-  const other = voice !== s.teacher
-  if (!provided()) return speakLocal(lang === "ru" ? withStress(p.ru) : p[lang], voice, p.mood, job.signal, lang, other)
-  await link.ready()
-  if (turn !== id) return
-  pendingSpeech = true
-  borrowed = other
-  const sent = new Promise<void>((resolve) => (lineSent = resolve))
-  link.send({ type: "speak", id, lang, mood: p.mood, text: p[lang], teacher: voice })
-  return sent
+  return speakLocal(lang === "ru" ? withStress(p.ru) : p[lang], voice, p.mood, job.signal, lang, voice !== s.teacher)
 }
 /** Pause between praise, word and translation, in seconds. */
 const pauseBetween = 0.5
@@ -598,7 +483,7 @@ const pauseBetween = 0.5
  * follows praise in the alphabet start no download. */
 async function say(p: Phrase, lang: Native | "ru" = "ru", first?: Praise) {
   stop()
-  let turn = id
+  const turn = id
   s.playing = true
   stage()
   try {
@@ -609,17 +494,15 @@ async function say(p: Phrase, lang: Native | "ru" = "ru", first?: Praise) {
       if (turn !== id) return
       player.rest(pauseBetween)
     }
-    const stored = async (lang: Native | "ru") => provided() || voiceStored(s.teacher, lang).catch(() => false)
+    const stored = (lang: Native | "ru") => voiceStored(s.teacher, lang).catch(() => false)
     const speaks = !first || s.page !== "alphabet" || (await stored(lang))
     if (turn !== id) return
-    if (speaks) await speakLine(p, lang, turn)
+    if (speaks) await speakLine(p, lang)
     const translates = first && speaks && (await stored(s.lang))
     if (turn !== id) return
     if (translates) {
       player.rest(pauseBetween)
-      // A provider takes one line per turn. The sound that is already scheduled goes on.
-      turn = ++id
-      await speakLine(p, s.lang, turn)
+      await speakLine(p, s.lang)
     }
     if (turn === id) finish()
   } catch {
@@ -709,21 +592,6 @@ async function replay(audio: Int16Array[], which?: typeof s.replaying) {
   finish()
 }
 
-/** Send a finished recording to the provider. The transcript arrives in receive(). */
-async function upload(pcm: Int16Array[], signal: AbortSignal) {
-  await link.ready()
-  signal.throwIfAborted()
-  pendingSpeech = true
-  link.send({ id, type: "start", teacher: s.teacher, practice: true, lang: s.lang, learner: s.gender })
-  for (const [i, frame] of pcm.entries()) {
-    link.send(frame)
-    // Providers limit their queue. Send half a second of audio every 40 ms.
-    if (i % 16 === 15) await new Promise((resolve) => setTimeout(resolve, 40))
-    signal.throwIfAborted()
-  }
-  link.send({ id, type: "end" })
-}
-
 let wordListener: ReturnType<typeof transcriber> | undefined
 function dropWords() {
   wordListener?.dispose()
@@ -734,28 +602,6 @@ function dropWords() {
 function spokenLetters(text: string) {
   const words = wordsIn(text, true)
   return words.length || !nearly(text, letterWord()) ? words : [letterWord()]
-}
-/** Recognize one word: on the device, or through the provider that the learner chose. Undefined after an interruption. */
-async function hearWord(frames: { pcm: Int16Array; mono: Int16Array }[], signal: AbortSignal) {
-  if (s.input !== "api") {
-    const mono = frames.map((frame) => frame.mono)
-    return (await wordListener?.run(mono, signal, (text) => spokenLetters(text).length > 0)) ?? ""
-  }
-  stop()
-  const { signal: turn } = job
-  const text = new Promise<string>((resolve) => (wordHeard = resolve))
-  try {
-    await upload(
-      frames.map((frame) => frame.pcm),
-      turn,
-    )
-  } catch (error) {
-    // A tap or a typed word came first. That is no failure of the microphone.
-    if (turn.aborted) return undefined
-    throw error
-  }
-  const heard = await text
-  return turn.aborted ? undefined : heard
 }
 /** Sound has arrived from the open microphone. */
 let warm = false
@@ -780,7 +626,6 @@ function showStart(signal: AbortSignal, ready: string) {
 }
 /** Listen for words of the alphabet. */
 async function listenForWord() {
-  const remote = s.input === "api"
   const { signal } = (mic = new AbortController())
   s.heard = ""
   misses = 0
@@ -791,14 +636,13 @@ async function listenForWord() {
     micFailed()
   }
   try {
-    if (!remote)
-      wordListener ??= transcriber({
-        update() {},
-        progress(fraction) {
-          if (s.starting) loadingRecognizer(fraction)
-        },
-      })
-    await Promise.all([s.paused ? undefined : player.ready(), remote ? link.ready() : wordListener!.ready])
+    const listener = (wordListener ??= transcriber({
+      update() {},
+      progress(fraction) {
+        if (s.starting) loadingRecognizer(fraction)
+      },
+    }))
+    await Promise.all([s.paused ? undefined : player.ready(), listener.ready])
     signal.throwIfAborted()
     await listenForWords(
       {
@@ -816,8 +660,7 @@ async function listenForWord() {
         async onWord(frames) {
           s.checking = true
           panel()
-          const text = await hearWord(frames, signal)
-          if (text === undefined) return
+          const text = await listener.run(frames, signal, (text) => spokenLetters(text).length > 0)
           s.checking = false
           if (!signal.aborted) score(text, true)
         },
@@ -907,7 +750,7 @@ async function stepWord(step: -1 | 1) {
   if (next) await sayLetter(next.letter, next.pick)
 }
 function alphabetAction(name: string) {
-  const [kind, step, at] = name.split("-")
+  const [kind, step, at, native] = name.split("-")
   if (kind === "tab") {
     clearPractice()
     s.hit = undefined
@@ -919,7 +762,8 @@ function alphabetAction(name: string) {
   }
   if (kind === "rule") {
     s.example = rules[Number(step)].examples[Number(at)]
-    const result = say(s.example)
+    s.exampleLang = native ? s.lang : "ru"
+    const result = say(s.example, s.exampleLang)
     panel()
     return result
   }
@@ -944,10 +788,9 @@ function chatTurn(text = "", said?: Record<Native, string>) {
     const previous = s.messages.shift()!
     for (const form of tokens(previous.user + " " + previous.reply)) s.previousForms.add(form)
   }
-  pendingSpeech = !s.local
   if (s.autoSpeak && !player.muted) spoken = reader(s.teacher)
 }
-async function respondLocally() {
+async function respond() {
   const turn = s.messages.at(-1)!
   const signal = job.signal
   await answer(turn, signal, (text) => spoken?.update(text))
@@ -980,55 +823,26 @@ async function readOpening(text: string) {
 /** `suggested` brings the meaning of a tapped suggestion, which the learner has not said or typed. */
 async function sendChat(text: string, suggested?: Record<Native, string>) {
   if (!text.trim()) return
-  prepareTranslator(s.lang, s.local)
-  if (s.local) {
-    if (s.busy || s.model !== "ready") return
-    chatTurn(text, suggested)
-    render()
-    const signal = job.signal
-    if (spoken) {
-      try {
-        await player.ready()
-      } catch {
-        if (signal.aborted) return
-        spoken = undefined
-        notify(t("Audio unavailable. Continuing in text.", "Kein Ton. Weiter im Textchat."))
-      }
-    }
-    if (suggested && !signal.aborted) {
-      // Generate the answer meanwhile, but show and speak it afterwards.
-      speculate(s.messages.at(-1)!, signal)
-      await readOpening(text)
-    }
-    if (!signal.aborted) await respondLocally()
-    return
-  }
-  if (!s.providers?.chatReady) return dialog("settings")
+  prepareTranslator(s.lang)
+  if (s.busy || s.model !== "ready") return
   chatTurn(text, suggested)
-  const turn = id
-  stage()
-  panel()
-  try {
-    await Promise.all([player.ready(), link.ready()])
-    if (suggested && turn === id) await readOpening(text)
-    if (turn === id)
-      link.send({
-        type: "chat",
-        browserTTS: true,
-        teacher: s.teacher,
-        text,
-        lang: s.lang,
-        id,
-        scene: s.scenario?.id,
-        learner: s.gender,
-      })
-  } catch {
-    if (turn === id) {
-      stop()
-      render()
-      notify(t("Could not start chat.", "Chat nicht verfügbar."))
+  render()
+  const signal = job.signal
+  if (spoken) {
+    try {
+      await player.ready()
+    } catch {
+      if (signal.aborted) return
+      spoken = undefined
+      notify(t("Audio unavailable. Continuing in text.", "Kein Ton. Weiter im Textchat."))
     }
   }
+  if (suggested && !signal.aborted) {
+    // Generate the answer meanwhile, but show and speak it afterwards.
+    speculate(s.messages.at(-1)!, signal)
+    await readOpening(text)
+  }
+  if (!signal.aborted) await respond()
 }
 /** Back to the start of the chat, out of a scene too. */
 function resetChat() {
@@ -1038,18 +852,15 @@ function resetChat() {
   s.chatDeck = []
   if (s.scope === "chat") s.scope = ""
   s.messages = []
-  if (!s.local) link.send({ type: "reset" })
   if (s.dictated) clearMessage()
   render()
 }
 /** The tutor opens the scene with its first line. That needs no model. */
 async function openScene() {
   if (s.busy) return
-  if (!s.local && !s.providers?.chatReady) return dialog("settings")
   s.scenario = rehearsal(lesson())
   recast()
   chatTurn()
-  pendingSpeech = false
   const line = version(s.scenario.lines[0], s.teacher)
   const turn = s.messages.at(-1)!
   Object.assign(turn, { reply: line.ru, complete: true, translations: { en: line.en, de: line.de } })
@@ -1080,15 +891,13 @@ function tune() {
 afterChange(tune)
 /** Everything that needs a new listener when it changes. Undefined where nothing listens. */
 function ear() {
-  const input = s.page === "chat" && (s.local || s.input === "record") ? "device" : s.input
-  if (input === "api" && !s.providers?.asrReady) return undefined
   const open = {
     alphabet: s.tab === "letters",
     lessons: !s.dialogue.finished,
     vocab: !s.all,
-    chat: s.local ? s.model === "ready" : !!s.providers?.chatReady,
+    chat: s.model === "ready",
   }[s.page]
-  return open ? [s.page, input, s.silence].join() : undefined
+  return open ? [s.page, s.silence].join() : undefined
 }
 function showMic() {
   nav()
@@ -1110,8 +919,6 @@ function toggleMic() {
     if (s.dictated) messageField()?.focus({ preventScroll: true })
     return
   }
-  const missing = (s.input === "api" && !(s.page === "chat" && s.local) && !s.providers?.asrReady) || (s.page === "chat" && !s.local && !s.providers?.chatReady)
-  if (missing) return dialog("settings")
   s.mic = true
   power = new AbortController()
   showMic()
@@ -1135,10 +942,7 @@ let endTurn: (() => void) | undefined
 async function listenForSpeech() {
   const practice = s.page === "vocab"
   const inChat = s.page === "chat"
-  if (inChat) prepareTranslator(s.lang, s.local)
-  // Local chat must never inherit either API connection from a different mode.
-  const device = (inChat && s.local) || s.input === "device" || (inChat && s.input === "record")
-  const remote = !device && s.input === "api"
+  if (inChat) prepareTranslator(s.lang)
   const { signal } = (mic = new AbortController())
   const capture = new AbortController()
   signal.addEventListener("abort", () => capture.abort(), { once: true })
@@ -1169,33 +973,31 @@ async function listenForSpeech() {
     teacherSpeaks() ||
     // The open microphone also hears noises. They must not cancel a reply that is still being written.
     (s.busy && !s.playing) ||
-    s.collecting ||
     !!document.querySelector("dialog[open]") ||
-    (practice ? !s.current || s.revealed || s.grading || exerciseNow() !== "speak" : ownDraft())
+    (practice ? !s.current || s.revealed || s.grading || exerciseNow() !== "speak" : ownDraft() && !inField())
   function enqueue(task: () => void | Promise<void>) {
     work = work.then(() => (signal.aborted ? undefined : task())).catch(fail)
   }
   function recognized(text: string, final: boolean) {
     if (signal.aborted || decoding !== id) return
-    if (!practice) return dictate(text, final)
-    receive({ type: final ? "final" : "partial", text, id, mood: "neutral" })
+    if (practice) answerCard(text, final)
+    else dictate(text, final)
   }
-  const recognizer = device
-    ? new Recognizer({
-        update: (text) => recognized(text, false),
-        progress: (fraction) => {
-          if (!signal.aborted) loadingRecognizer(fraction)
-        },
-        error: fail,
-      })
-    : undefined
+  const recognizer = new Recognizer({
+    update: (text) => recognized(text, false),
+    progress: (fraction) => {
+      if (!signal.aborted) loadingRecognizer(fraction)
+    },
+    error: fail,
+  })
   function begin() {
     stop()
-    pendingSpeech = remote
     if (practice) target = expected = s.current
     else {
-      before = { text: messageField()?.value ?? "", dictated: s.dictated, recording: s.dialogue.recording }
-      dictation = id
+      const field = messageField()
+      const text = field?.value ?? ""
+      const [start, end] = inField() ? [field!.selectionStart!, field!.selectionEnd!] : [0, text.length]
+      before = { text, start, end, dictated: s.dictated, recording: s.dialogue.recording }
     }
     activeCapture = id
     const current = id
@@ -1206,27 +1008,22 @@ async function listenForSpeech() {
     s.heard = ""
     s.recording = true
     s.live = t("Listening…", "Ich höre zu…")
-    // `practice` asks for the transcript alone, without a reply.
-    if (remote)
-      link.send({ id, type: "start", teacher: s.teacher, practice: true, lang: s.lang, learner: s.gender })
-    if (recognizer)
-      enqueue(() => {
-        decoding = current
-        return recognizer.start()
-      })
+    enqueue(() => {
+      decoding = current
+      return recognizer.start()
+    })
     stage()
     panel()
   }
   function hear(pcm: Int16Array, mono: Int16Array, voiced: boolean) {
     if (activeCapture !== id) return
-    // VERIFIED: Providers accept 90 seconds per turn. Music or a talk without a pause must not switch the microphone off.
+    // After 90 seconds the turn ends. Music or a talk without a pause must not switch the microphone off.
     if (++count > 2800) return end()
     if (!inChat) {
       frames.push(pcm)
       word.push({ mono, voiced })
     }
-    if (remote) link.send(pcm)
-    if (recognizer) enqueue(() => recognizer.push(Float32Array.from(mono, (v) => v / 32768)))
+    enqueue(() => recognizer.push(Float32Array.from(mono, (v) => v / 32768)))
   }
   function end() {
     if (signal.aborted) return
@@ -1238,7 +1035,7 @@ async function listenForSpeech() {
     }
     activeCapture = 0
     s.recording = false
-    s.checking = remote || device
+    s.checking = true
     if (!inChat) {
       // A pause within the reply is cut away, so the recording holds speech only.
       const keep = speechFrames(word.map((frame) => frame.voiced))
@@ -1246,28 +1043,23 @@ async function listenForSpeech() {
     }
     if (practice) {
       s.take = true
-      s.heard = s.checking
-        ? t("Checking…", "Prüfe…")
-        : t("Recorded locally. Listen and compare.", "Lokal aufgenommen. Anhören und vergleichen.")
-      if (!s.checking && expected) return finishSpeaking(expected)
-    } else if (!s.checking) dictate("", true)
-    if (remote) link.send({ type: "end", id })
-    if (recognizer)
-      enqueue(async () => {
-        const text = await recognizer.finish()
-        if (inChat || matches(text)) return recognized(text, true)
-        const spoken = wordFrames(
-          word,
-          word.map((frame) => frame.voiced),
-        )
-        const again = await reread(
-          recognizer,
-          spoken.map((frame) => frame.mono),
-          signal,
-          matches,
-        )
-        recognized(matches(again) ? again : text || again, true)
-      })
+      s.heard = t("Checking…", "Prüfe…")
+    }
+    enqueue(async () => {
+      const text = await recognizer.finish()
+      if (inChat || matches(text)) return recognized(text, true)
+      const spoken = wordFrames(
+        word,
+        word.map((frame) => frame.voiced),
+      )
+      const again = await reread(
+        recognizer,
+        spoken.map((frame) => frame.mono),
+        signal,
+        matches,
+      )
+      recognized(matches(again) ? again : text || again, true)
+    })
     panel()
     stage()
   }
@@ -1276,14 +1068,13 @@ async function listenForSpeech() {
     capture.abort()
     end()
   }
-  signal.addEventListener("abort", () => recognizer?.dispose(), { once: true })
+  signal.addEventListener("abort", () => recognizer.dispose(), { once: true })
   try {
     const [{ startMic }] = await Promise.all([
       import("./voice/mic"),
       // It would also resume a paused teacher, and the microphone would hear that voice.
       s.paused ? undefined : player.ready(),
-      remote ? link.ready() : undefined,
-      recognizer?.prepare(),
+      recognizer.prepare(),
     ])
     if (signal.aborted) return
     await startMic(
@@ -1324,13 +1115,7 @@ async function listenForSpeech() {
   }
 }
 async function sync() {
-  if (browser) s.providers = browser.providers.status
-  const res = await data("/api/state")
-  if (!res.ok) throw new Error()
-  const state = (await res.json()) as { providers: typeof s.providers; reviews: Review[]; custom: Phrase[] }
-  s.reviews = new Map(state.reviews.map((r) => [r.id, r]))
-  s.providers = state.providers
-  s.custom = state.custom ?? []
+  s.reviews = new Map((await progress.list()).map((r) => [r.id, r]))
 }
 async function reviewAction(action: "save" | "grade", p: Phrase, rating?: Rating) {
   if (s.grading) return
@@ -1345,17 +1130,17 @@ async function reviewAction(action: "save" | "grade", p: Phrase, rating?: Rating
     panel()
   }
   try {
-    const res = await data("/api/reviews", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, id: p.id, rating, reps: s.reviews.get(p.id)?.reps ?? 0 }),
-    })
-    if (res.status === 409)
-      notify(t("Card changed in another tab.", "Karte wurde in einem anderen Tab geändert."))
-    else if (!res.ok) throw new Error()
+    let current = true
+    if (action === "save") await progress.save(p.id)
+    else
+      await progress.grade(p.id, rating!, s.reviews.get(p.id)?.reps ?? 0).catch((error) => {
+        if (error.message !== "conflict") throw error
+        current = false
+        notify(t("Card changed in another tab.", "Karte wurde in einem anderen Tab geändert."))
+      })
     await sync()
     if (action === "save") notify(t("Saved to vocabulary", "Als Vokabel gespeichert"))
-    if (res.ok && action === "grade" && mode === "mixed") {
+    if (current && action === "grade" && mode === "mixed") {
       s.cursor = cursorAfterGrade(mode, s.cursor)
       localStorage.setItem("mixedCursor", String(s.cursor))
     }
@@ -1372,18 +1157,48 @@ async function reviewAction(action: "save" | "grade", p: Phrase, rating?: Rating
     panel()
   }
 }
+/** Offer the progress as a download. */
+async function saveProgress() {
+  await sync()
+  const url = URL.createObjectURL(new Blob([writeBackup([...s.reviews.values()], s.scores)], { type: "application/json" }))
+  const link = Object.assign(document.createElement("a"), { href: url, download: `slovalibre-${localDay()}.json` })
+  link.click()
+  // The browser reads the file after the click.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+async function restoreProgress(file: File) {
+  try {
+    const saved = readBackup(await file.text())
+    const cards = await progress.restore(saved.reviews)
+    s.scores = mergeScores(readScores(localStorage.getItem("volna:alphabet")), saved.alphabet)
+    localStorage.setItem("volna:alphabet", JSON.stringify(s.scores))
+    await sync()
+    if (s.page === "vocab" && !s.all) {
+      s.current = due()[0]
+      newAttempt()
+    }
+    render()
+    notify(t(`Progress loaded. Cards updated: ${cards}.`, `Lernstand geladen. Aktualisierte Karten: ${cards}.`))
+  } catch (error) {
+    notify(
+      error instanceof SyntaxError || error instanceof TypeError
+        ? t("This is not a progress file of SlovaLibre.", "Das ist keine Lernstand-Datei von SlovaLibre.")
+        : t("Could not save the progress.", "Der Lernstand ließ sich nicht speichern."),
+    )
+  }
+}
 /** Read what the avatar shows in large letters. */
 async function readShown() {
   const p = shown()
   if (p) await say(p, recallHidden() ? s.lang : "ru")
 }
-/** Move through the due cards without grading the one left behind. The avatar reads the new one. */
+/** Move through the due cards without grading the one left behind, or through the list. The avatar reads the new one. */
 function showCard(p: Phrase | undefined) {
   if (!p || s.grading) return
   clearPractice()
   newAttempt()
   s.current = p
-  panel()
+  if (!s.all) panel()
   return readShown()
 }
 function clearMessage() {
@@ -1415,8 +1230,10 @@ function change(page: Page) {
     newAttempt()
     s.all = false
   }
-  if (page === "chat") prepareTranslator(s.lang, s.local)
-  if (page === "chat" && s.local) void checkCache(stop)
+  if (page === "chat") {
+    prepareTranslator(s.lang)
+    void checkCache(stop)
+  }
   render()
   loadPortraits()
   void warmVoices()
@@ -1435,9 +1252,7 @@ function choose(index: number) {
 }
 /** Preload both dialogue voices if they are downloaded. Never start a download here. */
 async function warmVoices() {
-  const needed =
-    s.page === "lessons" || s.page === "alphabet" ? !provided() : s.page === "chat" && deviceVoice()
-  if (!needed || !s.packs["tts-ru"]?.ready) return
+  if (s.page === "vocab" || !s.packs["tts-ru"]?.ready) return
   await warmVoice(s.teacher)
   await warmVoice(s.teacher === "anya" ? "maxim" : "anya")
   if (s.lang === "de" && s.packs["tts-de"]?.ready) await warmGerman()
@@ -1447,52 +1262,16 @@ function chatForms() {
   for (const m of s.messages) {
     for (const word of tokens(m.user + " " + m.reply)) forms.add(word)
   }
-  if (s.local) {
-    // Collect only existing cards. Never send new local words to the API dictionary.
-    const known = new Set([...words, ...s.custom].map((p) => p.ru.toLowerCase()))
-    return [...forms].filter((form) => known.has(form))
-  }
-  return [...forms]
+  // Only words with a card. Nobody has checked a translation of the others.
+  const known = new Set(words.map((p) => p.ru.toLowerCase()))
+  return [...forms].filter((form) => known.has(form))
 }
-async function collectWords() {
-  const forms = chatForms()
-  if (!forms.length || s.collecting) return
-  const owner = job.signal
-  s.collecting = true
-  panel()
-  try {
-    const known = new Map([...words, ...s.custom].map((p) => [p.ru.toLowerCase(), p]))
-    const missing = forms.filter((ru) => !known.has(ru))
-    for (let offset = 0; offset < missing.length; offset += 16) {
-      const res = await data("/api/words", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ words: missing.slice(offset, offset + 16) }),
-        signal: owner,
-      })
-      if (!res.ok) throw Error()
-      const { cards } = (await res.json()) as { cards: Phrase[] }
-      for (const p of cards) known.set(p.ru.toLowerCase(), p)
-    }
-    await sync()
-    owner.throwIfAborted()
-    s.chatDeck = forms.map((form) => known.get(form)!)
-    s.scope = "chat"
-    change("vocab")
-  } catch {
-    if (!owner.aborted) {
-      await sync().catch(() => {})
-      notify(
-        t(
-          "Could not translate all words. Check your model and retry. Saved cards are kept.",
-          "Nicht alle Wörter übersetzt. Modell prüfen und erneut versuchen. Gespeicherte Karten bleiben erhalten.",
-        ),
-      )
-    }
-  } finally {
-    s.collecting = false
-    if (s.page === "chat") panel()
-  }
+/** Practice the words of the chat. */
+function studyChat() {
+  const known = new Map(words.map((p) => [p.ru.toLowerCase(), p]))
+  s.chatDeck = chatForms().map((form) => known.get(form)!)
+  s.scope = "chat"
+  change("vocab")
 }
 /** What a speaker button in chat reads, in which language, and whether it is the learner's side. */
 function chatSpeech(a: string) {
@@ -1550,7 +1329,7 @@ async function action(button: HTMLButtonElement) {
     return replay(s.dialogue.replies[index]?.audio ?? [], index)
   }
   if (a.startsWith("option-")) {
-    const p = phrases.find((x) => x.id === a.slice(7)) ?? s.custom.find((x) => x.id === a.slice(7))
+    const p = phrases.find((x) => x.id === a.slice(7))
     if (p) return say(p)
     return
   }
@@ -1593,7 +1372,7 @@ async function action(button: HTMLButtonElement) {
     return
   }
   if (a.startsWith("listen-") || a.startsWith("native-")) {
-    const p = [...phrases, ...s.custom, ...s.newWords].find((p) => p.id === a.slice(7))
+    const p = phrases.find((p) => p.id === a.slice(7))
     if (!p) return
     if (s.all) s.current = p
     return say(p, a.startsWith("native-") ? s.lang : "ru")
@@ -1644,17 +1423,13 @@ async function action(button: HTMLButtonElement) {
       render()
       const forms = chatForms()
       if (!forms.length)
-        return notify(
-          s.local
-            ? t("No matching cards in your deck yet.", "Noch keine passenden Karten im Wortschatz.")
-            : t("No Russian words yet.", "Noch keine russischen Wörter."),
-        )
+        return notify(t("No matching cards in your deck yet.", "Noch keine passenden Karten im Wortschatz."))
       previewChat(forms)
       break
     }
     case "collect-now":
       ;(document.getElementById("collect") as HTMLDialogElement).close()
-      await collectWords()
+      studyChat()
       break
     case "roleplay":
       await openScene()
@@ -1677,9 +1452,6 @@ async function action(button: HTMLButtonElement) {
       s.scope = "lesson"
       change("vocab")
       break
-    case "setup":
-      dialog("settings")
-      break
     case "scene":
     case "choose":
     case "settings":
@@ -1699,6 +1471,12 @@ async function action(button: HTMLButtonElement) {
       break
     case "restart-chat":
       resetChat()
+      break
+    case "progress-save":
+      await saveProgress()
+      break
+    case "progress-load":
+      document.getElementById("progress-file")?.click()
       break
     case "prevLesson":
       choose(s.lesson - 1)
@@ -1793,6 +1571,12 @@ document.addEventListener("focusin", (event) => {
 document.addEventListener("click", (event) => {
   if (s.dictated && !s.hearing && event.target === messageField()) editMessage()
 })
+// With the cursor in the field, speech is added there. The hint below says so.
+for (const event of ["focusin", "focusout"])
+  document.addEventListener(event, ({ target }) => {
+    // The new focus counts only after this event.
+    if (target === messageField()) queueMicrotask(draftHint)
+  })
 // A tap anywhere else closes the volume slider.
 document.addEventListener("pointerdown", (event) => {
   if (!s.volumeOpen || (event.target as Element).closest?.("#volume-control")) return
@@ -1826,34 +1610,17 @@ df$(document).on("input", (event) => {
   if (field.id === "word-search") {
     s.cardQuery = field.value
     filterCards()
+    // The next card comes from the cards that were found.
+    stage()
   }
 })
-// Separate both transcripts and role-play state. Switching to API must never
-// upload any part of the on-device conversation or dictionary.
-let otherChat: Pick<typeof s, "messages" | "previousForms" | "scenario" | "chatDeck"> = {
-  messages: [],
-  previousForms: new Set(),
-  scenario: undefined,
-  chatDeck: [],
-}
-function switchEngine(local: boolean) {
-  if (local === s.local) return
-  clearPractice()
-  if (s.model === "loading") unloadModel()
-  const { messages, previousForms, scenario, chatDeck } = s
-  Object.assign(s, otherChat, { local })
-  otherChat = { messages, previousForms, scenario, chatDeck }
-  if (s.scope === "chat") s.scope = ""
-  localStorage.setItem("volna:chat", local ? "local" : "api")
-  // The composer may hold a private unsent draft.
-  clearMessage()
-  if (local) void checkCache(stop)
-  render()
-}
 df$(document).on("change", (event) => {
   const field = event.target as HTMLInputElement
-  if (field.id === "chat-engine") return switchEngine(field.value === "local")
-  if (field.id === "learner-gender") {
+  if (field.id === "progress-file") {
+    const [file] = field.files ?? []
+    // The same file can be chosen again.
+    if (file) void restoreProgress(file).finally(() => (field.value = ""))
+  } else if (field.id === "learner-gender") {
     clearPractice()
     s.gender = field.value === "m" ? "m" : "f"
     localStorage.setItem("volna:gender", s.gender)
@@ -1893,21 +1660,12 @@ df$(document).on("change", (event) => {
     s.silence = Number(field.value)
     localStorage.setItem("silenceFrames", field.value)
     tune()
-  } else if (field.id === "audio") {
-    s.audio = field.value
-    localStorage.setItem("volna:audio", s.audio)
-  } else if (field.id === "speech-input") {
-    s.input = field.value
-    localStorage.setItem("volna:input", s.input)
-    tune()
   } else if (field.id === "auto-speak") {
     s.autoSpeak = field.checked
     localStorage.setItem("volna:autoSpeak", s.autoSpeak ? "yes" : "no")
   } else if (field.id === "auto-send") {
     s.autoSend = field.checked
     localStorage.setItem("volna:autoSend", s.autoSend ? "yes" : "no")
-  } else if (field.dataset.voice?.startsWith("volna:voice:")) {
-    localStorage.setItem(field.dataset.voice, field.value)
   }
 })
 df$(document).on("submit", (event) => {
@@ -1915,7 +1673,7 @@ df$(document).on("submit", (event) => {
     event.preventDefault()
     const field = document.querySelector<HTMLInputElement>("#lesson-text")
     const { recording } = s.dialogue
-    if (!field || s.hearing || engaged() || !(field.value.trim() || recording)) return
+    if (!field || s.hearing || engaged() || !field.value.trim()) return
     // Leave the field after a spoken sentence, or the Russian keyboard would cover the reply.
     if (s.dictated) field.blur()
     afterReply(s.dialogue.answer(field.value, recording))
@@ -1931,7 +1689,7 @@ df$(document).on("submit", (event) => {
   }
   if ((event.target as HTMLFormElement).id !== "composer") return
   event.preventDefault()
-  if (s.hearing || (s.local && (s.busy || s.model !== "ready"))) return
+  if (s.hearing || s.busy || s.model !== "ready") return
   const input = df$<HTMLInputElement>("#message")[0]
   const text = input.value.trim()
   if (text) {
@@ -1979,19 +1737,13 @@ setInterval(() => {
 }, 10000)
 await sync().catch(() =>
   notify(
-    browser
-      ? t(
-          "Local storage unavailable. Check site permissions.",
-          "Lokaler Speicher nicht verfügbar. Websiteberechtigungen prüfen.",
-        )
-      : t("Backplane unavailable. Using offline audio.", "Backplane nicht verfügbar. Offline-Audio aktiv."),
+    t("Local storage unavailable. Check site permissions.", "Lokaler Speicher nicht verfügbar. Websiteberechtigungen prüfen."),
   ),
 )
-if (!localStorage.getItem("volna:chat")) s.local = !s.providers?.chatReady
 dialogs()
 render()
 void checkPacks().then(warmVoices)
-if (s.local) void checkCache(stop)
+void checkCache(stop)
 /** Chat and lessons show both pictures. After a failed download the next view tries again. */
 function loadPortraits() {
   for (const who of [s.teacher, "anya", "maxim"] as const)

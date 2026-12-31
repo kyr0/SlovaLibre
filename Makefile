@@ -13,7 +13,7 @@ BUN := $(if $(BUN_HOME),$(BUN_HOME)/bin/bun,bun)
 export PATH := $(if $(BUN_HOME),$(BUN_HOME)/bin:)$(PATH):$(HOME)/.local/bin:$(HOME)/.bun/bin:$(HOME)/.local/share/mise/shims:$(HOME)/.cargo/bin:$(HOME)/go/bin:$(HOME)/.dotnet/tools
 LOG   = var/log/$(NAME)
 PID   = tmp/$(NAME).pid
-# The address comes from the log line the server prints once it listens.
+# The address comes from the log line that scripts/start.ts prints once it listens.
 URL   = $$(grep -o 'http://[^ ]*' $(LOG).stdout 2>/dev/null | tail -n 1)
 INFO  = p=$$(cat $(PID)); url=$(URL); \
 	if curl -fsS -m 3 -o /dev/null "$$url" 2>/dev/null; then health="ok, answering"; else health="NOT answering; see: make log"; fi; \
@@ -66,9 +66,9 @@ log: ## tail stdout and stderr logs (N=50 lines)
 verify: lint test coverage e2e ## what CI runs: every gate verb, cheapest first
 metrics: ## Report the build size and process
 	@du -sh dist && $(MAKE) status
-bench: ## Check streaming overlap and turn order
-	$(BUN) test ./test/stream.test.ts
-test: ## Unit and loopback tests
+bench: ## Build and report the time it took and the size of the site
+	$(BUN) run build
+test: ## Unit tests
 	$(BUN) test ./test
 coverage: ## Measure executed TypeScript
 	$(BUN) test --coverage ./test
@@ -78,7 +78,6 @@ lint: ## Type check and lint
 e2e: ## Build and exercise the app with Chromium
 	SITE_URL= $(BUN) run build
 	$(BUN) scripts/e2e.ts
-	$(BUN) scripts/static-test.ts
 .PHONY: gate vae
 vae: ## Install the pinned verification tooling in tmp
 	@mkdir -p tmp/vae-runner

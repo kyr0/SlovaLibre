@@ -2,8 +2,9 @@ import { cheerCard } from "./cheer-view"
 import { letters, letterWords, type Word } from "./learning/alphabet"
 import { goal, localDay, perDay, scoreOf, summary } from "./learning/challenge"
 import { picture } from "./learning/content"
-import { rules } from "./learning/rules"
-import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, packButton, s, t } from "./ui"
+import { rules, type Example } from "./learning/rules"
+import type { Native } from "./learning/scene"
+import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, packButton, s, t, withButton } from "./ui"
 
 export const letterWord = (index = s.letter) => letters[index].words[s.picks[index]]
 /** The word before or after the current one, through all letters. */
@@ -39,7 +40,7 @@ function row(index: number) {
   const listen = t("Read aloud", "Vorlesen") + ": " + word.ru
   return `<tr key="abc-${index}" id="abc-row-${index}" data-current="${s.letter === index}" ${hit}>
     <th scope="row"><span class="abc-letter" lang="ru">${entry.letter}<span>${small}</span></span><small>${esc(entry[s.lang])}</small></th>
-    <td class="abc-word"><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="ru">${accented(word.stressed, entry.letter)}</strong><small>${esc(word[s.lang])}</small></span></td>
+    <td class="abc-word"><div><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="ru">${accented(word.stressed, entry.letter)}</strong><small>${esc(word[s.lang])}</small></span></div></td>
     <td class="abc-listen">${ib("abc-say-" + index, speaking ? "AudioLines" : "Volume2", esc(listen), "", "secondary")}</td>
     <td class="abc-cycle"><div>${ib("abc-prev-" + index, "ChevronLeft", t("Previous word", "Voriges Wort"))}<span>${s.picks[index] + 1}/3</span>${ib("abc-next-" + index, "ChevronRight", t("Next word", "Nächstes Wort"))}</div></td>
     <td>${points(word)}</td>
@@ -99,21 +100,28 @@ function table() {
     ${packButton()}
   </div>`
 }
+/** An example with a speaker behind the word and one behind its translation. A tap anywhere else reads the word. */
+function exampleRow(example: Example, action: string) {
+  const speaker = (lang: Native | "ru", label: string) => {
+    const speaking = s.playing && s.example === example && s.exampleLang === lang
+    return ib(
+      action + (lang === "ru" ? "" : "-native"),
+      speaking ? "AudioLines" : "Volume2",
+      esc(`${label} · ${example[lang]}`),
+      lang === "ru" ? "data-wide" : "",
+    )
+  }
+  return `<li class="word-row"><div class="phrasing">
+    <strong lang="ru"><span class="keep">${accented(example.stressed)}${speaker("ru", t("Read aloud", "Vorlesen"))}</span></strong>
+    ${example.sound ? `<span class="abc-sound" lang="ru">[${esc(example.sound)}]</span>` : ""}
+    <small lang="${s.lang}">${withButton(example[s.lang], speaker(s.lang, t("Read translation aloud", "Übersetzung vorlesen")))}</small>
+  </div></li>`
+}
 function guide() {
   return `<div id="abc" class="abc-rules" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">${rules
     .map(
       (rule, i) => `<article key="rule-${i}"><h3><span>${i + 1}</span>${esc(rule.title[s.lang])}</h3><p>${esc(rule.text[s.lang])}</p>
-      <ul>${rule.examples
-        .map((example, j) => {
-          const speaking = s.playing && s.example === example
-          return `<li>${btn(
-            `rule-${i}-${j}`,
-            `${icon(speaking ? "AudioLines" : "Volume2")}<span><strong lang="ru">${accented(example.stressed)}</strong>${example.sound ? `<span class="abc-sound" lang="ru">[${esc(example.sound)}]</span>` : ""}<small>${esc(example[s.lang])}</small></span>`,
-            "outline",
-            `title="${t("Read aloud", "Vorlesen")}"`,
-          )}</li>`
-        })
-        .join("")}</ul></article>`,
+      <ul>${rule.examples.map((example, j) => exampleRow(example, `rule-${i}-${j}`)).join("")}</ul></article>`,
     )
     .join("")}</div>`
 }

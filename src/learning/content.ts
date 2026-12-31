@@ -1,7 +1,8 @@
 import { forms } from "./gender"
-import { version } from "./dialogue"
+import { greetings, version } from "./dialogue"
 import { additions } from "./lexicon"
 import { tokens } from "./token"
+import { basics } from "./basics"
 import { starters } from "./starters"
 import { children, teens } from "./family"
 import { home, food } from "./household"
@@ -12,6 +13,7 @@ import type { Lesson, Phrase } from "./scene"
 export { moods, roles, type Native, type Mood, type Phrase, type Lesson } from "./scene"
 
 export const topics = [
+  { id: "basics", en: "First steps", de: "Erste Schritte", ru: "Первые шаги", scenes: basics },
   {
     id: "starter",
     en: "First conversations",
@@ -62,8 +64,11 @@ export const topics = [
 export const lessons = topics.flatMap((t) => t.scenes)
 export const highlights = lessons.flatMap((l) => l.words)
 export const words = [...highlights, ...additions]
-export const spokenLines = (l: Lesson) =>
-  l.id === "hello" ? [...l.lines, version(l.lines[0], "maxim")] : l.lines
+/** Lines in which the teacher says their name exist in a second version for Maxim. */
+export const spokenLines = (l: Lesson) => [
+  ...l.lines,
+  ...l.lines.filter((p) => greetings[p.id]).map((p) => version(p, "maxim")),
+]
 export const phrases = [...lessons.flatMap(spokenLines), ...words]
 const byForm = new Map(words.map((p) => [p.ru.normalize("NFC").toLowerCase(), p]))
 export const plain = (word: string) => word.normalize("NFC").replaceAll("\u0301", "").toLowerCase()
@@ -79,14 +84,12 @@ for (const [, m, f] of Object.values(forms))
     if (card && !withoutYo.has(key)) withoutYo.set(key, card)
   }
 /** Split Russian text into its words, each with its card if there is one, and the text between them. */
-export function glossary(text: string, custom: Phrase[] = []) {
+export function glossary(text: string) {
   return text.normalize("NFC").replaceAll("\u0301", "").split(/([а-яё]+(?:-[а-яё]+)*)/iu).flatMap((part, i) => {
     if (!part) return []
     if (i % 2 === 0) return [{ text: part, word: false, card: undefined }]
     const key = plain(part)
-    const card =
-      byForm.get(key) ?? custom.find((p) => plain(p.ru) === key) ?? withoutYo.get(key.replaceAll("ё", "е"))
-    return [{ text: part, word: true, card }]
+    return [{ text: part, word: true, card: byForm.get(key) ?? withoutYo.get(key.replaceAll("ё", "е")) }]
   })
 }
 /** Of several meanings, the one that the translated sentence uses. Undefined if that stays open. */

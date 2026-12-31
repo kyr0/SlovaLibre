@@ -1,6 +1,6 @@
 {
   "name": "volna",
-  "description": "Russian conversation and spaced retrieval with a real-time tutor, running on Defuss Backplane.",
+  "description": "Russian conversation and spaced retrieval with a real-time tutor, entirely in the browser.",
   "private": true,
   "type": "module",
   "version": "0.6.0",
@@ -8,25 +8,21 @@
   "author": "Aron Homberg",
   "license": "GPL-3.0-only",
   "scripts": {
-    "build": "bun scripts/build.ts && bun scripts/build.ts --static",
+    "build": "bun scripts/build.ts",
     "start": "bun scripts/start.ts",
-    "dev": "bun run build && bun run start",
+    "dev": "bun scripts/start.ts --dev",
     "test": "bun test ./test",
-    "lint": "tsc --noEmit && oxlint --deny-warnings src scripts test vendor/defuss-backplane/src/russian",
-    "build:static": "bun scripts/build.ts --static"
+    "lint": "tsc --noEmit && oxlint --deny-warnings src scripts test"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.2.8",
     "defuss-audio-processors": "0.2.1",
     "defuss-brotli": "0.3.0",
     "defuss-db": "3.3.0",
-    "defuss-dbsonl": "0.9.0",
-    "defuss-dson": "1.5.1",
     "defuss-lid": "0.5.0",
     "defuss-morph": "0.3.1",
     "defuss-query": "0.2.1",
     "defuss-shadcn": "0.10.2",
-    "defuss-store": "0.1.0",
     "defuss-vad": "2.0.3",
     "lucide": "1.8.0",
     "ort-speech": "npm:onnxruntime-web@1.31.1",

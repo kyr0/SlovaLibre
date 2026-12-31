@@ -27,20 +27,19 @@ test("pinned defuss-lid recognizes the three chat languages", async () => {
   expect(predict("123?!")).toEqual([])
 })
 
-test("read stable sentences once before the final token and preserve emotion", () => {
+test("read stable sentences once before the final token, each with its mood", () => {
   const phrases: string[][] = []
   const reader = new Sentences((...args) => phrases.push(args))
-  reader.tone("curious")
   reader.update("Привет")
   expect(phrases).toEqual([])
   reader.update("Привет! Ка")
-  expect(phrases).toEqual([["Привет!", "curious"]])
+  expect(phrases).toEqual([["Привет!", "happy"]])
   const text = "Привет! Как дела? Хорошо"
   reader.update(text)
   reader.update(text, true)
   reader.update(text, true)
   expect(phrases).toEqual([
-    ["Привет!", "curious"],
+    ["Привет!", "happy"],
     ["Как дела?", "curious"],
     ["Хорошо", "neutral"],
   ])

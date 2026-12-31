@@ -49,11 +49,11 @@ test("all spoken forms have a single stable card, also in lesson and topic views
       }
     }
   }
-  expect(expected.size).toBe(979)
+  expect(expected.size).toBe(1010)
   expect(deck).toHaveLength(expected.size)
   expect(new Set(deck.map((p) => p.ru.toLowerCase()))).toEqual(expected)
-  expect(highlights).toHaveLength(600)
-  expect(words.length).toBe(1413)
+  expect(highlights).toHaveLength(6 * lessons.length)
+  expect(words.length).toBe(1499)
   expect(new Set(cardsFor("", lessons[0], saved))).toEqual(new Set(words))
   for (const p of additions) {
     expect(p.id).toBe(wordId(p.ru))
@@ -73,6 +73,12 @@ test("recognition tolerates punctuation, stress, hyphenation and ё but checks t
   expect(speechMatches("доброе утро!", "утро", "Доброе утро!")).toBeTrue()
   expect(speechMatches("добрый вечер", "утро", "Доброе утро!")).toBeFalse()
   expect(speechMatches("", "я")).toBeFalse()
+  // The recognizer writes numbers as digits.
+  expect(speechMatches("Мне 20 лет, а тебе?", "Мне двадцать лет. А тебе?")).toBeTrue()
+  expect(speechMatches("Хорошо, с вас 2000 рублей.", "Хорошо, с вас две тысячи рублей.")).toBeTrue()
+  expect(speechMatches("Улица Мира, дом 5, квартира три.", "Улица Мира, дом пять, квартира три.")).toBeTrue()
+  expect(speechMatches("Мне 30 лет", "Мне двадцать лет")).toBeFalse()
+  expect(speechMatches("Мне 20", "Мне двадцать лет")).toBeFalse()
 })
 test("every card and conversation has distinct, attributed, self-contained vector art", () => {
   const seen = new Set<string>()

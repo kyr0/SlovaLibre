@@ -1,66 +1,55 @@
 import { expect, test } from "bun:test"
 import { createMemoryBackend, openDatabase } from "defuss-db"
-import { localData, localReviews } from "../src/local-data"
-import { words } from "../src/learning/content"
-import { wordId } from "../src/learning/token"
-import { createProviders } from "../vendor/defuss-backplane/src/russian/providers"
+import { newCard, review } from "../src/learning/schedule"
+import { openReviews } from "../src/local-data"
+import { lessons, words } from "../src/learning/content"
 
-test("local review transactions reject stale tabs and survive reopening without a server", async () => {
+const word = words[0]!.id
+const line = lessons[0]!.lines[0]!.id
+/** Every call is another tab with the same storage. */
+function browser() {
   const backend = createMemoryBackend()
-  const open = async () => localReviews(await openDatabase(backend, { name: "test" }))
-  const providers = createProviders({})
-  const a = await open(),
-    b = await open()
-  const id = words[0].id
-  const post = (body: object, db = a, path = "/api/reviews") =>
-    localData(
-      path,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      },
-      providers,
-      db,
-    )
-  const grade = { action: "grade", id, rating: "good", reps: 0 }
+  return async () => openReviews(await openDatabase(backend, { name: "test" }))
+}
+
+test("of two tabs only one grade counts, and it survives reopening", async () => {
+  const open = browser()
+  const [a, b] = [await open(), await open()]
   try {
-    expect((await post({ ...grade, id: "bogus" })).status).toBe(400)
-    expect((await post({ ...grade, rating: "skip" })).status).toBe(400)
-    await a.save(id)
-    const result = await Promise.all([post(grade), post(grade, b)])
-    expect(result.map((r) => r.status).sort()).toEqual([200, 409])
-    await b.save(id)
-    expect((await b.list())[0]).toMatchObject({ id, reps: 1, interval: 86400000 })
-    const card = {
-      id: wordId("борщ"),
-      ru: "борщ",
-      en: "beet soup",
-      de: "Borschtsch",
-      mood: "neutral",
-      image: "cafe-w0",
-    } as const
-    expect(await a.addWord(card)).toEqual(card)
-    expect(await b.addWord({ ...card, de: "Suppe" })).toEqual(card)
-    expect((await post({ words: ["борщ"] }, b, "/api/words")).status).toBe(200)
-    expect((await post({ words: ["<script>"] }, b, "/api/words")).status).toBe(400)
-    expect((await post({ ...grade, id: card.id }, b)).status).toBe(200)
+    await expect(a.save("bogus")).rejects.toThrow("Unknown phrase")
+    await expect(a.grade("bogus", "good", 0)).rejects.toThrow("Unknown phrase")
+    await a.save(line)
+    for (let reps = 0; reps < 3; reps++) {
+      const results = await Promise.allSettled([a.grade(word, "hard", reps), b.grade(word, "easy", reps)])
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1)
+      expect((await b.list()).find((r) => r.id === word)?.reps).toBe(reps + 1)
+    }
+    // Saving again must not reset the interval.
+    const graded = await a.grade(line, "good", 0)
+    await b.save(line)
+    expect((await b.list()).find((r) => r.id === line)).toEqual(graded)
   } finally {
     await a.close()
     await b.close()
   }
-  const reopened = await open()
+  const again = await open()
+  expect((await again.list()).map((r) => [r.id, r.reps]).sort()).toEqual([[line, 1], [word, 3]].sort())
+  await again.close()
+})
+
+test("reviews from a file replace only cards that were practiced less", async () => {
+  const store = await browser()()
+  const twice = review(review(undefined, word, "good", 1), word, "good", 2)
+  const once = review(undefined, line, "good", 3)
   try {
-    const state = await localData("/api/state", undefined, providers, reopened)
-    expect(await state.json()).toMatchObject({
-      providers: providers.status,
-      custom: [{ ru: "борщ" }],
-      reviews: expect.arrayContaining([
-        expect.objectContaining({ id, reps: 1 }),
-        expect.objectContaining({ id: wordId("борщ"), reps: 1 }),
-      ]),
-    })
+    await store.grade(word, "again", 0)
+    const mine = await store.grade(line, "easy", 0)
+    expect(await store.restore([twice, once, newCard("removed-card", 1)])).toBe(1)
+    const stored = await store.list()
+    expect(stored).toHaveLength(2)
+    expect(stored).toContainEqual(twice)
+    expect(stored).toContainEqual(mine)
   } finally {
-    await reopened.close()
+    await store.close()
   }
 })

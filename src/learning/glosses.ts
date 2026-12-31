@@ -1,4 +1,4 @@
-import { glossary, meaningIn, plain, type Native, type Phrase } from "./content"
+import { glossary, meaningIn, plain, type Native } from "./content"
 import { meaning } from "./dictionary"
 
 /**
@@ -95,6 +95,11 @@ export const senses: Record<string, Record<string, string>> = {
   он: { "": "er|he", ...at("er|it", "food-groceries-l5 free-dog-l2 free-dog-l5 trip-tram-l2 trip-tram-l4 trip-bag-l1") },
   дома: { "": "zu Hause|at home", "kid-tired-l4": "Haus|home" },
   раз: { "": "Mal|time" },
+  учитель: { "": "Lehrer|teacher" },
+  сестры: { "": "Schwester|sister", "care-allergy-l5": "meiner Schwester|of my sister" },
+  люблю: { "": "ich liebe|I love", ...at("ich mag|I like", "basic-like-l1 basic-like-l2 basic-like-l4") },
+  русский: { "": "Russisch|Russian", "basic-this-l4": "Russe|Russian" },
+  правда: { "": "wirklich|really" },
   ничего: { "": "schon gut|it’s okay", "town-repeat-l1": "nichts|nothing" },
   её: { "": "sie|it", "kid-outside-l2": "ihr|her" },
   прямо: { "": "geradeaus|straight", "kid-comfort-l4": "gleich|right", "food-breakfast-l5": "direkt|right" },
@@ -121,7 +126,7 @@ export const senses: Record<string, Record<string, string>> = {
   дела: { "": "Dinge|things" },
   сил: { "": "Kraft|strength" },
   письмо: { "": "Brief|letter", "town-work-l2": "E-Mail|email" },
-  нет: { "": "nein|no", ...at("gibt es nicht|there is no", "trip-bag-l0 trip-beach-l5"), "couple-keys-l2": "nicht da|not there" },
+  нет: { "": "nein|no", "basic-family-l5": "nein|no;gibt es nicht|there is no", ...at("gibt es nicht|there is no", "trip-bag-l0 trip-beach-l5"), "couple-keys-l2": "nicht da|not there" },
   вот: { "": "hier ist|here is", ...at("hier|here", "kid-fall-l2 free-guitar-l3 free-piano-l5 care-dentist-l2 food-groceries-l5") },
   можно: { "": "darf ich|may I", "station-l3": "möglich|possible", "trip-sights-l2": "kann man|can one" },
   о: { "": "über|about", ...at("oh|oh", "hello-l4 free-radio-l2") },
@@ -176,8 +181,8 @@ const closing = /^[,.!?…:;»)]+/
  * `missing` names a word that has neither a card nor a written meaning.
  * Punctuation stays with its word.
  */
-export function annotate(text: string, lang: Native, hint: Hint = {}, custom: Phrase[] = []) {
-  const parts = glossary(text, custom)
+export function annotate(text: string, lang: Native, hint: Hint = {}) {
+  const parts = glossary(text)
   const seen = new Map<string, number>()
   const out: { text: string; note?: string; missing?: string }[] = []
   for (let i = 0; i < parts.length; i++) {

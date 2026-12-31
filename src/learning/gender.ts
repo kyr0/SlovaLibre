@@ -11,6 +11,7 @@ const pairs: [Role, Role][] = [
 ]
 const feminine: Partial<Record<Role, readonly [string, string]>> = {
   friend: ["Friend", "Freundin"],
+  learner: ["Learner", "Lernende"],
   stylist: ["Stylist", "Friseurin"],
   customer: ["Customer", "Kundin"],
   waiter: ["Waitress", "Kellnerin"],
@@ -24,8 +25,10 @@ const feminine: Partial<Record<Role, readonly [string, string]>> = {
 }
 
 // Words that agree with the speaker (s) or the person addressed (a), masculine then feminine.
-// Everything else in the dialogues reads the same for everyone.
-export const forms: Record<string, ["s" | "a", string, string]> = {
+// A German translation that differs follows in the same order. Everything else in the dialogues reads the same for everyone.
+export const forms: Record<string, ["s" | "a", string, string, (readonly [string, string])?]> = {
+  "basic-job-l1": ["s", "врач", "врач", ["Arzt", "Ärztin"]],
+  "basic-job-l2": ["s", "учитель", "учительница", ["Lehrer", "Lehrerin"]],
   "kid-tired-l0": ["s", "устал", "устала"],
   "kid-fall-l0": ["s", "упал", "упала"],
   "kid-fall-l5": ["s", "осторожен", "осторожна"],
@@ -80,7 +83,7 @@ export function cast(role: Role, gender: Gender): Role {
 }
 export const roleName = (role: Role, gender?: Gender) => (gender === "f" && feminine[role]) || roles[role]
 
-const cyrillicWord = (word: string) => new RegExp(`(?<![а-яё])${word}(?![а-яё])`, "u")
+const wholeWord = (word: string) => new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "u")
 
 const short: Record<string, string> = {
   рад: "рада", готов: "готова", уверен: "уверена", согласен: "согласна", должен: "должна", занят: "занята",
@@ -120,7 +123,8 @@ export function personalize(lesson: Lesson, teacher: Gender, learner?: Gender): 
     const form = forms[line.id]
     if (form) {
       const f = (form[0] === "s" ? self : other) === "f"
-      ru = ru.replace(cyrillicWord(form[f ? 1 : 2]), form[f ? 2 : 1])
+      ru = ru.replace(wholeWord(form[f ? 1 : 2]), form[f ? 2 : 1])
+      if (form[3]) de = de.replace(wholeWord(form[3][f ? 0 : 1]), form[3][f ? 1 : 0])
     }
     // Children address their parent by name in the first words of a line.
     if (speakers[1 - (i % 2)] === "mom") {

@@ -3,6 +3,7 @@ import { tokens, wordId } from "../token"
 import { first } from "./lessons-01-34"
 import { middle } from "./lessons-35-67"
 import { last } from "./lessons-68-100"
+import { easiest } from "./lessons-basics"
 
 export const additions: Phrase[] = []
 export const cues = new Map<string, string>()
@@ -18,7 +19,7 @@ function rows(text: string, width: number) {
       return values
     })
 }
-for (const part of [first, middle, last]) {
+for (const part of [easiest, first, middle, last]) {
   for (const [ru, en, de, image] of rows(part.entries, 4)) {
     const id = wordId(ru)
     if (tokens(ru)[0] !== ru || cues.has(id)) throw Error("Invalid or repeated word " + ru)

@@ -48,11 +48,11 @@ test("the eyes blink about 19 times a minute, at uneven intervals and sometimes 
   for (const v of lids) expect((closed = v ? closed + 1 : 0)).toBeLessThanOrEqual(Math.ceil(0.25 / frame))
 })
 
-test("every line gets its own pace, pitch and melody within narrow limits", () => {
+test("every line gets its own pace, pitch, melody and seed within narrow limits", () => {
   const random = dice(4)
   const lines = Array.from({ length: 500 }, () => delivery(random))
   expect(new Set(lines.map((line) => JSON.stringify(line))).size).toBe(500)
-  for (const [key, low, high] of [["speed", 0.95, 1.05], ["pitch", -0.4, 0.4], ["range", 0.85, 1.25]] as const) {
+  for (const [key, low, high] of [["speed", 0.95, 1.05], ["pitch", -0.4, 0.4], ["range", 0.85, 1.25], ["seed", 0, 1]] as const) {
     const values = lines.map((line) => line[key])
     const width = high - low
     expect(Math.min(...values)).toBeWithin(low, low + width / 20)

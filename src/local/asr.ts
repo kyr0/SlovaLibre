@@ -168,13 +168,17 @@ export function readings(mono16k: Int16Array[]): { samples: Int16Array; repeated
     { samples: join([quiet(0.9), speech, quiet(0.7)]), repeated: false },
   ]
 }
-/** Undo the repetition: "Код, код." becomes "Код". */
-export function unrepeated(text: string) {
+/**
+ * What a text of a repeated recording can mean, the best guess first: "Код, код." becomes "Код". Sometimes the recognizer hears the
+ * same sound in two ways: "Эта книга, это книга." Then the whole text comes first and each half follows.
+ */
+export function hearings(text: string) {
   const words = text.trim().split(/\s+/)
   const half = words.length / 2
-  const plain = (part: string[]) => part.join(" ").toLowerCase().replace(/[^\p{L}\d ]/gu, "")
-  if (!Number.isInteger(half) || plain(words.slice(0, half)) !== plain(words.slice(half))) return text.trim()
-  return words.slice(0, half).join(" ").replace(/[,;:]$/, "")
+  if (!Number.isInteger(half)) return [text.trim()]
+  const parts = [words.slice(0, half), words.slice(half)].map((part) => part.join(" ").replace(/[,;:]$/, ""))
+  const plain = (part: string) => part.toLowerCase().replace(/[^\p{L}\d ]/gu, "")
+  return plain(parts[0]) === plain(parts[1]) ? [parts[0]] : [text.trim(), ...parts]
 }
 /** Read a finished recording with a prepared recognizer until the text fits. Otherwise return the first text. */
 export async function reread(
@@ -195,10 +199,11 @@ export async function reread(
       recognizer.push(Float32Array.from(samples.subarray(at, at + portion), (v) => v / 32768))
     }
     const heard = (await recognizer.finish()).trim()
-    const text = repeated ? unrepeated(heard) : heard
     signal.throwIfAborted()
-    if (fits(text)) return text
-    first ||= text
+    const texts = repeated ? hearings(heard) : [heard]
+    const text = texts.find(fits)
+    if (text !== undefined) return text
+    first ||= texts[0]
   }
   return first
 }

@@ -37,11 +37,10 @@ export function speechLibrary() {
     },
   ))
 }
-export const voiceKey = (teacher: Teacher, language: Language) => "volna:voice:" + teacher + ":" + language
-/** The stored voice, unless it would give Maxim a woman's voice or Masha a man's. */
+/** The voice from the time when the settings offered several, unless it would give Maxim a woman's voice or Masha a man's. */
 export function voiceOf(lib: Library, teacher: Teacher, language: Language) {
   const speaker = teacher === "anya" ? ("F" as const) : ("M" as const)
-  const voice = localStorage.getItem(voiceKey(teacher, language))
+  const voice = localStorage.getItem("volna:voice:" + teacher + ":" + language)
   return voice && lib.speakers[language][speaker].includes(voice) ? { voice } : { speaker }
 }
 /** Whether this voice can speak without a download. */
@@ -67,12 +66,14 @@ export async function synthesize(
   signal: AbortSignal,
   onProgress: Report,
   language?: Language,
+  /** For practice of single words. */
+  drill = false,
 ) {
   const lang = language ?? (await identify(text))
   signal.throwIfAborted()
   if (!lang) throw new Error("Unidentified speech")
   const manner = delivery()
-  if (lang === "de") return speakGerman(text, teacher, manner, signal, onProgress)
+  if (lang === "de") return speakGerman(text, teacher, { ...manner, drill }, signal, onProgress)
   const lib = await speechLibrary()
   signal.throwIfAborted()
   const engine = engineFor(lib, teacher, lang)
@@ -83,9 +84,10 @@ export async function synthesize(
     language: lang,
     ...voiceOf(lib, teacher, lang),
     speed: (pace[lang] ?? 1) * manner.speed,
-    // The English voices have no control for pitch and melody and ignore both.
+    // The English voices have no control for pitch and melody and ignore both. The Russian ones ignore the seed.
     pitch: pitch[teacher] + manner.pitch,
     range: manner.range,
+    seed: manner.seed,
     signal,
     onProgress,
   })
@@ -95,11 +97,7 @@ export async function synthesize(
 // each sentence once, as soon as its boundary is stable.
 export class Sentences {
   private sent = ""
-  private mood?: Mood
   constructor(private submit: (text: string, mood: Mood) => void) {}
-  tone(mood: Mood) {
-    this.mood = mood
-  }
   update(text: string, final = false) {
     if (!text.startsWith(this.sent)) return
     let rest = text.slice(this.sent.length)
@@ -114,11 +112,7 @@ export class Sentences {
       this.sent += phrase
       rest = rest.slice(phrase.length)
       if (!/\p{L}/u.test(phrase)) continue
-      this.submit(
-        phrase.trim(),
-        this.mood ?? (phrase.includes("?") ? "curious" : phrase.includes("!") ? "happy" : "neutral"),
-      )
-      this.mood = undefined
+      this.submit(phrase.trim(), phrase.includes("?") ? "curious" : phrase.includes("!") ? "happy" : "neutral")
     }
   }
 }

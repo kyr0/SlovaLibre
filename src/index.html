@@ -3,6 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Models come from Hugging Face. Nothing else outside this site can be reached. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' blob: https://huggingface.co https://*.hf.co; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self' blob:; base-uri 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#ffffff" />
     <title>SlovaLibre · Russian practice</title>
     <meta name="description" content="Practice spoken Russian with Masha or Maxim. Set the words free." />

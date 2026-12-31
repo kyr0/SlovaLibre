@@ -1,0 +1,185 @@
+import { chromium, type Locator } from "playwright-core"
+import { strict as assert } from "node:assert"
+import { modelFile } from "../model-cache"
+import { serveSite } from "../site"
+
+const models = "models/"
+/** Text without stress marks. The voices get them for some lines. */
+const unstressed = (text: string) => text.replaceAll("\u0301", "")
+/** Words only, for comparing what the recognizer wrote. */
+export const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\d ]/gu, "").trim()
+/** What the learner said, without the translations under the words. */
+export const saidText = (target: Locator) =>
+  target.evaluate((e) => {
+    const copy = e.cloneNode(true) as HTMLElement
+    for (const note of copy.querySelectorAll("rt")) note.remove()
+    return copy.textContent
+  })
+
+type Options = {
+  args?: string[]
+  size?: { width: number; height: number }
+  /** The address on the host, as on GitHub Pages: /project/. */
+  base?: string
+  /** Chrome's own test microphone plays its file. Otherwise the test speaks with say(). */
+  microphone?: boolean
+}
+/** The built site in a new browser, with the real models and a microphone that the test speaks into. */
+export async function openSite({ args = ["--disable-webgl"], size = { width: 920, height: 730 }, base = "/", microphone = true }: Options = {}) {
+  const site = serveSite({
+    root: "dist",
+    port: 0,
+    base,
+    extra: async (path) =>
+      path.startsWith(base + models)
+        ? new Response(Bun.file(await modelFile(decodeURIComponent(path.slice(base.length + models.length)))), { headers: { "access-control-allow-origin": "*" } })
+        : undefined,
+  })
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    // Chrome's translator would first download its language packs.
+    args: ["--use-fake-ui-for-media-stream", "--disable-features=TranslationAPI", ...args],
+  })
+  const page = await browser.newPage({ viewport: size })
+  page.setDefaultTimeout(30000)
+  const faults: string[] = []
+  page.on("pageerror", (error) => faults.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error") faults.push(message.text().slice(0, 200))
+  })
+  page.on("response", (response) => {
+    if (response.status() >= 400) faults.push(response.status() + " " + response.url())
+  })
+  // Everything comes from the site itself. Only the models come from Hugging Face.
+  page.on("request", (request) => {
+    if (!/^(blob|data):/.test(request.url()) && ![site.url.origin, "https://huggingface.co"].includes(new URL(request.url()).origin)) faults.push(request.url())
+  })
+  page.on("websocket", (socket) => faults.push(socket.url()))
+  await page.addInitScript((microphone) => {
+    const w = window as any
+    // Every text that goes to a voice, in order.
+    w.spoken = []
+    const post = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (this: Worker, message: any, ...rest: any[]) {
+      if (message?.text && typeof message.text === "string") w.spoken.push(message.text)
+      return post.call(this, message, ...(rest as []))
+    }
+    if (!microphone) return
+    let room: { context: AudioContext; out: MediaStreamAudioDestinationNode }
+    const play = (samples: Float32Array<ArrayBuffer>, rate: number, loop = false) => {
+      const audio = room.context.createBuffer(1, samples.length, rate)
+      audio.copyToChannel(samples, 0)
+      const node = new AudioBufferSourceNode(room.context, { buffer: audio, loop })
+      node.connect(room.out)
+      node.start()
+      return node
+    }
+    // How often the page asked for the microphone.
+    w.asked = 0
+    navigator.mediaDevices.getUserMedia = async () => {
+      w.asked++
+      const context = new AudioContext()
+      room = { context, out: context.createMediaStreamDestination() }
+      // No room is completely silent.
+      play(Float32Array.from({ length: context.sampleRate }, () => (Math.random() - 0.5) / 2000), context.sampleRate, true)
+      return room.out.stream
+    }
+    w.say = (base64: string, rate: number) => {
+      const samples = new Float32Array(Uint8Array.from(atob(base64), (sign) => sign.charCodeAt(0)).buffer)
+      return new Promise((done) => play(samples, rate).addEventListener("ended", done))
+    }
+  }, microphone)
+  /** Playwright blocks favicon.ico as soon as a test intercepts requests, so a test can do it later. */
+  const serveModels = () =>
+    page.route("https://huggingface.co/**", (route) =>
+      // The browser runs its own download and checksum code. It gets the files from the copies on this disk.
+      route.fulfill({ status: 307, headers: { location: site.url.origin + base + models + encodeURIComponent(route.request().url()), "access-control-allow-origin": "*" } }),
+    )
+
+  const find = (action: string) => page.locator(`[data-action="${action}"]:visible`).first()
+  const click = async (action: string) => {
+    console.log(new Date().toISOString(), "INFO click", action)
+    await find(action).click()
+  }
+  /** Wait until nothing plays. The app ignores the microphone while the teacher speaks. */
+  const quiet = () =>
+    page.waitForFunction(() => document.querySelector("#transport") && !document.querySelector('#transport :is([data-action="stop"], [data-icon="Pause"])'))
+  const clips = new Map<string, [string, number]>()
+  /** Let a Russian voice prepare what the learner is going to say. */
+  async function rehearse(...texts: string[]) {
+    for (const text of texts) {
+      const clip = await page.evaluate(async (text) => {
+        const w = window as any
+        w.maker ??= new (await import(new URL("tts/nano.js", document.baseURI).href)).BrowserTTS()
+        const { samples, sampleRate } = await w.maker.synthesize(text, { language: "ru", speaker: "F", speed: 0.85 })
+        const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength)
+        let binary = ""
+        for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
+        w.spoken = []
+        return [btoa(binary), sampleRate] as [string, number]
+      }, text)
+      clips.set(text, clip)
+    }
+    await page.evaluate(() => {
+      ;(window as any).maker.dispose()
+      ;(window as any).maker = undefined
+    })
+  }
+  return {
+    page,
+    faults,
+    url: site.url.origin + base,
+    serveModels,
+    find,
+    click,
+    quiet,
+    rehearse,
+    /** Speak into the open microphone as soon as the app listens. */
+    async say(text: string) {
+      await page.waitForFunction(() => document.querySelector("#level") && !document.querySelector('[data-action="mic"] [data-icon="LoaderCircle"]'), undefined, { timeout: 60000 })
+      await quiet()
+      await page.evaluate(([clip, rate]) => (window as any).say(clip, rate), clips.get(text)!)
+    },
+    /** A voice gets exactly this text after an action. */
+    async reads(text: string, act: () => Promise<unknown>) {
+      await page.evaluate(() => ((window as any).spoken = []))
+      await act()
+      const spoken = async () => unstressed((await page.evaluate(() => (window as any).spoken as string[])).join(" "))
+      for (let i = 0; (await spoken()).length < text.length && i < 400; i++) await Bun.sleep(50)
+      assert.equal(await spoken(), text)
+    },
+    async noOverflow() {
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    },
+    /** Change something in the settings and close them. */
+    async setting(change: () => Promise<unknown>) {
+      await click("settings")
+      await change()
+      await page.keyboard.press("Escape")
+    },
+    async close() {
+      await browser.close()
+      await site.stop(true)
+    },
+  }
+}
+export type Site = Awaited<ReturnType<typeof openSite>>
+
+/** Run one part of the browser test. Its report goes to output/. */
+export async function run(name: string, options: Options, test: (site: Site) => Promise<object | void>) {
+  const started = performance.now()
+  const site = await openSite(options)
+  try {
+    const facts = await test(site)
+    assert.deepEqual(site.faults, [])
+    const seconds = Math.round((performance.now() - started) / 1000)
+    await Bun.write(`output/e2e-${name}.json`, JSON.stringify({ name, seconds, ...facts }, null, 2))
+    console.log(new Date().toISOString(), "INFO passed", name, `seconds=${seconds}`)
+  } catch (error) {
+    await site.page.screenshot({ path: `output/e2e-${name}.png` }).catch(() => {})
+    if (site.faults.length) console.error(name, site.faults)
+    throw error
+  } finally {
+    await site.close()
+  }
+}

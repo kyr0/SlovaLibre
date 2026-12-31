@@ -58,9 +58,8 @@ async function download(file: File, received: (bytes: number) => void, signal?: 
 export async function loadFiles(report: (loaded: number, total: number) => void, signal?: AbortSignal) {
   // Storage can be disabled. A verified model still works in memory.
   const cache = await globalThis.caches?.open(cacheName).catch(() => undefined)
-  const total = names.reduce((sum, name) => sum + files[name].bytes, 0)
   let loaded = 0
-  const add = (bytes: number) => report((loaded += bytes), total)
+  const add = (bytes: number) => report((loaded += bytes), allBytes)
   const load = async (name: Name) => {
     const file = files[name]
     const hit = await cache?.match(file.url).catch(() => undefined)
@@ -80,6 +79,7 @@ export async function loadFiles(report: (loaded: number, total: number) => void,
   return { acoustic, vocoder, g2p }
 }
 
+export const allBytes = names.reduce((sum, name) => sum + files[name].bytes, 0)
 /** Bytes that still have to be downloaded. */
 export async function missingBytes() {
   // Opening a cache would create it.

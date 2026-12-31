@@ -14,6 +14,8 @@ __pycache__/
 .env.local
 .env.*.local
 .claude/
+# `make setup` copies the skill from the package.
+.agents/
 
 # Model weights belong in the browser cache only.
 *.gguf

@@ -116,7 +116,7 @@ function interior(id: string, topic: string) {
   const shop = ["market", "food-bakery", "food-checkout", "food-groceries", "town-clothes"].includes(id)
   const meal =
     topic === "food" ||
-    ["cafe", "free-guest", "couple-late", "teen-plans", "kid-snack", "kid-sorry"].includes(id)
+    ["cafe", "free-guest", "couple-late", "teen-plans", "kid-snack", "basic-like", "kid-sorry"].includes(id)
   const night = [
     "kid-dark",
     "kid-bedtime",
@@ -127,7 +127,7 @@ function interior(id: string, topic: string) {
     "food-dinner",
     "couple-late",
   ].includes(id)
-  const desk = topic === "teens" || ["town-work", "kid-school", "town-post"].includes(id)
+  const desk = topic === "teens" || ["basic-job", "basic-this", "basic-speak", "town-work", "kid-school", "town-post"].includes(id)
   const tiled = [
     "home-hands",
     "home-bath",
@@ -242,7 +242,7 @@ const raindrops = repeat(35, (i) =>
 function landscape(id: string) {
   const beach = ["trip-holiday", "trip-beach", "trip-boat"].includes(id)
   const airport = ["trip-checkin", "trip-gate", "trip-flight", "trip-bag"].includes(id)
-  const sunset = ["couple-day", "town-neighbor", "trip-hotel", "trip-boat", "kid-tired", "station"].includes(
+  const sunset = ["couple-day", "basic-live", "town-neighbor", "trip-hotel", "trip-boat", "kid-tired", "station"].includes(
     id,
   )
   const rain = id === "weather" || id === "free-weather"
@@ -336,6 +336,10 @@ function setting(id: string, topic: string) {
       "care-help",
       "couple-day",
       "hello",
+      "basic-name",
+      "basic-from",
+      "basic-live",
+      "basic-polite",
       "free-park",
       "free-weather",
       "free-dog",

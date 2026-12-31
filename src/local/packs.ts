@@ -1,11 +1,13 @@
 import { forgetSilero, sileroUrl, SILERO } from "../voice/silero"
-import { loadFiles, missingBytes, removeFiles } from "./kartoffel/files"
+import { allBytes, loadFiles, missingBytes, removeFiles } from "./kartoffel/files"
 import { detector, forgetDetector, lidPack, type Language } from "./language"
 import { chatModels, clearLfmCache } from "./lfm"
 import { speechLibrary, voiceOf } from "./speech"
 
 type Report = (fraction: number) => void
-type Status = { ready: boolean; bytes: number }
+/** `bytes` is the size of the whole model, `missing` what a download still has to fetch. */
+export type Status = { ready: boolean; bytes: number; missing: number }
+const status = (bytes: number, missing: number): Status => ({ ready: !missing, bytes, missing })
 export type Pack = {
   id: string
   kind: "VAD" | "ASR" | "TTS"
@@ -39,7 +41,8 @@ const asr: Pack = {
     const api = await recognition()
     // Earlier versions also stored a German model. Nothing uses it any more.
     if (await api.hasPack("de")) await api.removePack("de")
-    return { ready: await api.hasPack("ru"), bytes: api.packFor("ru").bytes }
+    const { bytes } = api.packFor("ru")
+    return status(bytes, (await api.hasPack("ru")) ? 0 : bytes)
   },
   remove: async () => (await recognition()).removePack("ru"),
   async download(signal, report) {
@@ -84,8 +87,7 @@ const german: Pack = {
   async status() {
     // Earlier versions read German with Kitten TTS. Nothing uses those files any more.
     await removeVoiceFiles("de")
-    const bytes = await missingBytes()
-    return { ready: !bytes, bytes }
+    return status(allBytes, await missingBytes())
   },
   remove: removeFiles,
   download: async (signal, report) => void (await loadFiles((loaded, total) => report(loaded / total), signal)),
@@ -102,12 +104,10 @@ const tts = (language: Language, name: string): Pack => ({
       const { entries } = await probe.cacheInfo()
       // Kitten voices share one pack per language, listed without a voice name.
       const wanted = entries.filter((e) => e.language === language)
-      const missing = wanted.filter((e) => !e.ready)
-      return {
-        ready: wanted.length > 0 && !missing.length,
-        // Two Russian voices share everything except their own graph.
-        bytes: Math.max(0, ...missing.map((e) => e.missingBytes)) + Math.max(0, missing.length - 1) * vanyaVoiceBytes,
-      }
+      if (!wanted.length) throw new Error("No voice for " + language)
+      // Two Russian voices share everything except their own graph.
+      const together = (sizes: number[]) => Math.max(0, ...sizes) + Math.max(0, sizes.length - 1) * vanyaVoiceBytes
+      return status(together(wanted.map((e) => e.bytes)), together(wanted.filter((e) => !e.ready).map((e) => e.missingBytes)))
     } finally {
       probe.dispose()
     }
@@ -140,7 +140,8 @@ export const packs: Pack[] = [
     languages: [],
     async status() {
       const found = await Promise.all([has(SILERO.cache, SILERO.url), has(lidPack.cache, lidPack.url)])
-      return { ready: found.every(Boolean), bytes: 2_405_476 }
+      const bytes = 2_405_476
+      return status(bytes, found.every(Boolean) ? 0 : bytes)
     },
     // The small language detector picks the voice. It is useless on its own, so it ships with the VAD.
     async download(signal) {

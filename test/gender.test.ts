@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { glossary, lessons } from "../src/learning/content"
-import { cast, forms, genderOf, personalize, readerOf, roleName } from "../src/learning/gender"
+import { cast, forms, genderOf, personalize, readerOf, roleName, type Gender } from "../src/learning/gender"
 
 const find = (id: string) => lessons.find((l) => l.id === id)!
 
@@ -27,6 +27,10 @@ test("teacher and learner play their own gender in label, grammar and address", 
   expect(fall.lines[0]).toMatchObject({ ru: "Пап, я упала!", en: "Dad, I fell!", de: "Papa, ich bin hingefallen!" })
   expect(fall.lines[5].ru).toBe("Хорошо, я буду осторожен.")
   expect(personalize(find("care-clinic"), "f", "m").lines[2]).toMatchObject({ ru: "Иванова. Я у вас впервые.", en: "Ivanova. It’s my first time here." })
+  // The German names of jobs differ, even where the Russian word is the same.
+  const job = (teacher: Gender, learner: Gender) => personalize(find("basic-job"), teacher, learner).lines.slice(1, 3).map((p) => [p.ru, p.de])
+  expect(job("f", "m")).toEqual([["Я врач. А ты?", "Ich bin Arzt. Und du?"], ["Я учительница.", "Ich bin Lehrerin."]])
+  expect(job("m", "f")).toEqual([["Я врач. А ты?", "Ich bin Ärztin. Und du?"], ["Я учитель.", "Ich bin Lehrer."]])
   const packing = personalize(find("trip-packing"), "m", "f")
   expect(packing.lines.map((p) => p.ru)).toContain("Ты уже собрала чемодан?")
   expect(packing.lines[3].ru).toBe("А ты взял паспорта?")

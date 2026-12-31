@@ -1,15 +1,13 @@
 import "./bun-version"
 import { buildTTS } from "./tts-build"
-import { cp, rm, mkdir, readdir, rename } from "node:fs/promises"
+import { cp, rm, mkdir, readdir, rename, stat } from "node:fs/promises"
 import { basename } from "node:path"
-const pages = Bun.argv.includes("--static")
-// Build next to the finished files and swap at the end. A running app would otherwise miss its files for seconds.
-const target = pages ? "dist/pages" : "dist"
+const started = performance.now()
 // Chats and social networks only load the preview picture from a complete address.
 const site = process.env.SITE_URL && new URL(process.env.SITE_URL.replace(/\/*$/, "/"))
-const work = pages ? "tmp/build-pages" : "tmp/build"
-const dest = pages ? work : work + "/public"
-await rm(work, { recursive: true, force: true })
+// Build next to the finished files and swap at the end. A running app would otherwise miss its files for seconds.
+const dest = "tmp/build"
+await rm(dest, { recursive: true, force: true })
 await mkdir(dest, { recursive: true })
 async function bundle(config: Parameters<typeof Bun.build>[0]) {
   const build = await Bun.build({ minify: true, ...config })
@@ -42,6 +40,9 @@ for (const [name, work] of [
   ["lucide", "lucide"],
   ["manrope", "@fontsource-variable/manrope"],
   ["three", "three"],
+  ["dexie", "dexie"],
+  ["fake-indexeddb", "fake-indexeddb"],
+  ...["brotli", "dataview", "db", "dbsonl", "dson", "lexicalsearch", "morph", "query", "search", "shadcn", "storage", "vad", "vectorsearch"].map((name) => ["defuss-" + name, "defuss-" + name]),
 ])
   await cp("node_modules/" + work + "/LICENSE", dest + "/licenses/" + name + ".txt", { dereference: true })
 const audio = "node_modules/defuss-audio-processors/"
@@ -60,9 +61,6 @@ for (const file of ["LICENSE", "THIRD_PARTY.txt"])
 await cp("node_modules/defuss-brotli/dist/decompressor.wasm", dest + "/brotli/decompressor.wasm", { dereference: true })
 await cp("node_modules/defuss-brotli/LICENSE", dest + "/brotli/LICENSE.txt", { dereference: true })
 await cp("node_modules/defuss-brotli/THIRD_PARTY_NOTICES.txt", dest + "/brotli/THIRD_PARTY_NOTICES.txt", { dereference: true })
-// DBSONL loads the native lock for the build host at runtime.
-if (!pages)
-  await cp("node_modules/@lickle", work + "/node_modules/@lickle", { recursive: true, dereference: true })
 for (const [file, out] of Object.entries({
   "src/index.html": "index.html",
   "src/theme.css": "theme.css",
@@ -90,7 +88,6 @@ const styles = [
   "bubble",
   "session",
   "form",
-  "accordion",
 ]
 await Bun.write(
   dest + "/components.css",
@@ -110,14 +107,8 @@ if (site) {
     ),
   )
 }
-if (pages) await Bun.write(dest + "/.nojekyll", "")
-else
-  await bundle({
-    entrypoints: ["vendor/defuss-backplane/src/russian/cli.ts"],
-    target: "bun",
-    outdir: work,
-    naming: "server.js",
-  })
+// GitHub Pages would otherwise run the files through Jekyll.
+await Bun.write(dest + "/.nojekyll", "")
 await bundle({ entrypoints: ["src/voice/mic-worklet.ts", "src/voice/volume-worklet.ts"], target: "browser", outdir: dest })
 await bundle({
   entrypoints: ["src/local/kartoffel/worker.ts"],
@@ -126,8 +117,8 @@ await bundle({
   outdir: dest + "/kartoffel",
 })
 await bundle({
-  entrypoints: pages ? ["src/app.ts", "src/local-data.ts"] : ["src/app.ts"],
-  define: { VOLNA_STATIC: String(pages) },
+  // The second one is also the worker that opens the database.
+  entrypoints: ["src/app.ts", "src/local-data.ts"],
   target: "browser",
   format: "esm",
   outdir: dest,
@@ -135,15 +126,10 @@ await bundle({
   external: ["node:*"],
 })
 await checkModels(dest)
-await rm(work + "-old", { recursive: true, force: true })
-await mkdir("dist", { recursive: true })
-await rename(target, work + "-old").catch(() => {})
-await rename(work, target)
-await rm(work + "-old", { recursive: true, force: true })
-// Lets a static server rooted at dist/ open the app too.
-if (pages)
-  await Bun.write(
-    "dist/index.html",
-    '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=pages/"><title>SlovaLibre</title><a href="pages/">SlovaLibre</a>\n',
-  )
-console.log(new Date().toISOString(), "INFO built", target)
+await rm("tmp/build-old", { recursive: true, force: true })
+await rename("dist", "tmp/build-old").catch(() => {})
+await rename(dest, "dist")
+await rm("tmp/build-old", { recursive: true, force: true })
+let bytes = 0
+for (const path of await readdir("dist", { recursive: true })) bytes += (await stat("dist/" + path)).size
+console.log(new Date().toISOString(), "INFO built dist", `seconds=${((performance.now() - started) / 1000).toFixed(1)} MB=${(bytes / 1e6).toFixed(1)}`)

@@ -15,15 +15,16 @@ export function cursorAfterGrade(mode: Mode, cursor: number) {
   return mode === "mixed" ? (cursor + 1) % rotation.length : cursor
 }
 
-/** Ignore case and punctuation, but never silently drop extra words or digits. */
+/** Ignore case and punctuation, but never silently drop extra words. A number has to be written as a word. */
 export function typedMatches(answer: string, target: string, sentence?: string) {
-  return speechMatches(answer, target, sentence)
+  return !/\d/.test(answer) && speechMatches(answer, target, sentence)
 }
 
 /** A card gives three tries. After the last one it shows the answer. */
 export const maxTries = 3
 export function isRight(method: Exercise, answer: string, target: string, sentence?: string) {
-  return method === "choice" ? answer === target : typedMatches(answer, target, sentence)
+  if (method === "choice") return answer === target
+  return (method === "speak" ? speechMatches : typedMatches)(answer, target, sentence)
 }
 
 function shuffle<T>(items: T[], random: () => number) {

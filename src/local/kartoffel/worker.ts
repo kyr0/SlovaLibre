@@ -1,12 +1,13 @@
 import * as ort from "ort-speech/wasm"
+import { clear } from "./clear"
 import { softened } from "./edges"
 import { loadFiles } from "./files"
 import { germanFrontend } from "./german"
 import { melody } from "./melody"
 import { sampleRate as rate } from "./rate"
 
-/** `speed` is the pace of the model: 1.15 speaks 15 percent faster at the same pitch. For `pitch` and `range` see melody(). */
-export type Manner = { speaker: number; speed: number; pitch: number; range: number }
+/** `speed` is the pace of the model: 1.15 speaks 15 percent faster at the same pitch. For `softR` see clear(), for `emotion` and `strength` styled(), for `pitch` and `range` melody(). */
+export type Manner = { speaker: number; softR: boolean; emotion: number; strength: number; speed: number; pitch: number; range: number }
 export type Request = ({ id: number; text?: string } & Manner) | { cancel: number }
 export type Reply = { id: number } & (
   | { stage: "loading"; loaded: number; total: number }
@@ -40,9 +41,9 @@ async function load(id: number) {
   const vocoder = await ort.InferenceSession.create(files.vocoder)
   const whole = (values: number[], dims: number[]) => new ort.Tensor("int64", BigInt64Array.from(values, BigInt), dims)
   const factor = (value = 1) => new ort.Tensor("float32", [value], [1])
-  return async (text: string, { speaker, speed, pitch, range }: Manner, stopped: () => boolean) => {
+  return async (text: string, { speaker, softR, emotion, strength, speed, pitch, range }: Manner, stopped: () => boolean) => {
     const audio: Float32Array[] = []
-    for (const { ids, stress } of parts(text)) {
+    for (const { ids, stress, pace } of parts(text).map((part) => clear(part, softR))) {
       // The runtime never leaves room for messages, so a cancellation would arrive after the last part.
       await new Promise((resolve) => setTimeout(resolve))
       if (stopped()) break
@@ -50,9 +51,9 @@ async function load(id: number) {
         tokens: whole(ids, [1, ids.length]),
         stress: whole(stress, [1, ids.length]),
         speaker: whole([speaker], [1]),
-        emotion: whole([0], [1]),
-        strength: factor(),
-        speed: factor(speed),
+        emotion: whole([emotion], [1]),
+        strength: factor(strength),
+        speed: factor(speed * pace),
         noise_scale: factor(),
       })
       const curve = melody(f0.data as Float32Array, uv.data as Float32Array, pitch, range)

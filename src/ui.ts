@@ -3,18 +3,14 @@ import { letters } from "./learning/alphabet"
 import { cheerCard } from "./cheer-view"
 import { localDay, readScores, tallyOf } from "./learning/challenge"
 import type { Example } from "./learning/rules"
-import { germanVoice } from "./local/kartoffel"
-import { speechLibrary, voiceKey } from "./local/speech"
-import { languages } from "./local/language"
-import { packs } from "./local/packs"
+import { packs, type Status } from "./local/packs"
 import { chatModels, type ChatModel } from "./local/lfm"
 import { wordMeanings } from "./local/translate"
 import { annotate } from "./learning/glosses"
-import { quickReply, undecided } from "./learning/followup"
+import { quickReply } from "./learning/followup"
 import { praiseText, type Praise } from "./learning/praise"
 import { done, nextLine, rehearsal } from "./learning/rehearsal"
 import type { Turn } from "./local/tutor"
-import { browser } from "./runtime"
 import { loudest, readVolume } from "./voice/loudness"
 import { Dialogue, teachers, version, type Teacher } from "./learning/dialogue"
 import { dictionaryReady, loadDictionary } from "./learning/dictionary"
@@ -69,7 +65,7 @@ import {
   Languages,
   Trash2,
   LoaderCircle,
-  Sparkles,
+  Upload,
 } from "lucide"
 import {
   lessons,
@@ -87,8 +83,7 @@ import {
   type Native,
   type Phrase,
 } from "./learning/content"
-import { review, type Rating, type Review } from "../vendor/defuss-backplane/src/russian/schedule"
-import type { Providers } from "../vendor/defuss-backplane/src/russian/providers"
+import { review, type Rating, type Review } from "./learning/schedule"
 import { Playback } from "./voice/playback"
 import { detectorOptions, pauses } from "./voice/mic-gate"
 import { clock, seconds, waveform } from "./voice/note"
@@ -137,7 +132,7 @@ const icons = {
   Languages,
   Trash2,
   LoaderCircle,
-  Sparkles,
+  Upload,
 }
 type Icon = keyof typeof icons
 export const icon = (name: Icon) =>
@@ -152,7 +147,7 @@ export const icon = (name: Icon) =>
     )
     .join("")}</svg>`
 /**
- * VERIFIED: Templates are plain strings. Every text from the learner, a model, a provider or storage needs this before it goes in.
+ * VERIFIED: Templates are plain strings. Every text from the learner, a model or storage needs this before it goes in.
  * Card ids and texts of the app itself go in as they are.
  */
 export const esc = (v: string) =>
@@ -194,15 +189,11 @@ export const s = {
   showRussian: localStorage.getItem("choiceHint") !== "hide",
   line: 0,
   translations: localStorage.getItem("translations") !== "false",
-  audio: localStorage.getItem("volna:audio") === "auto" ? "auto" : "device",
-  // "ru" was a separate choice before recognition became Russian only.
-  input: (localStorage.getItem("volna:input") ?? "device").replace(/^ru$/, "device"),
   speechStatus: "",
   autoSpeak: localStorage.getItem("volna:autoSpeak") !== "no",
   /** Send a spoken message as soon as its text is there. */
   autoSend: localStorage.getItem("volna:autoSend") === "yes",
   silence: pauses.find((n) => String(n) === localStorage.getItem("silenceFrames")) ?? detectorOptions.debounceOff,
-  providers: undefined as Providers["status"] | undefined,
   reviews: new Map<string, Review>(),
   current: undefined as Phrase | undefined,
   scope: "",
@@ -238,21 +229,16 @@ export const s = {
   heard: "",
   recording: false,
   messages: [] as Turn[],
-  local: localStorage.getItem("volna:chat") !== "api",
   model: "idle" as "idle" | "loading" | "ready",
   modelCached: false,
   modelError: "",
-  packs: {} as Record<string, { ready: boolean; bytes: number }>,
+  packs: {} as Record<string, Status>,
   /** Chat models stored in this browser. */
   llms: [] as ChatModel[],
   packLoading: undefined as { id: string; fraction: number } | undefined,
   packError: false,
-  custom: [] as Phrase[],
   chatDeck: [] as Phrase[],
-  /** Words of the chat without a card, for the list before they are saved. */
-  newWords: [] as Phrase[],
   previousForms: new Set<string>(),
-  collecting: false,
   scenario: undefined as (typeof lessons)[number] | undefined,
   take: false,
   /** Speech filled the message field, and the learner has not touched the text yet. */
@@ -273,6 +259,7 @@ export const s = {
   hit: undefined as { words: Phrase[]; counted: number; serial: number; praise: Praise } | undefined,
   /** Last example that was played from the special rules. */
   example: undefined as Example | undefined,
+  exampleLang: "ru" as Native | "ru",
 }
 /** The icon of a button that shows the state of the microphone, as in a video call. */
 const micIcon = () => (s.starting ? "LoaderCircle" : s.mic ? "Mic" : "MicOff")
@@ -319,19 +306,20 @@ recast()
 export const current = () => version(s.dialogue.lesson.lines[s.line], s.teacher)
 const all = () => {
   if (s.scope === "chat") return s.chatDeck
-  if (s.scope === "custom") return s.custom
-  const list = cardsFor(s.scope, lesson(), s.reviews, s.wordsOnly)
-  return s.scope ? list : [...list, ...s.custom]
+  return cardsFor(s.scope, lesson(), s.reviews, s.wordsOnly)
 }
 export const due = () =>
   all()
     .filter((p) => (s.reviews.get(p.id)?.due ?? 0) <= Date.now())
     .sort((a, b) => (s.reviews.get(a.id)?.due ?? Infinity) - (s.reviews.get(b.id)?.due ?? Infinity))
-/** The card before or after the current one in review order, without wrapping around. */
+/** The cards of the open list. */
+const listed = () => all().filter((p) => matchesCard(p, s.cardQuery))
+/** The card before or after the current one, without wrapping around: in review order, or in the list, where next starts at the top. */
 export function neighbor(step: -1 | 1) {
-  const list = due()
+  const list = s.all ? listed() : due()
   const index = list.findIndex((p) => p.id === s.current?.id)
-  return index < 0 ? undefined : list[index + step]
+  if (index < 0) return s.all && step > 0 ? list[0] : undefined
+  return list[index + step]
 }
 let hide: ReturnType<typeof setTimeout>
 /** A tip is a small blue hint in the upper right corner. Other messages appear at the bottom. */
@@ -346,28 +334,34 @@ export function nav() {
   document.documentElement.lang = s.lang
   const entries: [Page, Icon, string][] = [
     ["alphabet", "ALargeSmall", t("Alphabet", "Alphabet")],
-    ["lessons", "BookOpen", t("Lessons", "Lektionen")],
+    ["lessons", "BookOpen", t("Dialogues", "Dialoge")],
     ["chat", "MessagesSquare", "Chat"],
     ["vocab", "Layers", t("Vocabulary", "Vokabeln")],
   ]
   set(
     "#top",
-    `<div id="brand"><img src="logo.svg" alt="SlovaLibre"></div>
+    `<div id="brand"><picture><source media="(min-width: 821px) and (max-width: 1040px)" srcset="logo.svg#bird"><img src="logo.svg" alt="SlovaLibre"></picture></div>
   <nav class="flex items-center gap-1" aria-label="${t("Main menu", "Hauptmenü")}">${entries.map(([key, i, title]) => btn(key, icon(i) + title, s.page === key ? "secondary" : "ghost", s.page === key ? 'aria-current="page"' : "")).join("")}</nav>
   <div id="tools" class="flex items-center gap-2">${micButton(t("Turn microphone on", "Mikrofon einschalten"), "", "ghost")}${btn("language", icon("Globe") + s.lang.toUpperCase() + icon("ChevronDown"), "ghost", trigger("language") + ` aria-label="${t("Translation language", "Übersetzungssprache")} · ${s.lang.toUpperCase()}"`)}<span></span>${ib("settings", "Settings2", t("Settings", "Einstellungen"), trigger("settings"))}</div>`,
   )
+  heading()
+}
+/** Single words of the dialogues, without phrases. The filter "Words only" shows the same ones. */
+const wordCount = cardsFor("", lessons[0], new Map(), true).length
+function heading() {
+  const spokenForms = wordCount.toLocaleString(s.lang)
   let eyebrow = t("SPEAKING PRACTICE", "SPRECHTRAINING"),
     title = "Chat",
     note = t("Learn to speak and write freely", "Frei sprechen und schreiben lernen"),
     controls = ""
-  if (s.page === "chat" && s.local) eyebrow = t("LOCAL CHAT · A1–A2", "LOKALER CHAT · A1–A2")
+  if (s.page === "chat") eyebrow = t("LOCAL CHAT · A1–A2", "LOKALER CHAT · A1–A2")
   if (s.page === "alphabet") {
     eyebrow = t("33 LETTERS · 99 WORDS", "33 BUCHSTABEN · 99 WÖRTER")
     title = t("Alphabet", "Alphabet")
     note = t("Practice pronunciation and spelling", "Aussprache und Schreibweise üben")
   } else if (s.page === "lessons") {
     eyebrow =
-      t("LESSON ", "LEKTION ") +
+      t("DIALOGUE ", "DIALOG ") +
       two(s.lesson + 1) +
       ` <span>/ ${two(lessons.length)} · ${topicOf(lesson())[s.lang]}</span>`
     // Speaking a title would end a recording.
@@ -380,32 +374,36 @@ export function nav() {
       `<span style="--chars:${lesson().ru.length}">${esc(lesson().ru)}</span>` +
       ib("title-ru", "Volume2", t("Read the Russian title aloud", "Russischen Titel vorlesen"), wait)
     controls =
-      btn("choose", icon("LayoutGrid") + t("All lessons", "Alle Lektionen"), "outline", trigger("choose")) +
+      btn("choose", icon("LayoutGrid") + t("All dialogues", "Alle Dialoge"), "outline", trigger("choose")) +
       ib(
         "prevLesson",
         "ChevronLeft",
-        t("Previous lesson", "Vorige Lektion"),
+        t("Previous dialogue", "Voriger Dialog"),
         s.lesson === 0 ? "disabled" : "",
         "outline",
       ) +
       ib(
         "nextLesson",
         "ChevronRight",
-        t("Next lesson", "Nächste Lektion"),
+        t("Next dialogue", "Nächster Dialog"),
         s.lesson === lessons.length - 1 ? "disabled" : "",
         "outline",
       )
   } else if (s.page === "vocab") {
-    eyebrow = t("SPACED REPETITION", "VERTEILTES LERNEN")
+    const blocked = engaged() || s.grading
+    eyebrow = t(`${spokenForms} WORDS · A1 TO B2`, `${spokenForms} WÖRTER · A1 BIS B2`)
     title = t("Vocabulary", "Vokabeln")
     note = s.all
       ? t("Look up every card", "Alle Karten nachschlagen")
-      : t("Remember words for good", "Wörter dauerhaft merken")
-    controls = btn(
-      "browse",
-      icon(s.all ? "ArrowLeft" : "Layers") + (s.all ? t("Review", "Lernen") : t("All cards", "Alle Karten")),
-      "outline",
-    )
+      : t("Learn new words with spaced repetition", "Neue Wörter mit Spaced Repetition lernen")
+    controls =
+      btn(
+        "browse",
+        icon(s.all ? "ArrowLeft" : "Layers") + (s.all ? t("Review", "Lernen") : t("All cards", "Alle Karten")),
+        "outline",
+      ) +
+      ib("prev", "ChevronLeft", t("Previous card", "Vorige Karte"), blocked || !neighbor(-1) ? "disabled" : "", "outline") +
+      ib("next", "ChevronRight", t("Next card", "Nächste Karte"), blocked || !neighbor(1) ? "disabled" : "", "outline")
   }
   set(
     "#heading",
@@ -467,7 +465,7 @@ export function stage() {
   const gloss = isChat ? s.messages.at(-1) : undefined
   const subtitle = gloss ? s.translations && gloss.translations?.[s.lang] : sub
   const readMeaning = isChat ? (gloss ? "listen-gloss-" + (s.messages.length - 1) : "listen-hello") : reference ? "hear-reference" : "translate"
-  const setup = isChat && s.local && s.model !== "ready"
+  const setup = isChat && s.model !== "ready"
   const blocked = engaged() || s.grading
   const prev = ib(
     "prev",
@@ -525,20 +523,24 @@ export function stage() {
  ${isLesson ? `<div id="track"><progress class="progress" max="${lesson().lines.length}" value="${s.line + 1}" data-size="xs" aria-label="${t("Line", "Zeile")}"></progress><span>${s.line + 1} / ${lesson().lines.length}</span></div>` : ""}
  <div id="transport" class="flex items-center justify-between">${speed}<div class="flex items-center gap-3">${isLesson ? prev + play + next : isChat ? (setup ? badge("LFM2.5 · 350M") : mic + (!s.recording && (s.busy || s.playing) ? ib("stop", "Square", t("Stop reply", "Antwort stoppen")) : "")) : p ? ((isAlphabet ? s.tab === "rules" : s.all) ? play : prev + play + next) : ""}</div>${volume}</div>`,
   )
+  // Which card comes before and after depends on the one that the stage shows.
+  if (s.page === "vocab") {
+    heading()
+    markCard()
+  }
 }
 function options(includeLesson = false) {
   const collections = includeLesson
-    ? (s.chatDeck.length ? `<option value="chat">${t("This chat", "Dieser Chat")}</option>` : "") +
-      (s.custom.length ? `<option value="custom">${t("New chat words", "Neue Chatwörter")}</option>` : "")
+    ? (s.chatDeck.length ? `<option value="chat">${t("This chat", "Dieser Chat")}</option>` : "") + `<option value="lesson">${t("Current dialogue", "Aktueller Dialog")} · ${lesson()[s.lang]}</option>`
     : ""
-  return `<option value="">${t("All topics", "Alle Themen")}</option>${collections}${includeLesson ? `<option value="lesson">${t("Current lesson", "Aktuelle Lektion")} · ${lesson()[s.lang]}</option>` : ""}${topics.map((topic) => `<option value="${topic.id}">${topic[s.lang]}</option>`).join("")}`
+  return `<option value="">${t("All topics", "Alle Themen")}</option>${collections}${topics.map((topic) => `<option value="${topic.id}">${topic[s.lang]}</option>`).join("")}`
 }
 const search = (id: string, label: string, query = "") =>
   `<input class="input" type="search" id="${id}" aria-label="${label}" placeholder="${label}" value="${esc(query)}" autocomplete="off">`
 const noHits = () =>
   `<p role="status">${t("No matches. Try a different word or topic.", "Keine Treffer. Versuche ein anderes Wort oder Thema.")}</p>`
 function lessonOptions() {
-  return `<select id="topic" class="select" aria-label="${t("Lesson topic", "Thema der Lektion")}">${options()}</select>
+  return `<select id="topic" class="select" aria-label="${t("Dialogue topic", "Thema des Dialogs")}">${options()}</select>
  ${search("lesson-search", t("Search in Russian, English or German", "Auf Russisch, Englisch oder Deutsch suchen"))}
  <div id="choices">${lessons
    .map((l, i) =>
@@ -587,23 +589,16 @@ export function dialog(id: string, tab: SettingsTab = "preferences") {
     document.querySelector(`[data-action="choose-${s.lesson}"]`)?.scrollIntoView({ block: "nearest" })
 }
 export function previewChat(forms: string[]) {
-  const known = new Map([...words, ...s.custom].map((p) => [p.ru.toLowerCase(), p]))
-  s.newWords = forms.filter((form) => !known.has(form)).map((ru) => ({ id: "form-" + ru, ru, en: "", de: "", mood: "neutral" }))
-  const count = s.newWords.length
-  // New words come last. They have no card yet, so nobody has checked a translation.
-  const rows = [...forms.flatMap((form) => known.get(form) ?? []), ...s.newWords].map(cardRow)
-  const info = count
-    ? `<p>${t(
-        `Only the ${count} new words without a translation go to your chat model. This can incur fees. Cards are saved locally.`,
-        `Nur die ${count} neuen Wörter ohne Übersetzung gehen an dein Chatmodell. Dabei können Kosten entstehen. Die Karten werden lokal gespeichert.`,
-      )}</p>`
-    : ""
-  set("#collect .dialog-body", wordList(rows, "collect-now", count ? t("Save and practice", "Speichern und üben") : t("Practice", "Üben"), info))
+  const known = new Map(words.map((p) => [p.ru.toLowerCase(), p]))
+  set("#collect .dialog-body", wordList(forms.map((form) => cardRow(known.get(form)!)), "collect-now", t("Practice", "Üben")))
   dialog("collect")
 }
-const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6)) + " MB"
+const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6)) + "\u00a0MB"
 const missingPacks = () => packs.filter((p) => s.packs[p.id] && !s.packs[p.id].ready)
-const packSize = () => megabytes(missingPacks().reduce((sum, p) => sum + s.packs[p.id].bytes, 0))
+const packSize = () => megabytes(missingPacks().reduce((sum, p) => sum + s.packs[p.id].missing, 0))
+/** What the models take up in this browser. */
+const storedSize = () =>
+  Object.values(s.packs).reduce((sum, p) => sum + p.bytes - p.missing, 0) + s.llms.reduce((sum, m) => sum + m.bytes, 0)
 /** Offered on the page until every speech model is stored in this browser. */
 export const packButton = () =>
   btn(
@@ -616,37 +611,57 @@ function packList() {
   const purpose = {
     VAD: t("Detects when you speak", "Erkennt, wann du sprichst"),
     ASR: t("Understands your voice", "Versteht deine Stimme"),
-    TTS: t("Reads aloud", "Liest vor") + " · " + teachers[s.teacher][s.lang],
+    TTS: t("Reads aloud", "Liest vor"),
   }
   const names = { ru: t("Russian", "Russisch"), en: t("English", "Englisch"), de: t("German", "Deutsch") }
   const loading = s.packLoading
   const stored = (id: string, name: string) =>
     `<span class="pack-ready">${icon("CheckCircle2")}${t("Ready", "Bereit")}${ib("unpack-" + id, "Trash2", t("Remove", "Entfernen") + " " + name.trim(), loading ? "disabled" : "")}</span>`
+  const row = (id: string, name: string, facts: string[], state: string, ready: boolean, extra = "") =>
+    `<li data-pack="${id}" data-ready="${ready}"><div><strong>${name}</strong><small>${facts.filter(Boolean).join(" · ")}</small></div>${state}${extra}</li>`
   const rows = packs.map((p) => {
     const status = s.packs[p.id]
     const active = loading?.id === p.id
     const percent = Math.round((loading?.fraction ?? 0) * 100)
+    const spoken = p.languages.map((l) => names[l]).join(", ")
+    const label = `${p.kind} ${p.name} ${spoken}`
+    // Voices share some files, so a part of the model can be there already.
+    const rest = status && status.missing < status.bytes ? " · " + megabytes(status.missing) : ""
     const state = active
       ? `<span role="status">${percent}%</span>`
       : status?.ready
-        ? stored(p.id, p.kind + " " + p.name + " " + p.languages.map((l) => names[l]).join(", "))
+        ? stored(p.id, label)
         : status
-          ? btn("pack-" + p.id, icon("Download") + megabytes(status.bytes), "outline", `data-size="sm" aria-label="${t("Download", "Laden")} ${p.kind} ${p.name} ${p.languages.map((l) => names[l]).join(", ")}" ${loading ? "disabled" : ""}`)
+          ? btn("pack-" + p.id, icon("Download") + t("Download", "Laden") + rest, "outline", `data-size="sm" aria-label="${t("Download", "Laden")} ${label}" ${loading ? "disabled" : ""}`)
           : badge(t("Unavailable", "Nicht verfügbar"))
-    return `<li data-pack="${p.id}" data-ready="${!!status?.ready}"><div><strong>${p.kind} · ${p.name}</strong><small>${[p.languages.map((l) => names[l]).join(", "), purpose[p.kind]].filter(Boolean).join(" · ")}</small></div>${state}${active ? `<progress class="progress" max="1" value="${loading.fraction}" aria-label="${p.kind} ${p.name}"></progress>` : ""}</li>`
-  })
-  for (const { id, name, bytes } of s.llms)
-    rows.push(
-      `<li data-pack="${id}" data-ready="true"><div><strong>LLM · ${name}</strong><small>${id === chatModels[0].id ? t("Answers in chat", "Antwortet im Chat") : t("No longer used", "Nicht mehr genutzt")} · ${megabytes(bytes)}</small></div>${stored(id, "LLM " + name)}</li>`,
+    return row(
+      p.id,
+      `${p.kind} · ${p.name}`,
+      [spoken, purpose[p.kind], status ? megabytes(status.bytes) : ""],
+      state,
+      !!status?.ready,
+      active ? `<progress class="progress" max="1" value="${loading.fraction}" aria-label="${p.kind} ${p.name}"></progress>` : "",
     )
+  })
+  for (const model of chatModels) {
+    const { id, name, bytes } = model
+    const current = model === chatModels[0]
+    const ready = s.llms.includes(model)
+    // An earlier model appears only while it takes up space.
+    if (!ready && !current) continue
+    const use = current ? t("Answers in chat", "Antwortet im Chat") : t("No longer used", "Nicht mehr genutzt")
+    const open = btn("chat", icon("MessagesSquare") + t("Load in chat", "Im Chat laden"), "outline", 'data-size="sm" data-dialog-close')
+    rows.push(row(id, "LLM · " + name, [use, megabytes(bytes)], ready ? stored(id, "LLM " + name) : open, ready))
+  }
   const action = loading
     ? btn("cancel-packs", t("Cancel", "Abbrechen"), "outline")
     : missingPacks().length
       ? btn("download-packs", icon("Download") + t("Download all", "Alle laden") + " · " + packSize(), "default")
       : ""
-  return `<p>${t("Lessons, vocabulary and voice chat run on this device with these models. They come from Hugging Face once and stay in this browser.", "Lektionen, Vokabeln und Sprachchat laufen mit diesen Modellen auf deinem Gerät. Sie kommen einmalig von Hugging Face und bleiben in diesem Browser.")}</p>
+  return `<p>${t("Dialogues, vocabulary and voice chat run on this device with these models. They come from Hugging Face once and stay in this browser.", "Dialoge, Vokabeln und Sprachchat laufen mit diesen Modellen auf deinem Gerät. Sie kommen einmalig von Hugging Face und bleiben in diesem Browser.")}</p>
   <ul>${rows.join("")}</ul>
   ${s.packError ? `<p role="alert">${t("Download failed. Check your connection and storage, then try again.", "Download fehlgeschlagen. Prüfe Verbindung und Speicher und versuche es erneut.")}</p>` : ""}
+  ${storedSize() ? `<p id="pack-total">${t("Stored in this browser", "In diesem Browser gespeichert")}: <strong>${megabytes(storedSize())}</strong></p>` : ""}
   ${action}${!loading && (s.llms.length || packs.some((p) => s.packs[p.id]?.ready)) ? btn("clear-packs", t("Remove all downloads", "Alle Downloads entfernen"), "ghost") : ""}`
 }
 export function refreshPacks() {
@@ -675,12 +690,6 @@ export function dialogs() {
     `<dialog class="dialog" id="${id}" role="dialog" aria-modal="true" aria-labelledby="${id}-title"><div class="dialog-content"><div class="dialog-header flex items-center justify-between"><h2 class="dialog-title" id="${id}-title">${title}</h2>${ib("close", "X", t("Close", "Schließen"), "data-dialog-close")}</div><div class="dialog-body">${html}</div></div></dialog>`
   const choice = (a: string, text: string, chosen: boolean) =>
     btn(a, text + (chosen ? icon("Check") : ""), chosen ? "secondary" : "ghost", "data-dialog-close")
-  const providers = s.providers
-  const lines = [
-    [t("Speech recognition", "Spracherkennung"), providers?.asrReady, providers?.asr],
-    ["Chat", providers?.chatReady, providers?.chat],
-    [t("Speech", "Stimme"), providers?.ttsReady, providers?.tts],
-  ]
   const names = { preferences: t("Preferences", "Allgemein"), models: t("AI models", "KI-Modelle"), licenses: t("Licenses", "Lizenzen") }
   const tabs = settingsTabs
     .map((id) => btn("settings-" + id, names[id], "ghost", `id="settings-tab-${id}" role="tab" aria-controls="settings-${id}" aria-selected="${id === "preferences"}"`))
@@ -692,24 +701,18 @@ export function dialogs() {
  <input id="learner-name" class="input" type="text" maxlength="24" autocomplete="off" placeholder="${t("You", "Du")}" value="${esc(s.name)}">
  <label class="label" for="learner-gender">${t("You are", "Du bist")}</label>
  <select id="learner-gender" class="select">${s.gender ? "" : `<option value="" selected disabled>${t("Please choose", "Bitte wählen")}</option>`}<option value="f" ${s.gender === "f" ? "selected" : ""}>${t("a woman", "eine Frau")}</option><option value="m" ${s.gender === "m" ? "selected" : ""}>${t("a man", "ein Mann")}</option></select>
- <p>${t("This sets your picture, your voice, the Russian word forms and your roles in the lessons. Both stay in this browser.", "Danach richten sich dein Bild, deine Stimme, die russischen Wortformen und deine Rollen in den Lektionen. Beides bleibt in diesem Browser.")}</p>
+ <p>${t("This sets your picture, your voice, the Russian word forms and your roles in the dialogues. Both stay in this browser.", "Danach richten sich dein Bild, deine Stimme, die russischen Wortformen und deine Rollen in den Dialogen. Beides bleibt in diesem Browser.")}</p>
  <h3>${t("Voice", "Sprache")}</h3>
- <label class="label" for="speech-input">${t("Voice input", "Spracheingabe")}</label>
- <select id="speech-input" class="select"><option value="device" ${s.input === "device" ? "selected" : ""}>TinyASR · ${t("Russian", "Russisch")}</option><option value="api" ${s.input === "api" ? "selected" : ""}>ASR · API</option><option value="record" ${s.input === "record" ? "selected" : ""}>${t("Record only · practice", "Nur aufnehmen · Übungen")}</option></select>
- <label class="label" for="audio">${t("Read aloud", "Vorlesen")}</label>
- <select id="audio" class="select"><option value="device" ${s.audio === "device" ? "selected" : ""}>${t("Vanya / Kitten · On device", "Vanya / Kartoffel · Auf dem Gerät")}</option><option value="auto" ${s.audio === "auto" ? "selected" : ""}>TTS · API</option></select>
  <label class="label"><input class="switch" type="checkbox" id="auto-speak" ${s.autoSpeak ? "checked" : ""}>${t("Read chat replies automatically", "Chatantworten automatisch vorlesen")}</label>
  <label class="label"><input class="switch" type="checkbox" id="russian-keys" ${s.floatingKeys ? "checked" : ""}>${t("Show the Russian keyboard while typing", "Russische Tastatur beim Schreiben zeigen")}</label>
- <details id="voice-picker"><summary>${t("Local voices", "Lokale Stimmen")} · ${teachers[s.teacher][s.lang]}</summary><div id="voice-options"></div></details>
- <p>${t("On-device chat always uses local speech.", "Lokaler Chat nutzt immer lokale Sprache.")}</p>
  <label class="label" for="silence">${t("Pause to end a turn", "Pause bis zum Satzende")}</label>
  <select id="silence" class="select">${pauses.map((n, i) => `<option value="${n}" ${s.silence === n ? "selected" : ""}>${[t("Fast", "Kurz"), t("Balanced", "Mittel"), t("Extra time", "Lang")][i]} · ${((n * 32) / 1000).toLocaleString(s.lang, { maximumFractionDigits: 1 })} s</option>`).join("")}</select>
  <label class="label"><input class="switch" type="checkbox" id="auto-send" ${s.autoSend ? "checked" : ""}>${t("Send spoken messages automatically", "Gesprochene Nachrichten automatisch senden")}</label>
- <p>${t("In chat and lessons. When off, your words wait in the text field until you press Enter.", "In Chat und Lektionen. Ausgeschaltet wartet dein Text im Eingabefeld, bis du Enter drückst.")}</p>
- <h3>${t("Voice services", "Sprachdienste")}</h3>
- ${lines.map(([label, ready, name]) => `<p class="service"><strong>${label}</strong>${badge(ready ? esc(String(name)) : t("Not configured", "Nicht eingerichtet"))}</p>`).join("")}
- ${browser ? browser.providerFields(s.lang) : ` <p>${t("Set OPENAI_API_KEY in .env and restart Bun, or set your own ASR_URL, LLM_URL and TTS_URL. See PROVIDERS.md.", "OPENAI_API_KEY in .env setzen und Bun neu starten. Eigene Endpunkte über ASR_URL, LLM_URL und TTS_URL einrichten. Siehe PROVIDERS.md.")}</p>`}
- <p>${t("Silero detects speech on this device. API chat sends text to the configured model. API speech services receive audio or text when selected. Partial transcripts can trigger billable requests. All tutor voices are AI-generated.", "Silero erkennt Sprache lokal. Im API-Chat erhält das Modell Text. Ausgewählte API-Sprachdienste erhalten Audio oder Text. Zwischenergebnisse können Kosten auslösen. Alle Stimmen sind KI-generiert.")}</p>`
+ <p>${t("In chat and dialogues. When off, your words wait in the text field until you press Enter.", "In Chat und Dialogen. Ausgeschaltet wartet dein Text im Eingabefeld, bis du Enter drückst.")}</p>
+ <h3>${t("Progress", "Lernstand")}</h3>
+ <p>${t("Your cards and points are stored in this browser only. A file keeps a copy or takes them to another browser.", "Deine Karten und Punkte liegen nur in diesem Browser. Mit einer Datei sicherst du sie oder nimmst sie in einen anderen Browser mit.")}</p>
+ <div class="flex flex-wrap gap-2">${btn("progress-save", icon("Download") + t("Save to a file", "Als Datei sichern"), "outline")}${btn("progress-load", icon("Upload") + t("Load from a file", "Aus Datei laden"), "outline")}</div>
+ <input type="file" id="progress-file" accept=".json,application/json" aria-label="${t("Load from a file", "Aus Datei laden")}" hidden>`
   const settings = `<div class="tabs" role="tablist" aria-label="${t("Settings", "Einstellungen")}">${tabs}</div>
   ${tabPanel("preferences", preferences)}
   ${tabPanel("models", `<div id="pack-list">${packList()}</div>`)}
@@ -724,10 +727,10 @@ export function dialogs() {
       ) +
       modal(
         "words",
-        t("Words in this lesson", "Wörter dieser Lektion"),
+        t("Words in this dialogue", "Wörter dieses Dialogs"),
         wordList(spokenWords(lesson()).map(cardRow), "study-words", t("Practice", "Üben")),
       ) +
-      modal("choose", t("All lessons", "Alle Lektionen"), lessonOptions()) +
+      modal("choose", t("All dialogues", "Alle Dialoge"), lessonOptions()) +
       modal(
         "language",
         t("Translation language", "Übersetzungssprache"),
@@ -735,37 +738,6 @@ export function dialogs() {
       ) +
       modal("settings", t("Settings", "Einstellungen"), settings),
   )
-  const picker = document.querySelector<HTMLDetailsElement>("#voice-picker")!
-  picker.ontoggle = async () => {
-    if (!picker.open) return
-    try {
-      const { speakers } = await speechLibrary()
-      if (!picker.isConnected) return
-      const defaults = s.teacher === "anya" ? "F" : "M"
-      set(
-        "#voice-options",
-        languages
-          .map((lang) => {
-            const key = voiceKey(s.teacher, lang)
-            const current = localStorage.getItem(key)
-            // German has one voice for each teacher.
-            if (lang === "de")
-              return `<label class="label" for="voice-de">DE</label><select class="select" id="voice-de" disabled><option>${germanVoice[s.teacher]}</option></select>`
-            const names = speakers[lang][defaults]
-              .map(
-                (name) =>
-                  `<option value="${esc(name)}" ${name === current ? "selected" : ""}>${esc(name)}</option>`,
-              )
-              .join("")
-            return `<label class="label" for="voice-${lang}">${lang.toUpperCase()}</label><select class="select" id="voice-${lang}" data-voice="${key}"><option value="">Auto · ${speakers[lang][defaults][0]}</option>${names}</select>`
-          })
-          .join(""),
-      )
-    } catch {
-      notify(t("Voice list unavailable.", "Stimmen nicht verfügbar."))
-    }
-  }
-  browser?.bindProviders(() => location.reload())
 }
 const bars = (levels: number[]) =>
   levels.map((level, i) => `<i style="--level:${level};--i:${i}"></i>`).join("")
@@ -786,14 +758,15 @@ type Sentence = { id?: string; ru: string; en: string; de: string }
 /**
  * A sentence to tap, with a meaning under each word and its translation.
  * A button cannot contain another one, so the button of the sentence covers the bubble and the speakers lie on top.
+ * `sign` shows what a tap does. Where a tap only reads the sentence aloud, it takes the place of the speaker.
  */
 function sentenceBubble(p: Sentence, action: string, sign: Icon, title: string, { look = "", attrs = "", hear = "", native = "" }) {
   const words = s.translations ? glossed(p.ru, p.id ? { line: p.id } : { sentence: p[s.lang] }) : esc(p.ru)
   const off = attrs.includes("disabled") ? "disabled" : ""
   const speaker = (target: string, label: string) => ib(target, "Volume2", label, off)
-  return `<div class="bubble offer" ${look}><div class="bubble-content">${icon(sign)}<div class="phrasing">
-      <div class="offer-line"><button type="button" class="offer-send" data-action="${action}" title="${title}" ${attrs}><strong lang="ru">${words}</strong></button>${hear ? speaker(hear, t("Read aloud", "Vorlesen")) : ""}</div>
-      ${s.translations ? `<span lang="${s.lang}">${withButton(p[s.lang], speaker(native, t("Read translation aloud", "Übersetzung vorlesen")))}</span>` : ""}
+  return `<div class="bubble offer" ${look}><div class="bubble-content">${hear ? icon(sign) : ""}<div class="phrasing">
+      <div class="offer-line"><button type="button" class="offer-send" data-action="${action}" title="${title}" ${attrs}><strong lang="ru">${words}</strong></button>${hear ? speaker(hear, t("Read aloud", "Vorlesen")) : icon(sign)}</div>
+      ${s.translations ? `<div class="offer-line"><span lang="${s.lang}">${esc(p[s.lang])}</span>${speaker(native, t("Read translation aloud", "Übersetzung vorlesen"))}</div>` : ""}
     </div></div></div>`
 }
 /** What the learner could say next, the same in lessons and chat. */
@@ -878,11 +851,10 @@ function lines() {
       const replay = reply.audio
         ? `<div class="note-sent">${recordingPlayer(reply.audio, idx, "take-" + idx, busy ? "disabled" : "")}</div>`
         : ""
-      const recordedOnly = t("Recorded locally · ASR off", "Lokal aufgenommen · ASR aus")
       rows.push(`<div class="session-item reply" data-message-id="reply-${idx}" key="reply-${idx}" data-match="${reply.matched}"><div class="message" data-align="end">${learner}
     <div class="message-content">
       <div class="message-header"><span class="message-name">${label}</span>${reply.matched ? icon("CheckCircle2") : ""}</div>
-      <div class="bubble" data-align="end"><div class="bubble-content">${replay}<span lang="${reply.text ? "ru" : s.lang}">${reply.text ? (s.translations ? glossed(reply.text, { line: d.lesson.lines[reply.line].id }) : esc(reply.text)) : recordedOnly}</span></div></div>
+      <div class="bubble" data-align="end"><div class="bubble-content">${replay}<span lang="ru">${s.translations ? glossed(reply.text, { line: d.lesson.lines[reply.line].id }) : esc(reply.text)}</span></div></div>
     </div>
     ${reply.accepted ? ib("line-" + reply.line, "Volume2", t("Hear the suggested reply", "Vorschlag anhören"), busy ? "disabled" : "") : ""}
    </div></div>`)
@@ -896,7 +868,7 @@ function lines() {
     rows.push(reference(d.turn + 1))
   }
   const progress = `<span class="badge" data-variant="secondary">${Math.min(d.turn / 2 + 1, lesson().lines.length / 2)} / ${lesson().lines.length / 2}</span>`
-  const restart = ib("restart-lesson", "RotateCcw", t("Restart lesson", "Lektion neu starten"))
+  const restart = ib("restart-lesson", "RotateCcw", t("Restart dialogue", "Dialog neu starten"))
   const learn = btn("lesson-words", icon("Layers") + `<span>${t("Words", "Wörter")}</span>`, "outline", `aria-label="${t("Words", "Wörter")}" title="${t("Words", "Wörter")}" ${trigger("words")}`)
   const composer = `${meter()}<form id="lesson-composer" aria-label="${t("Your reply", "Deine Antwort")}">
     ${micButton(t("Speak your reply", "Antwort sprechen"))}
@@ -904,8 +876,8 @@ function lines() {
     ${s.dictated ? "" : floatingKeys()}
     <button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}" ${busy || s.hearing ? "disabled" : ""}>${icon("Send")}</button>
     </form><small id="draft-hint" role="status"></small>`
-  const done = `<div class="lesson-done" role="status">${icon("CheckCircle2")}${t("Lesson complete", "Lektion abgeschlossen")}
-    ${s.lesson < lessons.length - 1 ? btn("nextLesson", t("Next lesson", "Nächste Lektion") + icon("ArrowRight"), "default") : btn("choose", t("All lessons", "Alle Lektionen"), "default")}</div>`
+  const done = `<div class="lesson-done" role="status">${icon("CheckCircle2")}${t("Dialogue complete", "Dialog abgeschlossen")}
+    ${s.lesson < lessons.length - 1 ? btn("nextLesson", t("Next dialogue", "Nächster Dialog") + icon("ArrowRight"), "default") : btn("choose", t("All dialogues", "Alle Dialoge"), "default")}</div>`
   return `<div class="card-header"><div class="lesson-label"><h2 class="card-title">${t("Dialogue", "Dialog")}</h2>${progress}${restart}</div><div class="chat-tools">${translationSwitch()}${learn}</div>${packButton()}</div>
     <section class="session" id="lesson-session" key="session-${lesson().id}" aria-label="${name}" data-default-position="end" data-animate="slide">
       <div class="session-viewport" id="rows" aria-label="${t("Messages", "Nachrichten")}">
@@ -945,17 +917,30 @@ const pic = (p: Phrase, large = false) =>
 /** A card in a list. A tap on the row or the first speaker reads the Russian aloud, the second speaker the translation. */
 function cardRow(p: Phrase) {
   const meaning = p[s.lang]
-  const speaker = (action: string, label: string) => ib(action + p.id, "Volume2", esc(`${label} · ${action === "listen-" ? p.ru : meaning}`))
-  return `<div class="word-row" key="row-${esc(p.id)}">${meaning ? pic(p) : `<span class="card-thumb">${icon("Sparkles")}</span>`}<div class="phrasing">
+  const speaker = (action: string, label: string) =>
+    ib(action + p.id, "Volume2", esc(`${label} · ${action === "listen-" ? p.ru : meaning}`), action === "listen-" ? "data-wide" : "")
+  return `<div class="word-row" key="row-${p.id}">${pic(p)}<div class="phrasing">
     <strong lang="ru">${withButton(p.ru, speaker("listen-", t("Read aloud", "Vorlesen")))}</strong>
-    ${meaning ? `<span lang="${s.lang}">${withButton(meaning, speaker("native-", t("Read translation aloud", "Übersetzung vorlesen")))}</span>` : `<span>${badge(t("new", "neu"))}</span>`}
+    <span lang="${s.lang}">${withButton(meaning, speaker("native-", t("Read translation aloud", "Übersetzung vorlesen")))}</span>
   </div></div>`
 }
 /** The words of a lesson or chat, with a button to practice them. */
-const wordList = (rows: string[], action: string, label: string, info = "") =>
-  `<div class="word-list">${rows.join("")}</div>${info}${btn(action, icon("Layers") + label, "default", "data-dialog-close")}`
+const wordList = (rows: string[], action: string, label: string) =>
+  `<div class="word-list">${rows.join("")}</div>${btn(action, icon("Layers") + label, "default", "data-dialog-close")}`
+/** Mark the chosen card in the list and bring it into view. Only the list scrolls, so the buttons stay where they are. */
+function markCard() {
+  const list = document.getElementById("list")
+  const row = s.current && list?.querySelector(`[data-action="listen-${CSS.escape(s.current.id)}"]`)?.closest(".word-row")
+  const marked = list?.querySelector("[aria-current]")
+  if (!list || row === marked) return
+  marked?.removeAttribute("aria-current")
+  if (!row) return
+  row.setAttribute("aria-current", "true")
+  const [box, at] = [list.getBoundingClientRect(), row.getBoundingClientRect()]
+  if (at.top < box.top || at.bottom > box.bottom) list.scrollTop += at.top - box.top - (box.height - at.height) / 2
+}
 export function filterCards() {
-  const filtered = all().filter((p) => matchesCard(p, s.cardQuery))
+  const filtered = listed()
   set(
     "#list",
     filtered
@@ -964,6 +949,7 @@ export function filterCards() {
   )
   df$("#panel .card-header .badge").text(String(filtered.length))
   document.getElementById("list")!.scrollTop = 0
+  markCard()
 }
 
 function cue(p: Phrase) {
@@ -1007,7 +993,7 @@ function voiceControls() {
     : ""
   return `<div class="speak-actions">${mic}${replay}</div>
   ${s.revealed ? "" : meter()}
-  ${s.heard ? `<p id="heard" role="status">${esc(s.heard)}</p>` : s.input === "record" ? `<small>${t("Local recording · compare by ear", "Lokale Aufnahme · selbst vergleichen")}</small>` : ""}`
+  ${s.heard ? `<p id="heard" role="status">${esc(s.heard)}</p>` : ""}`
 }
 
 /** The standard Russian layout. The keys show capital letters, as on a real keyboard, and write small ones. */
@@ -1192,13 +1178,13 @@ function modelSetup() {
 }
 
 /** Text with a button behind it. The last word and the button never part at the end of a line. */
-function withButton(text: string, button: string) {
+export function withButton(text: string, button: string) {
   const [, head, last] = /^(.*\s)?(.*)$/s.exec(text)!
   return `${esc(head ?? "")}<span class="keep">${esc(last)}${button}</span>`
 }
 /** Russian text with one meaning under each word. The word `gap` is left out, but its meaning stays. */
 function glossed(text: string, hint: { line?: string; sentence?: string } = {}, gap = "", button = "") {
-  const parts = annotate(text, s.lang, { ...hint, words: wordMeanings[s.lang] }, s.custom)
+  const parts = annotate(text, s.lang, { ...hint, words: wordMeanings[s.lang] })
   if (!dictionaryReady() && parts.some((p) => p.missing)) void showMeanings()
   return parts
     .map(({ text, note }, i) => {
@@ -1255,13 +1241,13 @@ export function followUp(): Sentence | undefined {
   if (!last?.complete || last.reply === done.ru || last.reply.startsWith("Скажи ещё раз")) return undefined
   const scripted = s.scenario && nextLine(s.scenario, s.messages)
   if (scripted) return scripted
-  const line = quickReply(last.reply, s.messages.length) ?? last.next ?? (s.local ? undefined : undecided)
+  const line = quickReply(last.reply, s.messages.length) ?? last.next
   return line && learnerGender() === "f" ? { ...line, ru: feminine1st(line.ru) } : line
 }
 export function transcript(follow = true) {
   const log = document.getElementById("log")
   if (!log) return
-  const ready = s.local ? s.model === "ready" : s.providers?.chatReady
+  const ready = s.model === "ready"
   const cue = followUp()
   const html =
     s.messages.map(exchange).join("") +
@@ -1269,59 +1255,59 @@ export function transcript(follow = true) {
       ? `<div key="cue">${chatSuggestion([[cue, "cue"]])}</div>`
       : "")
   const welcome = `<div id="intro"><h3>${t("Talk to ", "Sprich mit ") + teachers[s.teacher][s.lang]}</h3>
- <p>${s.local ? t("Type in any language or speak Russian. I’ll reply in simple Russian.", "Schreib in deiner Sprache oder sprich Russisch. Ich antworte auf einfachem Russisch.") : ready ? t("Start in Russian, or pick a topic below.", "Beginne auf Russisch oder wähle ein Thema.") : t("Connect a chat provider in Settings or choose on-device chat.", "Wähle den lokalen Chat oder richte einen Anbieter in den Einstellungen ein.")}</p>
- ${ready ? btn("mic", icon(s.starting ? "LoaderCircle" : "Mic") + voiceChatLabel(), s.mic ? "secondary" : "default", `aria-pressed="${s.mic}"`) + btn("roleplay", icon("MessagesSquare") + t("Practice", "Üben") + " · " + lesson()[s.lang], "secondary") + chatSuggestion(openers.map((x, i) => [x, "topic-" + i])) : btn("setup", icon("Settings2") + t("Connection settings", "Verbindungen"), "secondary")}</div>`
-  set("#log", s.local && !ready ? modelSetup() : html || welcome)
+ <p>${t("Type in any language or speak Russian. I’ll reply in simple Russian.", "Schreib in deiner Sprache oder sprich Russisch. Ich antworte auf einfachem Russisch.")}</p>
+ ${btn("mic", icon(s.starting ? "LoaderCircle" : "Mic") + voiceChatLabel(), s.mic ? "secondary" : "default", `aria-pressed="${s.mic}"`) + btn("roleplay", icon("MessagesSquare") + t("Practice", "Üben") + " · " + lesson()[s.lang], "secondary") + chatSuggestion(openers.map((x, i) => [x, "topic-" + i]))}</div>`
+  set("#log", ready ? html || welcome : modelSetup())
   if (follow && s.messages.length) log.scrollTop = log.scrollHeight
 }
 /** Where speech is written: the message in chat or the reply in a lesson. */
 export const messageField = () => document.querySelector<HTMLInputElement>("#message, #lesson-text")
 const messageText = () => messageField()?.value.trim() ?? ""
+/** Whether the cursor stands in the message field. */
+export const inField = () => !!messageField() && document.activeElement === messageField()
 /** Text that the learner typed or corrected. Speech must not overwrite it. */
 export const ownDraft = () => !s.dictated && !!messageText()
 /** Below the message field: what happens to its text next. */
 export function draftHint() {
   // Without a loaded model there is no message field.
   if (!document.getElementById("draft-hint")) return
-  const waiting = s.page === "lessons" && s.dictated ? s.dialogue.recording : undefined
   const hint =
-    s.hearing || (!messageText() && !waiting)
+    s.hearing || !messageText()
       ? ""
-      : !messageText()
-        ? t("Recorded. Enter sends it. Speak again to replace it.", "Aufgenommen. Enter sendet die Aufnahme. Sprich noch einmal, um sie zu ersetzen.")
       : s.dictated
-        ? s.live
-          ? t("Is that right? Enter sends it. Speak again to replace it.", "Stimmt der Text? Enter sendet ihn. Sprich noch einmal, um ihn zu ersetzen.")
-          : t("Is that right? Enter sends it.", "Stimmt der Text? Enter sendet ihn.")
-        : s.live
-          ? t("Enter sends it. Clear the field to speak again.", "Enter sendet. Leere das Feld, um wieder zu sprechen.")
-          : ""
+        ? !s.live
+          ? t("Is that right? Enter sends it.", "Stimmt der Text? Enter sendet ihn.")
+          : inField()
+            ? t("Is that right? Enter sends it. Speak on to add words at the cursor.", "Stimmt der Text? Enter sendet ihn. Sprich weiter, um am Cursor etwas einzufügen.")
+            : t("Is that right? Enter sends it. Speak again to replace it.", "Stimmt der Text? Enter sendet ihn. Sprich noch einmal, um ihn zu ersetzen.")
+        : !s.live
+          ? ""
+          : inField()
+            ? t("Enter sends it. Speak to add words at the cursor.", "Enter sendet. Sprich, um am Cursor etwas einzufügen.")
+            : t("Tap into the field to add spoken words.", "Tippe ins Feld, um Gesprochenes einzufügen.")
   set("#draft-hint", hint)
 }
 function chat() {
-  const ready = s.local ? s.model === "ready" : s.providers?.chatReady
+  const ready = s.model === "ready"
   const learn =
     s.messages.length && ready
       ? btn(
           "collect",
-          icon("Layers") + `<span>${s.collecting ? t("Saving…", "Speichere…") : t("Words", "Wörter")}</span>`,
+          icon("Layers") + `<span>${t("Words", "Wörter")}</span>`,
           "outline",
-          `aria-label="${t("Words", "Wörter")}" title="${t("Words", "Wörter")}" ${s.collecting ? "disabled" : trigger("collect")}`,
+          `aria-label="${t("Words", "Wörter")}" title="${t("Words", "Wörter")}" ${trigger("collect")}`,
         )
       : ""
-  const engine = `<select class="select" id="chat-engine" aria-label="${t("Chat model", "Chatmodell")}" ${s.collecting ? "disabled" : ""}>
-    <option value="local" ${s.local ? "selected" : ""}>${t("On device", "Auf dem Gerät")}</option>
-    <option value="api" ${!s.local ? "selected" : ""}>${t("API chat", "API-Chat")}</option></select>`
-  const info = s.local && !ready ? badge("WebGPU") : ""
-  const restart = ib("restart-chat", "RotateCcw", t("Restart chat", "Chat neu starten"), s.messages.length && !s.collecting ? "" : "disabled")
-  return `<div class="card-header chat-head"><div class="lesson-label">${engine}${ready ? restart : ""}</div><div class="chat-tools">${ready ? translationSwitch() : ""}${learn}${info}</div></div>
+  const info = ready ? "" : badge("WebGPU")
+  const restart = ib("restart-chat", "RotateCcw", t("Restart chat", "Chat neu starten"), s.messages.length ? "" : "disabled")
+  return `<div class="card-header chat-head"><div class="lesson-label"><h2 class="card-title">Chat</h2>${ready ? restart : ""}</div><div class="chat-tools">${ready ? translationSwitch() : ""}${learn}${info}</div></div>
   ${s.scenario ? `<div class="chat-role">${(esc(s.name) || t("Your role", "Deine Rolle")) + " · " + learnerRole(s.scenario.speakers[1])}</div>` : ""}
   <div class="card-content" id="log" role="log" aria-live="polite"></div>${
-    s.local && !ready
+    !ready
       ? ""
       : `<div class="card-footer">
  ${meter()}
- <form class="flex gap-2 w-full" id="composer">${micButton(t("Start voice chat", "Sprachchat starten"), ready ? "" : "disabled")}<input class="input" type="text" autocomplete="off" maxlength="2000" id="message" aria-label="${t("Message", "Nachricht")}" placeholder="${placeholder(t("Type a message…", "Nachricht schreiben…"))}" aria-describedby="draft-hint" ${keyMode()} ${ready ? "" : "disabled"}>${s.dictated ? "" : floatingKeys()}${s.local && s.busy ? ib("stop", "Square", t("Stop reply", "Antwort stoppen"), "", "default") : `<button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}" ${ready && !s.hearing ? "" : "disabled"}>${icon("Send")}</button>`}</form><small id="draft-hint" role="status"></small></div>`
+ <form class="flex gap-2 w-full" id="composer">${micButton(t("Start voice chat", "Sprachchat starten"))}<input class="input" type="text" autocomplete="off" maxlength="2000" id="message" aria-label="${t("Message", "Nachricht")}" placeholder="${placeholder(t("Type a message…", "Nachricht schreiben…"))}" aria-describedby="draft-hint" ${keyMode()}>${s.dictated ? "" : floatingKeys()}${s.busy ? ib("stop", "Square", t("Stop reply", "Antwort stoppen"), "", "default") : `<button class="btn" type="submit" data-size="icon" aria-label="${t("Send", "Senden")}" ${s.hearing ? "disabled" : ""}>${icon("Send")}</button>`}</form><small id="draft-hint" role="status"></small></div>`
   }`
 }
 
@@ -1354,7 +1340,6 @@ export function panel() {
   }
   df$("#translation").prop("checked", translating())
   if (s.page === "chat") {
-    df$("#chat-engine").prop("value", s.local ? "local" : "api")
     draftHint()
     transcript()
   }

@@ -2,7 +2,7 @@ import { test, expect } from "bun:test"
 import { lessons, cardsFor } from "../src/learning/content"
 import { Dialogue, version } from "../src/learning/dialogue"
 
-test("100 dialogues alternate one teacher turn and one reply until complete", () => {
+test("all dialogues alternate one teacher turn and one reply until complete", () => {
   for (const lesson of lessons) {
     const d = new Dialogue(lesson)
     for (let n = 0; n < 6; n += 2) {
@@ -18,8 +18,8 @@ test("100 dialogues alternate one teacher turn and one reply until complete", ()
     expect(d.replies.length).toBe(3)
   }
 })
-test("transcripts stay separate from prompts and offline takes are never invented", () => {
-  const d = new Dialogue(lessons[0])
+test("a reply keeps its text and recording, and a wrong one can be accepted", () => {
+  const d = new Dialogue(lessons.find((l) => l.id === "cafe")!)
   const audio = [new Int16Array([27, 330, 510])]
   expect(d.answer("Нет, спасибо", audio)).toBeFalse()
   expect(d.turn).toBe(0)
@@ -28,14 +28,21 @@ test("transcripts stay separate from prompts and offline takes are never invente
   expect(d.answer("Можно меню пожалуйста")).toBeTrue()
   expect(d.replies[0].audio).toBe(audio)
   expect(d.answer("", audio)).toBeFalse()
-  expect(d.replies[2].text).toBe("")
+  expect(d.replies).toHaveLength(2)
+  expect(d.answer("Не знаю")).toBeFalse()
   expect(d.accept()).toBeTrue()
   expect(d.accept()).toBeFalse()
   expect(d.turn).toBe(4)
 })
 test("both teachers have separate, reviewable introductions", () => {
-  const meeting = lessons[1]
-  const teacher = version(meeting.lines[0], "maxim")
-  expect(teacher.ru).toBe("Привет, я Максим!")
-  expect(cardsFor("lesson", meeting, new Map([[teacher.id, 1]]))).toContainEqual(teacher)
+  for (const [id, line, ru] of [
+    ["hello", 0, "Привет, я Максим!"],
+    ["basic-name", 4, "А меня зовут Максим!"],
+  ] as const) {
+    const lesson = lessons.find((l) => l.id === id)!
+    const teacher = version(lesson.lines[line], "maxim")
+    expect(teacher.ru).toBe(ru)
+    expect(cardsFor("lesson", lesson, new Map([[teacher.id, 1]]))).toContainEqual(teacher)
+    expect(version(lesson.lines[line], "anya")).toBe(lesson.lines[line])
+  }
 })

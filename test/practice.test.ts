@@ -61,4 +61,7 @@ test("a choice must be the exact card, but typed and spoken answers may be the w
     expect(isRight(method, "добрый", "доброе", sentence)).toBeFalse()
     expect(isRight(method, "", "доброе", sentence)).toBeFalse()
   }
+  // Whoever writes has to know the word. The recognizer turns a spoken one into digits.
+  expect(isRight("type", "20", "двадцать")).toBeFalse()
+  expect(isRight("speak", "20", "двадцать")).toBeTrue()
 })

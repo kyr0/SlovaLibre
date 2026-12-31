@@ -6,22 +6,6 @@ import { notify, refreshPacks, s, t } from "../ui"
 let owner: AbortController | undefined
 let check = 0
 
-/** Downloaded speech models serve lessons, cards and chat. A later choice in Settings still wins. */
-function useDevice() {
-  s.audio = "device"
-  s.input = "device"
-  localStorage.setItem("volna:audio", s.audio)
-  localStorage.setItem("volna:input", s.input)
-  localStorage.setItem("volna:packs", "yes")
-  for (const [id, value] of [
-    ["audio", s.audio],
-    ["speech-input", s.input],
-  ]) {
-    const field = document.getElementById(id) as HTMLSelectElement | null
-    if (field) field.value = value
-  }
-}
-
 export async function checkPacks() {
   const turn = ++check
   const found = await Promise.all(
@@ -31,7 +15,6 @@ export async function checkPacks() {
   if (turn !== check) return
   s.llms = llms.flat()
   s.packs = Object.fromEntries(found.flatMap(([id, status]) => (status ? [[id, status]] : [])))
-  if (packs.every((p) => s.packs[p.id]?.ready) && localStorage.getItem("volna:packs") !== "yes") useDevice()
   refreshPacks()
 }
 
@@ -53,10 +36,8 @@ export async function downloadPacks(id?: string) {
       signal.throwIfAborted()
       await checkPacks()
     }
-    if (packs.every((p) => s.packs[p.id]?.ready)) {
-      useDevice()
+    if (packs.every((p) => s.packs[p.id]?.ready))
       notify(t("Speech models ready. Everything runs on this device.", "Sprachmodelle bereit. Alles läuft auf diesem Gerät."))
-    }
   } catch {
     s.packError = !signal.aborted
   } finally {
@@ -77,10 +58,7 @@ export async function removePacks(id?: string) {
   // A model in use would survive in memory and look downloaded.
   if (!id || llm === chatModels[0]) unloadModel()
   if (llm) await clearLfmCache(llm)
-  else {
-    await (id ? packs.find((p) => p.id === id)?.remove() : clearPacks())
-    localStorage.removeItem("volna:packs")
-  }
+  else await (id ? packs.find((p) => p.id === id)?.remove() : clearPacks())
   s.modelCached = await cachedLfm()
   await Promise.all([checkPacks(), checkCache()])
 }

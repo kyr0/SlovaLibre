@@ -16,7 +16,7 @@ let progress: LoadProgress | undefined
 let unloaded = false
 
 function refresh() {
-  if (s.page === "chat" && s.local) {
+  if (s.page === "chat") {
     stage()
     panel()
   }
@@ -56,7 +56,7 @@ export function paintProgress(event = progress) {
 }
 
 export async function loadModel(stop: () => void) {
-  if (!s.local || s.model !== "idle") return
+  if (s.model !== "idle") return
   const owner = (loading = new AbortController())
   unloaded = false
   s.model = "loading"
@@ -74,7 +74,7 @@ export async function loadModel(stop: () => void) {
       },
       onDeviceLost: () => {
         if (owner.signal.aborted) return
-        if (s.local && s.page === "chat") stop()
+        if (s.page === "chat") stop()
         cancelTranslation()
         model = undefined
         s.model = "idle"
@@ -252,7 +252,7 @@ export async function explain(turn: Turn) {
     const gloss = reply ?? (await askModel(turn.reply, lang))
     if (gloss) turn.translations = { ...turn.translations, [lang]: gloss }
     if (said) turn.said = { ...turn.said, [lang]: said }
-    const words = [turn.user, turn.reply].flatMap((text) => annotate(text, lang, {}, s.custom))
+    const words = [turn.user, turn.reply].flatMap((text) => annotate(text, lang))
     await translateWords(new Set(words.flatMap((w) => w.missing ?? [])), lang)
   } catch {
     return

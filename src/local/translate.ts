@@ -17,9 +17,9 @@ function translator(from: Code, to: Code) {
   return known
 }
 /** The browser downloads its language packs once and only after a click, so call this from click handlers. */
-export function prepareTranslator(lang: Native, local: boolean) {
+export function prepareTranslator(lang: Native) {
   void translator("ru", lang)
-  if (local) void interpreter()
+  void interpreter()
 }
 export const fromRussian = async (text: string, lang: Native) =>
   (await translator("ru", lang)?.catch(() => undefined))?.translate(text)

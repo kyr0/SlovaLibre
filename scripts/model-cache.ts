@@ -1,5 +1,4 @@
 import { rename } from "node:fs/promises"
-import type { Page } from "playwright-core"
 
 const running = new Map<string, Promise<string>>()
 /** A local copy of a published model file. The first call downloads it. Each address names a fixed revision. */
@@ -19,10 +18,3 @@ async function load(url: string) {
   await rename(part, path)
   return path
 }
-
-/** Answer the model downloads from the local copies, so that a browser test loads the real voices without fetching
- * 90 MB every time. The browser still runs its own download and checksum code. */
-export const serveModels = (page: Page) =>
-  page.route("https://huggingface.co/**", async (route) =>
-    route.fulfill({ path: await modelFile(route.request().url()), headers: { "access-control-allow-origin": "*" } }),
-  )

@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["scripts", "test", "src", "vendor/defuss-backplane/src/russian"]
+  "include": ["scripts", "test", "src"]
 }

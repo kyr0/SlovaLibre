@@ -72,14 +72,12 @@ header {
   align-items: center;
 }
 #brand img {
-  height: 44px;
+  height: 38px;
 }
-/* The menu needs the width. Only the dove at the start of the logo stays. */
+/* The menu needs the width. Only the bird of the logo stays. */
 @media (min-width: 821px) and (max-width: 1040px) {
   #brand img {
-    aspect-ratio: 1;
-    object-fit: cover;
-    object-position: left;
+    width: 38px;
   }
 }
 nav {
@@ -512,14 +510,6 @@ h1 {
   gap: 8px;
   flex-wrap: wrap;
 }
-#chat-engine.select {
-  width: auto;
-  min-width: 0;
-  color: var(--secondary-foreground);
-  background-color: var(--secondary);
-  border-color: transparent;
-  font-weight: 750;
-}
 #panel .chat-role {
   padding: 0.6rem 1.5rem 0;
   color: var(--muted-foreground);
@@ -635,10 +625,6 @@ h1 {
 .dialog .select {
   width: 100%;
 }
-.dialog .service {
-  display: flex;
-  justify-content: space-between;
-}
 .dialog h3 {
   margin-top: 10px;
   font-size: 16px;
@@ -709,7 +695,7 @@ body.expanded[data-page] #workspace > #stage {
     padding-top: 11px;
   }
   #brand img {
-    height: 38px;
+    height: 33px;
   }
   nav {
     bottom: 9px;
@@ -1658,7 +1644,17 @@ body[data-page="vocab"] #panel .card-header {
 .offer-line {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 2px;
+}
+/* As wide as a speaker, so that the signs of all bubbles stand in the same place. */
+.offer-line > svg {
+  flex: none;
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  color: var(--primary);
 }
 :is(#rows, #log) .offer-line .btn {
   flex: none;
@@ -1954,26 +1950,6 @@ body[data-page="vocab"] #panel .card-header {
   gap: 10px;
   align-items: center;
 }
-#providers .accordion-content {
-  display: grid;
-  gap: 12px;
-  padding: 8px 2px 14px;
-}
-#providers .form-field {
-  min-width: 0;
-}
-#providers .form-actions {
-  flex-wrap: wrap;
-}
-#providers .form-actions button {
-  flex: 1;
-}
-#providers input {
-  max-width: 100%;
-}
-#providers [role="alert"] {
-  color: #a12727;
-}
 #speech-status:not(:empty) {
   display: inline-block;
   background: rgb(14 18 32 / 0.76);
@@ -1993,17 +1969,6 @@ body[data-page="vocab"] #panel .card-header {
 :is(#rows, #log) :is([data-action^="listen-"], [data-action^="meaning-"]) svg {
   width: 16px;
   height: 16px;
-}
-#voice-picker summary {
-  cursor: pointer;
-  font-weight: 650;
-}
-#voice-options {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
 }
 @media (max-width: 480px) {
   #transport .btn[data-action="mic"] {
@@ -2246,6 +2211,7 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
   line-height: 1.35;
 }
 #abc {
+  container-type: inline-size;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -2316,11 +2282,13 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
   font-size: 11.5px;
   hyphens: auto;
 }
+.abc-word > div {
+  display: flex;
+  gap: 11px;
+}
 .abc-word img {
-  float: left;
   width: 84px;
   height: 56px;
-  margin-right: 11px;
   border-radius: 9px;
 }
 .abc-text {
@@ -2481,21 +2449,14 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
   padding: 0;
   list-style: none;
 }
-.abc-rules li .btn {
-  width: 100%;
-  height: 100%;
-  justify-content: flex-start;
-  gap: 9px;
-  padding: 9px 11px;
-  text-align: left;
-  white-space: normal;
+.abc-rules li {
+  padding: 9px 12px;
+  border: 1px solid var(--border);
 }
 .abc-rules li svg {
-  flex: none;
   color: var(--primary);
 }
 .abc-rules li strong {
-  display: block;
   font-size: 16px;
   line-height: 1.35;
 }
@@ -2665,14 +2626,8 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
     min-height: 0;
   }
 }
-@media (max-width: 560px) {
-  #panel .abc-head {
-    padding: 13px 14px 11px;
-  }
-  .tabs .btn {
-    padding: 0 10px;
-    font-size: 13px;
-  }
+/* Too narrow for five columns: a phone, or the panel beside the portrait in a small window. */
+@container (max-width: 540px) {
   #abc thead {
     position: absolute;
     width: 1px;
@@ -2709,6 +2664,15 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
   .abc-listen .btn {
     width: 38px;
     height: 38px;
+  }
+}
+@media (max-width: 560px) {
+  #panel .abc-head {
+    padding: 13px 14px 11px;
+  }
+  .tabs .btn {
+    padding: 0 10px;
+    font-size: 13px;
   }
   .cheer {
     padding-top: 60px;
@@ -2754,6 +2718,27 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
 @media (max-width: 365px) {
   #heading-note {
     font-size: 12px;
+  }
+}
+/* On a phone the vocabulary buttons stand beside the title only. The lines above and below it have the whole width. */
+@media (max-width: 520px) {
+  body[data-page="vocab"] #heading {
+    position: relative;
+  }
+  body[data-page="vocab"] #heading > div:last-child {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    padding: 0;
+    transform: translateY(-50%);
+  }
+  body[data-page="vocab"] #heading > div:last-child .btn {
+    height: 34px;
+  }
+}
+@media (max-width: 365px) {
+  body[data-page="vocab"] #heading-note {
+    font-size: 11px;
   }
 }
 /* On a laptop the keyboard needs the height. */
@@ -3006,7 +2991,7 @@ body[data-page="lessons"] #heading h1 {
 }
 @media (max-width: 365px) {
   #brand img {
-    height: 31px;
+    height: 27px;
   }
 }
 
@@ -3020,7 +3005,7 @@ body[data-page="lessons"] #heading h1 {
   padding: 9px 8px;
   border-radius: 10px;
 }
-.word-row:hover {
+.word-row:is(:hover, [aria-current]) {
   background: var(--accent);
 }
 .word-row .phrasing {
@@ -3041,7 +3026,7 @@ body[data-page="lessons"] #heading h1 {
   justify-content: center;
   vertical-align: middle;
 }
-.word-row .phrasing .keep {
+.word-row .phrasing :is(.keep, .stress) {
   color: inherit;
   font: inherit;
 }
@@ -3049,26 +3034,20 @@ body[data-page="lessons"] #heading h1 {
   width: 16px !important;
   height: 16px !important;
 }
-.word-row .btn[data-action^="listen-"] {
+.word-row .btn[data-wide] {
   position: static;
 }
-.word-row .btn[data-action^="listen-"]::after {
+.word-row .btn[data-wide]::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 10px;
 }
-.word-row .btn[data-action^="listen-"]:focus-visible {
+.word-row .btn[data-wide]:focus-visible {
   outline: none;
 }
-.word-row .btn[data-action^="listen-"]:focus-visible::after {
+.word-row .btn[data-wide]:focus-visible::after {
   outline: 2px solid var(--primary);
-}
-span.card-thumb {
-  display: grid;
-  place-items: center;
-  background: var(--accent);
-  color: var(--primary);
 }
 
 /* The microphone in the header looks the same as the one beside the text field */
