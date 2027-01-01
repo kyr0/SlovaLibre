@@ -10,6 +10,10 @@ which takes its data from Wiktionary (https://www.wiktionary.org) through DBnary
 Sources: https://download.wikdict.com/dictionaries/sqlite/2/de-ru.sqlite3
 and https://download.wikdict.com/dictionaries/sqlite/2/en-ru.sqlite3, loaded on 2027-01-01.
 License: Creative Commons Attribution-ShareAlike 3.0 Unported,
-https://creativecommons.org/licenses/by-sa/3.0/. de.dict and en.dict are available under the same license.
+https://creativecommons.org/licenses/by-sa/3.0/.
+The English meanings in de.dict and the German ones in en.dict also use OpenRussian, see above. Both files are therefore available under
+Creative Commons Attribution-ShareAlike 4.0 International, which the license of WikDict permits as its later version.
 Changes: scripts/dictionary/wikdict.ts keeps the more useful words, shortens each
 translation to one or two meanings, adds the inflected forms and compresses the result.
+scripts/dictionary/through-russian.ts finds the English meanings of German words and the German meanings of
+English words through their Russian ones.

@@ -11,7 +11,7 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await page.waitForSelector("#avatar[data-teacher=anya] canvas + img", { state: "attached", timeout: 45000 })
   await page.waitForSelector("#avatar img", { state: "detached" })
   await click("teacher-maxim")
-  assert.equal(await page.locator('#teacher [aria-selected="true"]').innerText(), "Maxim")
+  assert.equal(await page.locator('#teacher [aria-selected="true"]').innerText(), "Максим")
   await page.waitForSelector("#avatar[data-teacher=maxim] canvas", { timeout: 45000 })
   await click("lessons")
   await reads("Привет!", () => click("line-0"))

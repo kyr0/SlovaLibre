@@ -6,8 +6,8 @@ type Entry = { load: () => Promise<{ course: Course }>; /** The languages that e
 /** Every course that can be learned. */
 export const courses: Partial<Record<Language, Entry>> = {
   ru: { load: () => import("./ru"), from: ["en", "de"] },
-  de: { load: () => import("./de"), from: ["ru"] },
-  en: { load: () => import("./en"), from: ["ru"] },
+  de: { load: () => import("./de"), from: ["en", "ru"] },
+  en: { load: () => import("./en"), from: ["ru", "de"] },
 }
 /** The language that the learner studies. The page reads it once: another course needs a reload, so nothing of the old one stays. */
 const stored = globalThis.localStorage?.getItem("learning") ?? ""

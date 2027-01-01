@@ -479,7 +479,7 @@ export default {
   "Recognizes the language of a text": "Erkennt die Sprache eines Textes",
   "Pictures, words and font": "Bilder, Wörter und Schrift",
   "Illustrations, adapted. © Twitter and contributors": "Illustrationen, bearbeitet. © Twitter und Mitwirkende",
-  "Russian words under your messages": "Russische Wörter unter deinen Nachrichten",
+  "Russian words under your messages, and the link between German and English ones": "Russische Wörter unter deinen Nachrichten und die Brücke zwischen deutschen und englischen",
   "German and English words under your messages": "Deutsche und englische Wörter unter deinen Nachrichten",
   "Base of the 3D models of the teachers. The brand on Maxim’s jacket belongs to its owner": "Grundlage der 3D-Modelle der Lehrkräfte. Die Marke auf Maxims Jacke gehört ihrem Inhaber",
   "Icons": "Symbole",

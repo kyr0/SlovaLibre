@@ -1,5 +1,5 @@
 import { loadLfm, type Message } from "../../src/local/lfm"
-import { briefing, englishReply, knownTranslation, learnerPart, replyTokens, Tutor, type Turn } from "../../src/local/tutor"
+import { context, englishReply, instruction, learnerPart, replyTokens, Tutor, type Turn } from "../../src/local/tutor"
 import { interpreter } from "../../src/local/translate"
 import { loadTexts } from "../../src/i18n"
 import { usableAnswer } from "../../src/learning/followup"
@@ -12,15 +12,19 @@ export async function talk(talks: string[][], teacher: Teacher, level: Level) {
   const engine = await loadLfm({ signal, onProgress() {}, onDeviceLost() {} })
   const ask = async (messages: Message[], most?: number, greeted = false) => {
     let raw = ""
-    for await (const chunk of engine.generate(messages, { maxNewTokens: replyTokens, signal })) raw = chunk.text
-    return englishReply(raw, most, greeted)
+    let tokens = 0
+    for await (const chunk of engine.generate(messages, { maxNewTokens: replyTokens, signal })) {
+      raw = chunk.text
+      tokens++
+    }
+    return englishReply(raw, most, greeted, tokens < replyTokens)
   }
   const results: { user: string; reply: string; next?: string }[][] = []
   for (const lines of talks) {
-    const history: Turn[] = [{ user: "Hi, how are you?", reply: knownTranslation("Хорошо, спасибо! Что ты делаешь сегодня?", "en")!, teacher, complete: true }]
+    const history: Turn[] = []
     const result = []
     for (const user of lines) {
-      const reply = await ask(briefing(history, user, teacher, undefined, level, (m) => engine.encodePrompt(m).length), rules(level).sentences, true)
+      const reply = await ask(context(instruction(teacher, undefined, true, level), history, user, (m) => engine.encodePrompt(m).length), rules(level).sentences, history.length > 0)
       history.push({ user, reply, teacher, complete: true })
       result.push({ user, reply, next: usableAnswer(await ask(learnerPart(user, reply, level)), reply) })
     }
@@ -36,14 +40,16 @@ export async function speak(talks: string[][], teacher: Teacher, level: Level) {
   await loadTexts("en")
   const tutor = new Tutor(await loadLfm({ signal, onProgress() {}, onDeviceLost() {} }))
   const help = await interpreter("ru")
-  const results: { user: string; reply: string }[] = []
+  const results: { user: string; reply: string }[][] = []
   for (const lines of talks) {
     const history: Turn[] = []
+    const result = []
     for (const user of lines) {
       const { reply } = await tutor.reply(history, user, teacher, undefined, signal, () => {}, help, "m", level)
       history.push({ user, reply, teacher, complete: true })
-      results.push({ user, reply })
+      result.push({ user, reply })
     }
+    results.push(result)
   }
   await tutor.dispose()
   return results

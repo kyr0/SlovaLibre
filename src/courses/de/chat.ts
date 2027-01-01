@@ -1,9 +1,5 @@
-import { levels } from "../levels"
-import type { Chat, Exchange } from "../types"
-
-const good = "(?:gut|sehr gut|super|prima|toll|ganz gut|bestens|alles gut|alles klar|alles bestens|nicht schlecht|okay|ok)"
-const lead = "(?:(?:na|ja|danke|mir geht es|mir geht's|es geht mir|mir|also|auch|heute) )*"
-const back = "(?:und (?:dir|du|wie geht es dir|wie geht's dir|bei dir|ihnen|selbst))"
+import type { Level } from "../../learning/level"
+import type { Chat } from "../types"
 
 /** Verbs that change more than their ending after "du". */
 const irregular: Record<string, string> = {
@@ -30,29 +26,19 @@ export const informal = (text: string) =>
 /** Any letter that is not Latin. */
 const foreign = /(?=\p{L})\P{Script=Latin}/u
 
-/** A beginner hears short answers. Only A1 needs these: at B1 they made the answers shorter, and 5 of 11 lost their question. */
-const answers: Exchange[] = [
-  ["Was trinkst du?", "Ich trinke Tee, und du?"],
-  ["Hast du ein Auto?", "Nein, und du?"],
-  ["Was machst du jetzt?", "Ich lese ein Buch, und du?"],
-  ["Wo ist deine Katze?", "Sie ist zu Hause, und deine?"],
-]
-const questions: Exchange[] = [
-  ["Ich mag Suppe.", "Lecker, welche Suppe magst du?"],
-  ["Ich wohne in Rom.", "Schön, ist Rom groß?"],
-  ["Mir ist kalt.", "Oh nein, wo bist du?"],
-  ["Ich lerne Englisch.", "Gut, ist Englisch schwer?"],
-  ["Ich habe eine Schwester.", "Toll, wie alt ist sie?"],
-  ["Ich habe viel gearbeitet.", "Oh, bist du jetzt müde?"],
-  ["Ich habe eine Katze.", "Schön, ist die Katze groß?"],
-]
-/** Without a greeting before it, the model greets in every answer and repeats the learner. */
-const start: Exchange = ["Hallo, wie geht's?", "Gut, danke! Was machst du heute?"]
+const write: Record<Level, string> = {
+  A1: "einen kurzen Satz mit sehr einfachen Wörtern",
+  A2: "ein oder zwei kurze Sätze mit einfachen Wörtern",
+  B1: "zwei kurze Sätze wie in einer Textnachricht",
+  B2: "zwei oder drei Sätze wie in einer Textnachricht an einen Freund",
+}
 
 export const chat: Chat = {
-  levels,
-  system: ({ name, about }, _, level, scene) => `You are ${name}, ${about}. You are having a normal chat with a friend.${scene ? ` The scene is: ${scene}.` : ""} ${level} Answer in German, then always end with a new question.`,
-  examples: (asked, level) => [...(level === "A1" ? (asked ? answers : questions) : []), start],
+  system: ({ name }, gender, level, scene) =>
+    `Dein Name ist ${name}. Du bist ${gender === "f" ? "Lehrerin und wohnst in Berlin" : "ein junger Mann und wohnst in München"}. Du chattest mit einem Freund. Sag „ich“ über dich und „du“ über deinen Freund. Beantworte Fragen und frag nach dem, was dein Freund erzählt.${scene ? ` Die Szene ist: ${scene}.` : ""} Schreib ${write[level]}.`,
+  // The chat starts with the line on the screen. With the greeting in front the model mixes up "ich" and "du" less often.
+  examples: [["Hallo!", "Hallo! Lass uns reden!"]],
+  hello: /^\s*(?:Hallo|Hi|Hey|Guten (?:Morgen|Tag|Abend))(?:,? \p{Lu}\p{L}+)?(?:[!.,]+\s*|$)/u,
   fluent: true,
   translate: {
     en: { instruction: "Translate German to English. Output only the translation.", example: ["Ich mag Tee.", "I like tea."], foreign },
@@ -61,12 +47,6 @@ export const chat: Chat = {
     [/^(hi|hello|hallo|hey|guten (?:tag|morgen|abend)|moin|servus|привет|здравствуй|здравствуйте)$/u, "talk-greeting"],
     [/^((hallo )?wie geht(?: e)?s(?: dir)?|danke gut und dir|gut danke und dir)$/u, "talk-day"],
     [/^(vielen |danke )?(dank|danke)( dir| schön| sehr)?$/u, "talk-welcome"],
-  ],
-  asksHow: /wie geht(?: e)?s(?: dir)?$/,
-  feelings: [
-    [new RegExp(`^${lead}${good}(?: danke)? ${back}$`, "u"), "talk-day"],
-    [new RegExp(`^${lead}${good}(?: danke)?$`, "u"), "talk-glad"],
-    [new RegExp(`^${lead}(?:nicht so gut|nicht gut|schlecht|geht so|so lala|es geht)(?: ${back})?$`, "u"), "talk-sorry"],
   ],
   topics: [
     [/wie (heißt|heisst) du|dein name|your name|как тебя зовут/u, "hello-l0"],

@@ -64,20 +64,20 @@ export type Exchange = [said: string, reply: string]
 /** The first pattern that fits decides. The answers are names of lines in dialogues/. */
 export type Replies = [pattern: RegExp, line: string][]
 export type Chat = {
-  /** What a level means for the model, said about the learner. */
-  levels: Record<Level, string>
-  /** For a browser without a translator: the instruction, and examples of replies to a statement or to a question. */
-  system(tutor: Tutor, gender: Gender, level: string, scene?: string): string
-  examples(asked: boolean, level: Level): Exchange[]
+  /** For a browser without a translator: the instruction, and examples if the model hardly speaks the language. */
+  system(tutor: Tutor, gender: Gender, level: Level, scene?: string): string
+  examples: Exchange[]
+  /** A greeting at the start of an answer. The model likes to say hello again in the middle of a chat. */
+  hello?: RegExp
   /** The model speaks this language itself, so long answers make sense without a translator too. */
   fluent?: boolean
   /** How the model is asked to translate, with an example and letters that no translation has. */
   translate: Partial<Record<Native, { instruction: string; example: Exchange; foreign: RegExp }>>
   /** What the teacher answers to greetings and thanks. */
   greetings: Replies
-  /** The teacher asked how the learner is. Then these answers count. */
-  asksHow: RegExp
-  feelings: Replies
+  /** The teacher asked how the learner is. Then these answers count. Only a model that hardly speaks the language needs them. */
+  asksHow?: RegExp
+  feelings?: Replies
   /** What the teacher says about a few topics when the model has no answer, and what fits everywhere. */
   topics: Replies
   again: string
@@ -136,7 +136,7 @@ export type Course = {
   search: { analyzer: Analyzer; silent: ReadonlySet<string> }
   /** The worksheets load with the first visit of their view. */
   sheets(): Promise<{ title: Text; parts: Part[] }>
-  /** What the texts of the course mean. The explanations are written in English, so the English file only has the meanings. */
+  /** What the texts of the course mean. The explanations are written in one language, whose file only has the meanings. Every other file has both. */
   told: Partial<Record<Native, () => Promise<{ default: Record<string, string> }>>>
   notes: Partial<Record<Native, () => Promise<{ default: Notes }>>>
 }

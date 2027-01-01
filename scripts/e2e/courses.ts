@@ -3,8 +3,8 @@ import { run, saidText, solve } from "./page"
 
 /** What a learner meets in each course: tutors, first letter and word, first line, and a sentence for the microphone. */
 const courses = {
-  de: { tutors: ["Мари", "Михи"], letters: 30, word: "Apfel", hello: "Hallo!", said: "de:Hallo!", files: "de/" },
-  en: { tutors: ["Мэри", "Макс"], letters: 26, word: "apple", hello: "Hi!", said: "Hi!", files: "en/" },
+  de: { tutors: ["Marie", "Michi"], letters: 30, word: "Apfel", hello: "Hallo!", said: "de:Hallo!", files: "de/" },
+  en: { tutors: ["Mary", "Max"], letters: 26, word: "apple", hello: "Hi!", said: "Hi!", files: "en/" },
 }
 
 // A Russian speaker learns German, then English, then looks at Russian. Each course keeps its own progress.
@@ -89,7 +89,7 @@ await run("courses", { size: { width: 1280, height: 800 }, locale: "ru-RU" }, as
     await noOverflow()
   }
 
-  // Each course has its own progress. German still has its point, and Russian, now explained in English, starts at zero.
+  // Each course has its own progress. German still has its point.
   await choose("ru", "de")
   await page.waitForSelector("#abc")
   assert.equal(await points(), 1)
@@ -97,10 +97,56 @@ await run("courses", { size: { width: 1280, height: 800 }, locale: "ru-RU" }, as
   await page.waitForSelector("#abc")
   assert.equal(await points(), 1)
   assert.deepEqual(await page.locator('#teacher [role="tab"]').allInnerTexts(), courses.de.tutors)
+  const inLatin = async () => {
+    const shown = await page.evaluate(() => [document.body.innerText, ...Array.from(document.querySelectorAll("[aria-label], [title], [placeholder]"), (at) => ["aria-label", "title", "placeholder"].map((name) => at.getAttribute(name) ?? "").join(" "))].join("\n"))
+    assert.equal(/.*\p{Script=Cyrillic}.*/u.exec(shown)?.[0], undefined)
+  }
+  // English explains German too, and German explains English. The progress stays, and no Russian is left anywhere.
+  for (const [native, language, check] of [["en", "de", "Check"], ["de", "en", "Prüfen"]] as const) {
+    // German is open already, and only another course reloads the page.
+    await choose(native, language === "de" ? undefined : language)
+    // A notice from before the switch still shows in Russian for a moment.
+    await page.reload()
+    await page.waitForSelector(`html[lang=${native}] #abc`)
+    assert.deepEqual(await page.locator('#teacher [role="tab"]').allInnerTexts(), courses[language].tutors)
+    assert.equal(await points(), 1)
+    for (const tab of ["rules", "numbers", "clock", "prices", "letters"]) {
+      await click("tab-" + tab)
+      await page.waitForSelector(`[data-action="tab-${tab}"][aria-selected="true"]`)
+      await inLatin()
+      await noOverflow()
+    }
+    await click("lessons")
+    await quiet()
+    await inLatin()
+    await click("vocab")
+    await page.waitForSelector("#panel [data-action=grade-good], #panel [data-action=reveal], #panel [data-action=take-0]")
+    await inLatin()
+    await click("exercises")
+    for (const part of ["letters", "a1", "a2", "b1", "b2"]) {
+      await click("part-" + part)
+      await inLatin()
+    }
+    await click("part-a1")
+    await click("sheet-open-a1-02")
+    const sheet = page.locator("#sheet-area .worksheet")
+    await sheet.locator(".ws-practice-score").waitFor()
+    await inLatin()
+    await solve(sheet)
+    assert.equal(await sheet.locator(".ws-practice-button[data-main]").innerText(), check)
+    // The test that began in Russian goes on in the other language.
+    await click("tests")
+    await inLatin()
+    await click("test-resume")
+    await page.waitForSelector(".test-count")
+    await inLatin()
+  }
+
+  // Russian, now explained in English, starts at zero.
   await choose("en", "ru")
   await page.waitForSelector("#abc")
   assert.equal(await points(), 0)
-  assert.deepEqual(await page.locator('#teacher [role="tab"]').allInnerTexts(), ["Masha", "Maxim"])
+  assert.deepEqual(await page.locator('#teacher [role="tab"]').allInnerTexts(), ["Маша", "Максим"])
   // The file with the progress holds all courses.
   const download = page.waitForEvent("download")
   await setting(() => click("progress-save"))

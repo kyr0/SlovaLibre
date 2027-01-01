@@ -18,8 +18,9 @@ const { languages } = await import("../src/languages")
 const problems: string[] = []
 const check = (fine: unknown, problem: string) => void (fine || problems.push(problem))
 for (const lang of from) await loadTexts(lang)
-// A learner of another language reads its letters only in the course itself.
-const foreign = (text: string) => /\p{Script=Cyrillic}/u.test(text) !== (from[0] === "ru")
+const cyrillic = (text: string) => /\p{Script=Cyrillic}/u.exec(text)
+/** A learner who does not read Russian meets Cyrillic letters only as the words of the Russian course. */
+const unread = (text: string, lang: string) => lang !== "ru" && language !== "ru" && cyrillic(text) && text.slice(Math.max(0, cyrillic(text)!.index - 30)).slice(0, 80)
 
 const { firstWords, highlights, lessons, picture, phrases, sentenceOf, spokenLines, words } = await import("../src/learning/content")
 const { letters, letterWords } = await import("../src/learning/alphabet")
@@ -41,7 +42,7 @@ for (const { id, text } of words) {
 const everything = [...phrases, ...letterWords, ...tables.flatMap((table) => table.words), ...rules.flatMap((rule) => rule.examples)]
 for (const p of everything) {
   check(target.knows(p.text) || /\d/.test(p.text), `words: "${p.text}" has letters of another language`)
-  for (const lang of from) check(meaning(p, lang) && foreign(meaning(p, lang)) === (lang === "ru" && from[0] !== "ru"), `words: no meaning of "${p.text}" in ${lang}: ${meaning(p, lang)}`)
+  for (const lang of from) check(meaning(p, lang) && !!cyrillic(meaning(p, lang)) === (lang === "ru"), `words: no meaning of "${p.text}" in ${lang}: ${meaning(p, lang)}`)
 }
 for (const p of [...words, ...letterWords, ...tables.flatMap((table) => table.words)]) check(existsSync("public" + picture(p)), `pictures: ${picture(p)} for "${p.text}" is missing, run bun scripts/illustrate.ts ${language}`)
 check(firstWords.length >= 240, `words: only ${firstWords.length} first words`)
@@ -64,9 +65,11 @@ for (const { letter, hint, words } of letters) {
   for (const word of words) check(word.text.toLowerCase().includes(letter.toLowerCase()), `letters: "${word.text}" has no ${letter}`)
 }
 for (const { title, text, examples } of rules) check(text && examples.length > 1, `rules: "${title}" needs a text and two examples`)
+const explained = [...letters.map(({ hint }) => hint), ...rules.flatMap(({ title, text, examples }) => [title, text, ...examples.map(({ sound }) => `[${sound}]`)]), ...tables.flatMap((table) => table.groups.map(({ rule }) => rule))]
+for (const lang of from) for (const text of explained) check(!unread(told(text, lang), lang), `letters: no text in ${lang} for "${text}"`)
 for (const table of tables) check(table.groups.length > 2 && table.groups.every(({ rule, words }) => rule && words.length), `tables: ${table.id} lacks a rule or rows`)
 for (const { id } of praises) check(script.texts.has(id), `praise: ${id} is missing`)
-for (const pattern of [...course.chat.greetings, ...course.chat.feelings, ...course.chat.topics]) check(script.texts.has(pattern[1]), `chat: no line ${pattern[1]}`)
+for (const pattern of [...course.chat.greetings, ...(course.chat.feelings ?? []), ...course.chat.topics]) check(script.texts.has(pattern[1]), `chat: no line ${pattern[1]}`)
 check(cardOfWinner(), `winner: "${course.winner}" has no card`)
 function cardOfWinner() {
   return words.some((word) => word.text === course.winner)
@@ -80,7 +83,7 @@ if (wanted("files")) {
   const { sceneries } = await import("../src/sceneries")
   const files = [
     `dictionary/${language}.dict`,
-    ...(["f", "m"] as const).flatMap((teacher) => [`avatar/${course.tutors[teacher].files}.glb.br`, `avatar/${course.tutors[teacher].files}.webp.br`, ...praises.map((praise) => praiseClip(praise, teacher))]),
+    ...(["f", "m"] as const).flatMap((teacher) => [`avatar/${course.tutors[teacher].files}.glb.br`, `avatar/${course.tutors[teacher].files}.webp.br`, `backdrops/${course.tutors[teacher].id}.webp`, ...praises.map((praise) => praiseClip(praise, teacher))]),
     ...(sceneries[language] ?? []).map((name) => `scenery/${name}.svg`),
   ]
   check((sceneries[language]?.length ?? 0) >= 20, `files: only ${sceneries[language]?.length ?? 0} sceneries`)
@@ -111,6 +114,7 @@ for (const sheet of parts.flatMap(({ id, sheets }) => (wanted(id) ? sheets : [])
       problems.push(`worksheets: ${sheet.id}: ${(error as Error).message}`)
       continue
     }
+    check(!unread(html, lang), `worksheets: ${sheet.id} has no text in ${lang}: ${unread(html, lang)}`)
     check(!html.includes("undefined"), `worksheets: ${sheet.id} shows "undefined": ${/.{60}undefined/s.exec(html)?.[0]}`)
     const groups = new Map<string, number>()
     for (const [, correct, name] of html.matchAll(/<label class="ws-choice" (data-correct)?[^>]*><input type="radio" name="([^"]+)"/g)) groups.set(name, (groups.get(name) ?? 0) + (correct ? 1 : 0))
@@ -127,7 +131,11 @@ for (const sheet of parts.flatMap(({ id, sheets }) => (wanted(id) ? sheets : [])
     }
     for (const [, file] of html.matchAll(/(?:src|href)="(pictures[^"]+)"/g)) check(existsSync("public/" + file), `worksheets: ${sheet.id}: no picture ${file}`)
   }
-if (!only.length) for (const lang of from) check(!frontPage(exercises, lang).includes("undefined"), "worksheets: the title page shows undefined")
+if (!only.length)
+  for (const lang of from) {
+    const page = frontPage(exercises, lang)
+    check(!page.includes("undefined") && !unread(page, lang), `worksheets: the title page lacks a text in ${lang}`)
+  }
 
 // Tests
 const { questionsOf } = await import("../src/tests/questions")
@@ -153,8 +161,12 @@ for (const level of wanted("tests") ? levelIds : [])
       check(question.accepts(answer, false), `tests: ${question.id} rejects its own answer "${answer}"`)
       if (question.input === "speak") check(question.accepts(answer, true), `tests: ${question.id} rejects its own spoken answer "${answer}"`)
       if (question.input !== "choice") check(!question.accepts(spokenForm("xyz").join(), false), `tests: ${question.id} accepts nonsense`)
-      const shown = question.options?.map((option) => ("text" in option ? option.text : told(option.say, from[0])))
-      if (shown) check(new Set(shown).size === shown.length, `tests: ${question.id} has two equal options: ${shown.join(" / ")}`)
+      for (const lang of from) {
+        const shown = question.options?.map((option) => ("text" in option ? option.text : told(option.say, lang)))
+        if (shown) check(new Set(shown).size === shown.length, `tests: ${question.id} has two equal options in ${lang}: ${shown.join(" / ")}`)
+        for (const text of [question.ask, question.meaning, ...(question.options ?? [])])
+          if (text && "say" in text) check(!unread(told(text.say, lang), lang), `tests: ${question.id} has no text in ${lang}: ${text.say}`)
+      }
     }
   }
 console.log(problems.slice(0, 200).join("\n") || `The course in ${t(languages[course.language].english, undefined, "en")} ${only.length ? `has no problems in ${only.join(", ")}` : "is complete"}.`)

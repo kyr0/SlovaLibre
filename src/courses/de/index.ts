@@ -24,8 +24,8 @@ export const course: Course = {
   language: "de",
   target: { ...target, inside: (words) => words.replace(/^\p{L}+/u, (word) => (word !== "Sie" && small.has(word.toLowerCase()) ? word.charAt(0).toLowerCase() + word.slice(1) : word)) },
   tutors: {
-    f: { id: "marie", name: "Marie", files: "de/female", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a teacher from Berlin" },
-    m: { id: "michi", name: "Michi", files: "de/male", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a young man from Munich" },
+    f: { id: "marie", name: "Marie", files: "de/female", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a teacher and live in Berlin" },
+    m: { id: "michi", name: "Michi", files: "de/male", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a young man and live in Munich" },
   },
   changes,
   highlights,
@@ -43,6 +43,6 @@ export const course: Course = {
   winner: "super",
   search: { analyzer, silent: new Set([...(analyzer.stopWords ?? []).map(target.loose).filter((word) => !telling.includes(word)), ...empty]) },
   sheets: () => import("./sheets"),
-  told: { ru: () => import("./told/ru") },
-  notes: { ru: () => import("./told/ru-notes") },
+  told: { ru: () => import("./told/ru"), en: () => import("./told/en") },
+  notes: { ru: () => import("./told/ru-notes"), en: () => import("./told/en-notes") },
 }

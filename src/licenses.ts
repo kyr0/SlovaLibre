@@ -23,7 +23,7 @@ export const licenses: { title: Key; entries: Entry[] }[] = [
     title: "Pictures, words and font",
     entries: [
       { name: "Twemoji", use: "Illustrations, adapted. © Twitter and contributors", license: "CC BY 4.0", source: "https://github.com/jdecked/twemoji" },
-      { name: "OpenRussian", use: "Russian words under your messages", license: "CC BY-SA 4.0", source: "https://github.com/Badestrand/russian-dictionary", text: "dictionary/NOTICE.txt" },
+      { name: "OpenRussian", use: "Russian words under your messages, and the link between German and English ones", license: "CC BY-SA 4.0", source: "https://github.com/Badestrand/russian-dictionary", text: "dictionary/NOTICE.txt" },
       { name: "WikDict, Wiktionary", use: "German and English words under your messages", license: "CC BY-SA 3.0", source: "https://www.wikdict.com", text: "dictionary/NOTICE.txt" },
       { name: "MPFB, TalkingHead", use: "Base of the 3D models of the teachers. The brand on Maxim’s jacket belongs to its owner", license: "CC0", source: "https://github.com/met4citizen/TalkingHead", text: "avatar/NOTICE.txt" },
       { name: "Lucide", use: "Icons", license: "ISC", source: "https://lucide.dev", text: "licenses/lucide.txt" },

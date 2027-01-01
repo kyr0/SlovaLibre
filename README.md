@@ -8,9 +8,9 @@ Learn Russian, German or English by speaking. A tutor in 3D talks with you, list
 
 | You learn | Explained in | Your tutors |
 | --- | --- | --- |
-| Russian | English or German | Masha and Maxim |
-| German | Russian | Marie and Michi |
-| English | Russian | Mary and Max |
+| Russian | English or German | Маша (Masha) and Максим (Maxim) |
+| German | English or Russian | Marie and Michi |
+| English | Russian or German | Mary and Max |
 
 Choose the languages at the top right. Each course has its own progress.
 

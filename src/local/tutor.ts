@@ -1,6 +1,7 @@
 import { course } from "../courses/chosen"
+import { persona } from "../courses/levels"
 import type { Exchange } from "../courses/types"
-import { lessonTitle, meaning, meanings, told } from "../i18n"
+import { inLanguage, lessonTitle, meaning, meanings, told } from "../i18n"
 import type { Language, Native } from "../languages"
 import { lessons, spokenLines, type Lesson } from "../learning/content"
 import { teachers, version, type Teacher } from "../learning/dialogue"
@@ -31,22 +32,18 @@ export type Turn = {
 
 const exchanges = (pairs: Exchange[] = []): Message[] => pairs.flatMap(([user, reply]) => [{ role: "user", content: user }, { role: "assistant", content: reply }])
 /**
- * One plain instruction and one for the level. The model knows English best, so with an interpreter it speaks English. It reads the
- * language of the course well enough to follow the level. The last sentence keeps it from switching to that language.
- * Examples show it how to speak at A1. Without an interpreter it needs them to say anything at all.
+ * Who the tutor is and how to speak at this level. With an interpreter the model speaks English, which it knows best.
+ * Otherwise it speaks the language of the course, with a few examples where it hardly can.
  */
-export function instruction(teacher: Teacher, scene?: Lesson, english = false, level: Level = "A1", asked = false): Message[] {
-  const { instruction, examples } = rules(level)
+export function instruction(teacher: Teacher, scene?: Lesson, english = false, level: Level = "A1"): Message[] {
   const tutor = teachers[teacher]
-  if (english)
-    return [
-      {
-        role: "system",
-        content: `You are ${told(tutor.name, "en")}, ${tutor.about}. You are having a normal chat with a friend.${scene ? ` The scene is: ${lessonTitle(scene, "en")}.` : ""} ${instruction} Answer in English, then always end with a new question.`,
-      },
-      ...exchanges(asked ? examples?.asked : examples?.said),
-    ]
-  return [{ role: "system", content: chat.system(tutor, teacher, instruction, scene?.title) }, ...exchanges(chat.examples(asked, level))]
+  if (english) {
+    const system: Message = { role: "system", content: persona(told(tutor.name, "en"), tutor, level, scene && lessonTitle(scene, "en")) }
+    // The learner sees this line before the first message. With the greeting in front of it the model seldom repeats what the learner says.
+    // A scene has an opening of its own.
+    return scene ? [system] : [system, ...exchanges([["Hi!", "Hi! " + inLanguage(saying("welcome"), "en")]])]
+  }
+  return [{ role: "system", content: chat.system(tutor, teacher, level, scene?.title) }, ...exchanges(chat.examples)]
 }
 
 // Never add translations, abandoned turns or learner-supplied template delimiters.
@@ -81,30 +78,10 @@ export function context(
   return messages
 }
 
-/** Stands before the first message in the English course. */
-const hello: Turn = { user: "Hi, how are you?", reply: "Fine, thanks! What are you doing today?", teacher: "f", complete: true }
-
-/**
- * What the English-speaking model gets: the instruction, the chat as far as it fits, and the new message.
- * The small model mixes up what it was told with its examples. Before a question about the learner it therefore hears the facts again.
- */
-export function briefing(earlier: Turn[], said: string, teacher: Teacher, scene: Lesson | undefined, level: Level, count: (messages: Message[]) => number) {
-  // VERIFIED: After an exchange of greetings 43 of 44 English answers ended with a question. Without one it was 4 of 7 at A1, with this prepared one 5 of 7.
-  const past = earlier.length || !chat.fluent ? earlier : [hello]
-  const asked = said.includes("?")
-  const facts = asked && /\b(?:I|me|my|mine|we|us|our)\b/iu.test(said) ? past.map(({ user }) => user).filter((text) => text && !text.includes("?") && !greeting.test(text)).slice(-6) : []
-  return nudged(instruction(teacher, scene, true, level, asked), past, [...facts, said].join(" "), asked ? undefined : rules(level).nudge, count)
-}
-/** Ask for a question after each statement. The examples carry the request too, so the model answers in their easy words. */
-function nudged(opening: Message[], past: Turn[], said: string, nudge: string | undefined, count: (messages: Message[]) => number) {
-  const add = (text: string) => (nudge ? `${text} ${nudge}` : text)
-  return context(opening.map((message) => (message.role === "user" ? { ...message, content: add(message.content) } : message)), past, add(said), count)
-}
-
 /** The same chat from the other side. */
 export const learnerPart = (said: string, reply: string, level: Level): Message[] => [
   { role: "system", content: `You are Alex, ${chat.learner}. You are having a normal chat with a friend. Use one very short and simple sentence.` },
-  ...exchanges(rules(level).examples?.learner),
+  ...exchanges(rules(level).learner),
   ...(said ? [{ role: "assistant" as const, content: clean(said) }] : []),
   { role: "user", content: clean(reply) },
 ]
@@ -129,11 +106,11 @@ const pick = (replies: [RegExp, string][], text: string) => {
   return id === undefined ? undefined : saying(id)
 }
 
-/** Every chat starts like this, so the answer has to be right. `before` is what the teacher said last. */
+/** What every chat starts with, for a model that hardly speaks the language. `before` is what the teacher said last. */
 export function smallTalk(input: string, before = "") {
   const text = key(input)
   // "Good" answers many questions, so it depends on the one before.
-  return pick(chat.greetings, text) ?? (chat.asksHow.test(key(before)) ? pick(chat.feelings, text) : undefined)
+  return pick(chat.greetings, text) ?? (chat.feelings && chat.asksHow?.test(key(before)) ? pick(chat.feelings, text) : undefined)
 }
 /**
  * The small model sometimes announces an answer ("Here is an example") instead of giving one.
@@ -159,19 +136,21 @@ export function practiceReply(input: string, teacher: Teacher, scene?: Lesson) {
 }
 
 const nameTag = (names: string[]) => new RegExp(`^\\s*(?:${names.join("|")}):\\s*`, "iu")
+const capital = (text: string) => text.replace(/^\p{Ll}/u, (first) => first.toUpperCase())
 const ownNames = nameTag(Object.values(teachers).map(({ name }) => name))
 /**
  * What the voice can read of a text that the model is still writing. It revises all of it when a token splits a UTF-8 character.
  * `most` is the number of sentences, `longest` the number of words. A sentence that makes the answer too long stays away.
  */
-export function speakable(raw: string, most = 2, longest = 16) {
-  const text = raw
+export function speakable(raw: string, most = 2, longest = 16, greeted = false) {
+  const named = raw
     .normalize("NFC")
     .replaceAll("\u0301", "")
     .replace(/\uFFFD+$/u, "")
     .replaceAll("*", "")
     .replace(ownNames, "")
     .trimStart()
+  const text = greeted && chat.hello?.test(named) ? capital(named.replace(chat.hello, "")) : named
   const valid = text.split(chat.foreign, 1)[0]
   const count = (text: string) => text.trim().split(/\s+/).length
   const finished = /^(?:[^.!?]+[.!?]+)*/u.exec(valid)![0].match(/[^.!?]+[.!?]+/gu)?.slice(0, most) ?? []
@@ -182,25 +161,17 @@ export function speakable(raw: string, most = 2, longest = 16) {
 }
 
 const greeting = /^\s*(?:(?:hi|hey|hello|good (?:morning|afternoon|evening|day))(?: there| again|,? my friend)?[!.,]+\s*)+/iu
-/**
- * The model's English up to its first question, without a name tag and further paragraphs. It often says more than `most` sentences.
- * Then its question stays, because it keeps the chat going. If only one is allowed, both become one: "Good, what did you do?"
- * Where that gets too long for a beginner, the question alone is enough.
- */
-export function englishReply(raw: string, most = 2, greeted = false) {
-  const text = raw.replaceAll("*", "").replace(nameTag([...Object.values(teachers).map(({ name }) => told(name, "en")), "Alex"]), "").split("\n", 1)[0]
+/** The model's first sentences, without a name tag, further paragraphs and the phrases of a service desk. */
+export function englishReply(raw: string, most = 2, greeted = false, ended = false) {
+  const [line, ...more] = raw.replaceAll("*", "").replace(nameTag([...Object.values(teachers).map(({ name }) => told(name, "en")), "Alex"]), "").trim().split(/\s*\n/)
+  // "Masha" is a whole answer. A text that stops at the limit of tokens is not.
+  const text = line && (ended || more.length) && !/[.!?]["”]?$/.test(line) ? line + "." : line
   // The model likes to say hello again. That would take the place of its answer.
-  const fresh = greeted ? text.replace(greeting, "").replace(/^\p{Ll}/u, (first) => first.toUpperCase()) : text
-  // A friend does not talk like a service desk.
-  const said = fresh.replace(/,? (?:but )?I can(?:'|’)?(?:t|not) (?:help|assist)[^.!?]*/iu, "").match(/(?:[^.!?]|\.(?=\d))+[.!?]+/gu)?.map((part) => part.trim()).filter((part) => !/anything else|(?:help|assist) (?:you )?with|feel free/iu.test(part)) ?? []
-  const question = said.slice(0, 4).findIndex((part) => part.includes("?"))
-  if (question < most) return said.slice(0, question < 0 ? most : question + 1).join(" ")
-  if (most === 1) {
-    const both = said[0].replace(/[.!]+$/, ", ") + said[question][0].toLowerCase() + said[question].slice(1)
-    return both.split(" ").length > 8 ? said[question] : both
-  }
-  return [...said.slice(0, most - 1), said[question]].join(" ")
+  const fresh = greeted ? capital(text.replace(greeting, "")) : text
+  const said = fresh.match(/(?:[^.!?]|\.(?=\d))+[.!?]+/gu)?.map((part) => part.trim()) ?? []
+  return said.filter((part) => !service.test(part)).slice(0, most).join(" ")
 }
+const service = /anything else|(?:help|assist) (?:you )?with|feel free|let me know|i can(?:'|’)?(?:t|not) (?:help|assist)|if you (?:have any|ever) /iu
 
 export function translatedText(raw: string, lang: Native) {
   const text = raw
@@ -222,7 +193,7 @@ export function translatedText(raw: string, lang: Native) {
 
 const foreign = /(?=\p{L})\P{Script=Latin}/u
 /** The reply of a turn in English, if it is known without a translator. */
-const inEnglish = (turn: Turn) => turn.translations?.en ?? knownTranslation(turn.reply, "en")
+const knownEnglish = (turn: Turn) => turn.translations?.en ?? knownTranslation(turn.reply, "en")
 
 /** Enough for three long sentences. */
 export const replyTokens = 90
@@ -269,7 +240,8 @@ export class Tutor {
     return this.run(signal, async () => {
       // The small model loses the thread of a scene. As long as the learner follows it, the script answers.
       const line = scene && answerTo(scene, history, input)
-      const ready = line ?? smallTalk(input, history.at(-1)?.reply)
+      // In a fluent chat each answer comes from the model, or the same two sentences would open every conversation.
+      const ready = line ?? (chat.fluent || interpreter ? undefined : smallTalk(input, history.at(-1)?.reply))
       if (ready) {
         update(ready.text)
         return { reply: ready.text, practice: false, translations: meanings(ready) }
@@ -281,14 +253,13 @@ export class Tutor {
           return reply
         }
       }
-      const asked = input.includes("?")
-      const messages = nudged(instruction(teacher, scene, false, level, asked), history, input, asked || !chat.fluent ? undefined : rules(level).nudge, (m) => this.engine.encodePrompt(m).length)
+      const messages = context(instruction(teacher, scene, false, level), history, input, (m) => this.engine.encodePrompt(m).length)
       let reply = ""
       let interrupted = false
       const most = Math.max(2, rules(level).sentences)
       for await (const chunk of this.engine.generate(messages, { maxNewTokens: chat.fluent ? replyTokens : 64, signal })) {
         signal.throwIfAborted()
-        const next = chat.fluent ? speakable(chunk.text, most, 12 * most) : speakable(chunk.text)
+        const next = chat.fluent ? speakable(chunk.text, most, 12 * most, history.some((turn) => turn.complete)) : speakable(chunk.text)
         const kept = beforeAnnouncement(next.text)
         if (kept !== undefined) {
           reply = kept
@@ -312,11 +283,13 @@ export class Tutor {
   /** The model's whole answer. */
   private async ask(messages: Message[], signal: AbortSignal, most?: number, greeted?: boolean) {
     let raw = ""
+    let tokens = 0
     for await (const chunk of this.engine.generate(messages, { maxNewTokens: replyTokens, signal })) {
       signal.throwIfAborted()
       raw = chunk.text
+      tokens++
     }
-    return englishReply(raw, most, greeted)
+    return englishReply(raw, most, greeted, tokens < replyTokens)
   }
 
   private async interpreted(
@@ -335,10 +308,10 @@ export class Tutor {
       return known
     }
     const past = await Promise.all(
-      history.filter((turn) => turn.complete).map(async (turn) => ({ ...turn, user: await english(turn.user), reply: inEnglish(turn) ?? (await english(turn.reply)) })),
+      history.filter((turn) => turn.complete).map(async (turn) => ({ ...turn, user: await english(turn.user), reply: knownEnglish(turn) ?? (await english(turn.reply)) })),
     )
     const said = await english(input)
-    const messages = briefing(past, said, teacher, scene, level, (m) => this.engine.encodePrompt(m).length)
+    const messages = context(instruction(teacher, scene, true, level), past, said, (m) => this.engine.encodePrompt(m).length)
     const en = await this.ask(messages, signal, rules(level).sentences, past.length > 0)
     // The translator would garble a stray answer in another language.
     if (!en || foreign.test(en)) return undefined
@@ -352,7 +325,7 @@ export class Tutor {
   /** What the learner could answer. The model plays the learner, and only the last exchange counts, not the topic before it. */
   suggest(turn: Turn, signal: AbortSignal, interpreter: Interpreter, level: Level): Promise<Phrase | undefined> {
     return this.run(signal, async () => {
-      const [said, reply] = await Promise.all([interpreter.english(turn.user), inEnglish(turn) ?? interpreter.english(turn.reply)])
+      const [said, reply] = await Promise.all([interpreter.english(turn.user), knownEnglish(turn) ?? interpreter.english(turn.reply)])
       const en = usableAnswer(await this.ask(learnerPart(said, reply, level), signal), reply)
       const spoken = en && (await interpreter.taught(en))
       const text = spoken && turn.teacher === "f" ? target.toWoman(spoken) : spoken

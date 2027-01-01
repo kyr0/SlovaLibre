@@ -11,7 +11,7 @@ await run("quick", {}, async ({ page, url, click, choose, quiet, rehearse, say, 
   const notes = page.locator("#rows .quick")
   const on = () => page.locator("#lesson-composer[data-quick]").count()
   const button = page.locator('[data-action="quick"]')
-  const russian = () => notes.last().locator('[lang="ru"]').evaluate((e) => [...e.querySelectorAll("rt")].map((note) => note.textContent))
+  const russian = () => notes.last().locator('p[lang="ru"]').evaluate((e) => [...e.querySelectorAll("rt")].map((note) => note.textContent))
   // It stands left of the switch for the translations.
   const left = (target: string) => page.locator(target).evaluate((e) => e.getBoundingClientRect().left)
   assert((await left('[data-action="quick"]')) < (await left('label[for="translation"]')))
@@ -31,7 +31,7 @@ await run("quick", {}, async ({ page, url, click, choose, quiet, rehearse, say, 
   assert.deepEqual([await on(), await field.inputValue()], [0, "Прив"])
   assert.equal(await notes.count(), 1)
   assert.equal(await page.locator(".reply, .retry").count(), 0)
-  assert.match(await notes.locator(".message-header").innerText(), /Mascha\s*Schnellübersetzung/)
+  assert.match(await notes.locator(".message-header").innerText(), /Маша\s*Schnellübersetzung/)
   assert.deepEqual(await russian(), ["mir", "kalt"])
   assert.equal(await notes.locator(".message[data-align=end]").count(), 0)
   // It stands before the line that the learner says next, and the portrait shows it as well.

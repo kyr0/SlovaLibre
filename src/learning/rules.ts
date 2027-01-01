@@ -7,6 +7,7 @@ import { target, wordId } from "./token"
  * `sound` stays empty where the word sounds as written.
  * VERIFIED: The Russian course writes it in Cyrillic letters with ’ for a soft consonant, as the page explains. This is the script
  * that the page teaches, while Latin letters stand for different sounds in English and German, and IPA would be a third script.
+ * The German and the English course write it as the learner reads: `[sound]` with its brackets is a text in told/, which may name another spelling.
  */
 export type Example = Phrase & { stressed: string; sound: string }
 export type Rule = { title: string; text: string; examples: Example[] }

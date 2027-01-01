@@ -43,7 +43,8 @@ The results are in the repository. Run these scripts only after a change.
 - `bun scripts/illustrate.ts` writes the pictures in `public/pictures` and `public/scenes`. `scripts/header-art.ts` draws the header pictures, `scripts/sheet-art.ts` numbers, clocks and money.
 - `bun scripts/scenery.ts` draws the sceneries behind the page. Each course has a file in `scripts/scenery/`, and `scripts/scenery-art.ts` holds the parts, such as domes and trees.
 - `bun scripts/praise.ts de` records the praise of both tutors with the voices of the app. It needs `lame` and a finished build. It prints what the speech recognition understood.
-- `bun scripts/dictionary/wikdict.ts de de-ru.sqlite3` builds the German dictionary from a WikDict database, and `en` with `en-ru.sqlite3` the English one. `bun scripts/dictionary/openrussian.ts` builds the Russian one.
+- `bun scripts/dictionary/wikdict.ts de de-ru.sqlite3 en-ru.sqlite3` builds the German dictionary from WikDict databases, and `en en-ru.sqlite3 de-ru.sqlite3` the English one. `bun scripts/dictionary/openrussian.ts` builds the Russian one. The other two need it to connect German and English, so build that first.
+- `bun scripts/backdrop.ts mary` has the place behind a tutor painted. It needs a signed-in [Codex](https://github.com/openai/codex) command line and `cwebp`, and it sends only the description in the script.
 - `sh tutor_models/make.sh` builds the tutors for German and English. [tutor_models](tutor_models/README.md) explains the steps.
 
 ## Publish the site

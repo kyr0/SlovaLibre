@@ -18,9 +18,9 @@ export const course: Course = {
   target,
   tutors: {
     // Masha's upper lip rises further. Higher teeth fill the gap instead of gums. Without a smile she would look stern.
-    f: { id: "anya", name: "Маша", files: "ru/female", look: { teeth: 0.0035, lower: 0, warmth: 0.2 }, about: "a teacher from Moscow" },
+    f: { id: "anya", name: "Маша", files: "ru/female", look: { teeth: 0.0035, lower: 0, warmth: 0.2 }, about: "a teacher and live in Moscow" },
     // Maxim lowers his head a little. Moving the camera down brings his eyes to the same row. He smiles in the model.
-    m: { id: "maxim", name: "Максим", files: "ru/male", look: { teeth: 0, lower: 60, warmth: 0 }, about: "a young man from Moscow" },
+    m: { id: "maxim", name: "Максим", files: "ru/male", look: { teeth: 0, lower: 60, warmth: 0 }, about: "a young man and live in Moscow" },
   },
   highlights,
   lexicon,

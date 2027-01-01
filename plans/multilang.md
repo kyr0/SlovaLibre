@@ -16,7 +16,7 @@ Each open one has a recommendation, so a plain "yes" is enough.
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| 1 | Which pairs come first? | Russian speakers learn German and English. German for English speakers and the reverse come later. The dialogues would already fit, but all explanations would need another language. The structure allows every pair. |
+| 1 | Which pairs come first? | Russian speakers learn German and English. German for English speakers followed on 2027-01-01. English for German speakers came on the same day, so every pair of the three languages works. |
 | 2 | Which course first? | German. You can judge its texts yourself. English follows with the same code. |
 | 3 | Which English? | American. The current translations already say "Mom" and "neighbor". |
 | 4 | Names of the new tutors? | Decided: Marie and Michi for German, Mary and Max for English. |
@@ -125,7 +125,7 @@ Two parts deserve a closer look.
 
 **Tutors and voices.** A tutor belongs to a course and is `female` or `male`. The files move to `public/avatar/ru/female.glb.br`, `ru/male.glb.br` and so on for `de` and `en`. The stored values `anya` and `maxim` still work. Every voice model has a woman and a man, so the language and the gender of the tutor are enough to choose one. A list of voices per tutor was planned first. It would have repeated the same three entries for each of them.
 
-The name stands in the language of the course. Its spelling in other languages belongs to the language files. So Marie reads German with a Kartoffel voice and the Russian translation with a Vanya voice. Speech recognition listens for the learning language, and while **Translate** is on for the translation language. The models that load by themselves follow the same two languages.
+The name stands in the language of the course, also in the interface. Only translated sentences use its spelling in other languages. So Marie reads German with a Kartoffel voice and the Russian translation with a Vanya voice. Speech recognition listens for the learning language, and while **Translate** is on for the translation language. The models that load by themselves follow the same two languages.
 
 **Separate progress.** The dialogue line `cafe-l0` exists in every course. In the German course its review is stored as `de:cafe-l0`. The progress file gets version 2 with one section per course. Files of version 1 count as Russian.
 

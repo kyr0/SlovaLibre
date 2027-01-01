@@ -167,7 +167,7 @@ function exampleRow(example: Example, action: string) {
   }
   return `<li class="word-row"><div class="phrasing">
     <strong lang="${taught}"><span class="keep">${accented(example.stressed)}${speaker(taught, t("Read aloud"))}</span></strong>
-    ${example.sound ? `<span class="abc-sound" lang="${taught}">[${esc(example.sound)}]</span>` : ""}
+    ${example.sound ? `<span class="abc-sound" lang="${taught}">${esc(told(`[${example.sound}]`))}</span>` : ""}
     <small lang="${s.lang}">${withButton(meaning(example), speaker(s.lang, t("Read translation aloud")))}</small>
   </div></li>`
 }

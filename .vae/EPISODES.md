@@ -30,17 +30,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T21:29:00Z s=8db47078 FINDING scripts/e2e/redraw.ts learn=test: scripts/e2e/redraw.ts
-2026-12-31T21:29:00Z s=8db47078 FINDING src/ui.ts:sendsSpeech, src/app.ts:expand learn=test: scripts/e2e/lessons.ts and scripts/e2e/chat.ts
-2026-12-31T21:29:00Z s=8db47078 FINDING src/learning/sheets.ts, src/alphabet-view.ts, scripts/sheet-art.ts learn=test: test/sheets.test.ts and scripts/e2e/alphabet.ts
-2026-12-31T21:29:00Z s=8db47078 FINDING src/theme.css:.abc-head learn=test: scripts/e2e/alphabet.ts measures five widths in both languages
-2026-12-31T21:29:00Z s=8db47078 FINDING vendor/tinyasr learn=test: scripts/e2e/lessons.ts speaks English and fails with the old runtime
-2026-12-31T21:29:00Z s=8db47078 FINDING src/local/asr.ts:Recognizer, src/app.ts:dictate learn=test: scripts/e2e/lessons.ts records everything that the field shows
-2026-12-31T21:29:00Z s=8db47078 FINDING test/pictured.test.ts learn=test: the whole suite runs in one process and shows it
-2026-12-31T21:29:00Z s=8db47078 FINDING src/learning/pictured.ts learn=test: test/pictured.test.ts holds the cases
-2026-12-31T21:37:42Z s=8db47078 FAIL tests.e2e.1
-2026-12-31T21:53:17Z s=8db47078 DONE fp=d2af454b855b cov=86.5% paths=.github/workflows/pages.yml,ARCH.md,ASSETS.md,README.md(+20)
-2026-12-31T21:53:17Z s=8db47078 FINDING src/local/tutor.ts:instruction learn=test: scripts/e2e/talk.ts with the real model and test/local-tutor.test.ts
 2026-12-31T21:53:17Z s=8db47078 FINDING src/app.ts:take, src/ui.ts:log learn=test: scripts/e2e/chat.ts and scripts/e2e/lessons.ts
 2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/dialogue.ts:succeeded, src/app.ts:completed learn=test: test/dialogue.test.ts, test/backup.test.ts and scripts/e2e/lessons.ts
 2026-12-31T21:53:17Z s=8db47078 FINDING src/ui.ts:highscore, src/theme.css learn=test: scripts/e2e/alphabet.ts, scripts/e2e/vocab.ts, test/reviews.test.ts and screenshots at eight widths
@@ -106,3 +95,14 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T03:31:19Z s=8db47078 FINDING src/local/tutor.ts, reply learn=test: scripts/e2e/talk.ts talks at all levels in both languages
 2027-01-01T03:31:19Z s=8db47078 FINDING src/local/tutor.ts, briefing learn=test: scripts/e2e/talk.ts requires 60%
 2027-01-01T03:31:19Z s=8db47078 FINDING src/courses/de/sheets, src/courses/en/sheets learn=none: a measurement of the printed size, read once by eye
+2027-01-01T04:00:57Z s=8db47078 DONE fp=866d04f94522 cov=89.0% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+21)
+2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/chosen.ts, courses learn=test: test/courses.test.ts chooses the pair, scripts/check-course.ts looks for missing texts, and scripts/e2e/courses.ts opens every view
+2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/de/sheets/letters.ts, abc-23 learn=test: scripts/check-course.ts fails on Cyrillic letters in a worksheet for English
+2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/de/told/ru-notes.ts, everyday learn=none: wordings, read once by eye
+2027-01-01T05:07:59Z s=8db47078 DONE fp=fd2e63f0e1ed cov=89.1% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+41)
+2027-01-01T05:07:59Z s=8db47078 FINDING src/local/tutor.ts, src/courses/levels.ts learn=test: test/local-tutor.test.ts compares what the model hears, and scripts/e2e/talk.ts checks with the real model that answers keep the sides apart and do not repeat t
+2027-01-01T05:07:59Z s=8db47078 FINDING src/courses/chosen.ts, courses learn=test: test/courses.test.ts chooses every pair, scripts/check-course.ts looks for missing texts, and scripts/e2e/courses.ts opens every view of both
+2027-01-01T05:07:59Z s=8db47078 FINDING src/courses/en/sheets/letters.ts, abc-23 learn=test: scripts/check-course.ts fails on Cyrillic letters in a worksheet for German
+2027-01-01T05:07:59Z s=8db47078 FINDING scripts/dictionary/through-russian.ts, cards learn=none: counted once in both built files: none left
+2027-01-01T05:07:59Z s=8db47078 FINDING src/theme.css, #teacher learn=none: a color, looked at once
+2027-01-01T05:08:13Z s=8db47078 DONE fp=fd2e63f0e1ed cov=89.1% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+41)

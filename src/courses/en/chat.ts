@@ -1,22 +1,13 @@
-import { levels } from "../levels"
+import { persona } from "../levels"
 import type { Chat } from "../types"
-
-const good = "(?:good|fine|great|very well|well|okay|ok|not bad|all right|alright|very good|pretty good|super)"
-const lead = "(?:(?:oh|yes|yeah|thanks|thank you|i'm|i am|i m|it's|i feel|doing|all|so|also|really) )*"
-const back = "(?:(?:and )?(?:you|how are you|how about you|what about you|yourself))"
 
 /** Any letter that is not Latin. */
 const foreign = /(?=\p{L})\P{Script=Latin}/u
 
 export const chat: Chat = {
-  levels,
-  system: ({ name, about }, _, level, scene) => `You are ${name}, ${about}. You are having a normal chat with a friend.${scene ? ` The scene is: ${scene}.` : ""} ${level} Answer in English.`,
+  system: (tutor, _, level, scene) => persona(tutor.name, tutor, level, scene),
   fluent: true,
-  examples: () => [
-    ["Do you like music?", "Yes, I like music. And you?"],
-    ["I worked a lot today.", "I see! Was it hard?"],
-    ["What do you drink?", "I drink tea."],
-  ],
+  examples: [],
   translate: {
     de: { instruction: "Übersetze Englisch ins Deutsche. Nur die Übersetzung.", example: ["I like tea.", "Ich mag Tee."], foreign },
   },
@@ -24,12 +15,6 @@ export const chat: Chat = {
     [/^(hi|hello|hallo|hey|hi there|hello there|good (?:morning|afternoon|evening|day)|привет|здравствуй|здравствуйте)$/u, "talk-greeting"],
     [/^((hi |hello |hey )?how are you(?: today)?|(?:i m |i am )?(?:fine|good) thank(?:s| you) and you)$/u, "talk-day"],
     [/^(thanks|thank you)( a lot| so much| very much)?$/u, "talk-welcome"],
-  ],
-  asksHow: /how are you(?: today)?$/,
-  feelings: [
-    [new RegExp(`^${lead}${good}(?: thanks| thank you| too)? ${back}$`, "u"), "talk-day"],
-    [new RegExp(`^${lead}${good}(?: thanks| thank you| too)?$`, "u"), "talk-glad"],
-    [new RegExp(`^${lead}(?:not (?:so |very |too )?(?:good|well|great)|bad|so so|terrible)(?: ${back})?$`, "u"), "talk-sorry"],
   ],
   topics: [
     [/your name|как тебя зовут/u, "hello-l0"],

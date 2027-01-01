@@ -352,7 +352,7 @@ export const letterSheets: Sheet[] = [
     id: "abc-23", title: say("Имена"), cover: "Familie", tone: "green",
     tasks: [
       match([["Jonas", say("Йонас")], ["Sophie", say("Софи")], ["Julia", say("Юлия")], ["Hanna", say("Ханна")], ["Wolfgang", say("Вольфганг")], ["Michael", say("Михаэль")]], { how: say("Как это имя звучит по-русски? Соедини пары.") }),
-      forms(["Саша – {Sascha}", "Маша – {Mascha}", "Иван – {Iwan}", "Виктор – {Viktor}", "Ольга – {Olga}", "Соня – {Sonja}"], { how: say("Как эти имена пишут по-немецки?"), exact: true }),
+      forms([[say("Саша"), "{Sascha}"], [say("Маша"), "{Mascha}"], [say("Иван"), "{Iwan}"], [say("Виктор"), "{Viktor}"], [say("Ольга"), "{Olga}"], [say("Соня"), "{Sonja}"]], { how: say("Как эти имена пишут по-немецки?"), exact: true }),
       write({
         how: say("Напиши своё имя по-немецки, звук за звуком. В паспорте оно может выглядеть иначе."),
         help: ["Ich heiße …", say("в – *w*, з – *s*, й – *j*, ц – *z*, х – *ch*"), say("ж и ш – *sch*, ч – *tsch*, ы – *y*"), say("ю – *ju*, я – *ja*, ё – *jo*")],

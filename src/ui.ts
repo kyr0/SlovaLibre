@@ -1,5 +1,5 @@
 import { course, courses, explaining } from "./courses/chosen"
-import { language, lessonTitle, meaning, t, told, topicTitle, type Key } from "./i18n"
+import { language, lessonTitle, meaning, t, topicTitle, type Key } from "./i18n"
 import { languages, natives, type Language } from "./languages"
 import { stored } from "./stored"
 import { storedPlayed, storedScores } from "./progress"
@@ -364,7 +364,8 @@ export const sendsSpeech = () => s.autoSend || (s.expanded && (s.page === "lesso
 /** The teacher must not answer for the learner. In chat the learner can interrupt, unless messages send themselves. */
 export const teacherSpeaks = () => (s.page !== "chat" || sendsSpeech()) && (s.playing || s.busy) && !s.paused
 /** The name of a teacher as the learner writes it. */
-const tutorName = (teacher: Teacher) => told(teachers[teacher].name)
+/** In the writing of their own language, whatever language the page has: reading the names belongs to learning it. */
+const tutorName = (teacher: Teacher) => teachers[teacher].name
 const speaking = () => t("{name} is speaking…", { name: tutorName(s.teacher) })
 /** Tells the learner in the empty message field when to speak. */
 function placeholder(idle: string) {
@@ -620,11 +621,11 @@ function volumeControl() {
 }
 export function stage() {
   const name = tutorName(s.teacher)
-  document
-    .getElementById("stage")!
-    .setAttribute("aria-label", name + t(", teacher"))
+  const place = document.getElementById("stage")!
+  place.setAttribute("aria-label", name + t(", teacher"))
+  place.style.backgroundImage = `url("backdrops/${teachers[s.teacher].id}.webp")`
   const tutor = (key: Teacher) =>
-    btn("teacher-" + teachers[key].id, icon(key === "f" ? "Venus" : "Mars") + `<span>${tutorName(key)}</span>`, "ghost", `role="tab" aria-selected="${s.teacher === key}"`)
+    btn("teacher-" + teachers[key].id, icon(key === "f" ? "Venus" : "Mars") + `<span lang="${taught}">${tutorName(key)}</span>`, "ghost", `role="tab" aria-selected="${s.teacher === key}"`)
   const pick = `<div id="teacher" class="tabs" role="tablist" aria-label="${t("Teacher")}">${tutor("f")}${tutor("m")}</div>`
   set(
     "#stageTop",
@@ -1018,7 +1019,7 @@ const quicksAfter = (point: unknown) =>
     const read = q.text ? ib("read-" + q.id, "Volume2", t("Read aloud"), off) : ""
     const words = q.text && s.translations ? glossed(q.text, q.lang === s.lang ? { sentence: own } : {}, "", read) : withButton(q.text || "…", read)
     return `<div class="session-item quick" data-message-id="${q.id}" key="${q.id}"><div class="message">${face(s.teacher)}<div class="message-content">
-    <div class="message-header"><span class="message-name">${tutorName(s.teacher)}</span><small>${icon("Languages")}${t("Quick translation")}</small></div>
+    <div class="message-header"><span class="message-name" lang="${taught}">${tutorName(s.teacher)}</span><small>${icon("Languages")}${t("Quick translation")}</small></div>
     <div class="bubble"><div class="bubble-content"><p lang="${taught}">${words}</p><p lang="${q.lang}">${withButton(own, ib("own-" + q.id, "Volume2", t("Read your text aloud"), off))}</p></div></div>
     </div></div></div>`
   })
@@ -1066,7 +1067,7 @@ function lines() {
       : `<div class="message" data-size="sm">
    ${face(s.teacher)}
    <div class="message-content">
-    <div class="message-header"><span class="message-name">${name}</span><span class="speaker">${teacherRole}</span></div>
+    <div class="message-header"><span class="message-name" lang="${taught}">${name}</span><span class="speaker">${teacherRole}</span></div>
     ${bubble}
    </div>${save}</div>`
     return `<div class="session-item line" data-message-id="${p.id}" key="${p.id}">${message}</div>`
@@ -1486,7 +1487,7 @@ function exchange(m: Turn, i: number) {
   return `<div class="exchange" key="turn-${i}">
     ${m.complete && !m.user ? "" : `<div class="message" data-align="end">${face(learnerVoice())}<div class="message-content"><div class="message-header"><span class="message-name">${learnerName()}</span></div><div class="bubble" data-align="end" data-variant="tinted"><div class="bubble-content"><p dir="auto" ${m.language ? `lang="${m.language}"` : ""}>${m.user ? (s.translations ? glossed(m.user, { sentence: m.said?.[s.lang] }, "", said) : withButton(m.user, said)) : "…"}</p>${sense ? `<p lang="${s.lang}">${withButton(sense, listen("mine", t("Read translation aloud")))}</p>` : ""}</div></div></div></div>`}
     <div class="message">${face(m.teacher)}<div class="message-content">
-    <div class="message-header"><span class="message-name">${name}</span>${note}</div>
+    <div class="message-header"><span class="message-name" lang="${taught}">${name}</span>${note}</div>
     <div class="bubble" data-variant="secondary"><div class="bubble-content">
     <p lang="${taught}">${m.reply ? (words ? glossed(m.reply, { sentence: m.translations?.[s.lang] }, "", read) : withButton(m.reply, read)) : m.failed ? t("Reply stopped") : "…"}</p>${translated ? `<p lang="${s.lang}">${withButton(translated, listen("gloss", t("Read translation aloud")))}</p>` : ""}
     </div></div></div></div>

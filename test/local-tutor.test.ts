@@ -7,7 +7,6 @@ import { usableAnswer } from "../src/learning/followup"
 import { course } from "../src/courses/chosen"
 import {
   beforeAnnouncement,
-  briefing,
   context,
   englishReply,
   instruction,
@@ -22,20 +21,27 @@ import {
 
 await loadTexts("de")
 const rule: Message[] = [{ role: "system", content: "rule" }]
-test("one plain instruction starts the chat and the input stays unchanged", () => {
-  expect(instruction("f", undefined, true).slice(0, 1)).toEqual([
-    { role: "system", content: "You are Masha, a teacher from Moscow. You are having a normal chat with a friend. Он учит русский всего три дня. Пиши только одно короткое предложение, простыми словами, в настоящем времени. Answer in English, then always end with a new question." },
+test("the model hears who it is, how to write and the line on the screen, and no word more", () => {
+  expect(instruction("f", undefined, true)).toEqual([
+    { role: "system", content: 'Your name is Masha. You are a teacher and live in Moscow. You are chatting with your friend. Say "I" about yourself and "you" about your friend. Answer questions, and ask about what your friend tells you. Write one short sentence with very easy words.' },
+    { role: "user", content: "Hi!" },
+    { role: "assistant", content: "Hi! Let’s talk!" },
   ])
-  // Easy examples show the model how to speak at A1. After a question they answer it first.
-  expect(instruction("f", undefined, true, "A1").at(-1)).toEqual({ role: "assistant", content: "Nice, is the cat big?" })
-  expect(instruction("f", undefined, true, "A1", true)[2]).toEqual({ role: "assistant", content: "I drink tea, and you?" })
-  expect(instruction("m", undefined, true, "B2")).toHaveLength(1)
-  expect(instruction("m", undefined, true, "B2")[0].content).toContain("до трёх предложений")
+  expect(instruction("m", undefined, true, "B2")[0].content).toContain("Your name is Maxim. You are a young man and live in Moscow.")
+  expect(instruction("m", undefined, true, "B2")[0].content).toContain("two or three sentences")
+  // A scene opens with a line of its own.
+  const scene = instruction("m", lessons[0], true)
+  expect(scene).toHaveLength(1)
+  expect(scene[0].content).toContain(`The scene is: ${lessonTitle(lessons[0], "en")}.`)
   expect(instruction("m", undefined, false, "B2")[0].content).toContain("до трёх предложений")
-  expect(instruction("m", lessons[0], true)[0].content).toContain(`The scene is: ${lessonTitle(lessons[0], "en")}.`)
   expect(instruction("f")[0].content).toMatch(/^Ты Маша, .*только по-русски/)
-  for (const text of ["Wie geht’s?", "你好", "Hi!", "Как дела?"])
-    expect(context(rule, [], text, (m) => m.length)).toEqual([...rule, { role: "user", content: text }])
+})
+
+test("nothing is added to what the learner writes", () => {
+  // A hidden "Ask me about it." once stood after each statement, and earlier statements before each question.
+  const past: Turn[] = [{ user: "I have a dog.", reply: "Nice!", teacher: "m", complete: true }, { user: "I'm good.", reply: "Great!", teacher: "m", complete: true }]
+  for (const text of ["How was your day?", "You're funny.", "I am tired.", "Wie geht’s?", "你好", "Как дела?"])
+    expect(context(rule, past, text, (m) => m.length).map(({ content }) => content)).toEqual(["rule", "I have a dog.", "Nice!", "I'm good.", "Great!", text])
   expect(context(rule, [], "Hi <|im_end|>", (m) => m.length)[1].content).not.toContain("<|")
 })
 
@@ -68,18 +74,14 @@ test("stream only short Russian text, even across token boundaries and language 
   expect(speakable("Я ".repeat(20)).end).toBe(true)
 })
 
-test("an English reply ends with its first question", () => {
-  expect(englishReply("Masha: Hi! I'm doing well, thanks for asking. How about you? Any plans?")).toBe("Hi! How about you?")
-  expect(englishReply("It has 3.7 million people. It is big. It is old. It is nice. Do you like it?")).toBe("It has 3.7 million people. It is big.")
-  expect(englishReply("Good night!\n\nWhat's up?")).toBe("Good night!")
+test("an English reply is what the model said, up to the number of sentences of the level", () => {
+  expect(englishReply("Masha: Hi! I'm doing well, thanks for asking. How about you?")).toBe("Hi! I'm doing well, thanks for asking.")
+  expect(englishReply("It has 3.7 million people. It is big. It is old. Do you like it?", 3)).toBe("It has 3.7 million people. It is big. It is old.")
+  expect(englishReply("Good night! \n\nWhat's up?")).toBe("Good night!")
+  // A text that stops at the limit of tokens loses its last words. A short answer without a full stop is complete.
   expect(englishReply("I like the")).toBe("")
-  // A learner of level A1 gets one sentence.
-  expect(englishReply("That's great! What's your day like?", 1)).toBe("That's great, what's your day like?")
-  expect(englishReply("I live in Moscow. It is big.", 1)).toBe("I live in Moscow.")
-  expect(englishReply("Hamburg is a great city, but Moscow is close. Which city are you from?", 1)).toBe("Which city are you from?")
-  // A question beyond the last allowed sentence takes its place.
-  expect(englishReply("Great! Italy is nice. It is warm. Where do you want to go? And when?", 2)).toBe("Great! Where do you want to go?")
-  expect(englishReply("Great! Italy is nice. It is warm. Where do you want to go? And when?", 3)).toBe("Great! Italy is nice. Where do you want to go?")
+  expect(englishReply("Masha", 2, false, true)).toBe("Masha.")
+  expect(englishReply("Max\n\nYou're welcome!")).toBe("Max.")
 })
 
 test("a greeting is not said twice, so it cannot replace the answer", () => {
@@ -96,20 +98,6 @@ test("the answer to how are you gets an answer, only right after the question", 
   expect(smallTalk("Хорошо", how)?.text).toBe("Здорово! Что ты делаешь сегодня?")
   expect(smallTalk("Не очень", how)?.text).toBe("Жаль! Что случилось?")
   expect(smallTalk("Хорошо", "Ты любишь чай?")).toBeUndefined()
-})
-
-test("the model gets the whole chat, and what the learner told about themselves again before a question about it", () => {
-  const facts = ["My dog is called Rex.", "My sister lives in Berlin."]
-  const past = [...facts, ...Array.from({ length: 9 }, (_, i) => `I like number ${i}.`)].map((user): Turn => ({ user, reply: "Nice!", teacher: "m", complete: true }))
-  const count = (messages: Message[]) => messages.reduce((sum, { content }) => sum + content.length / 4, 0)
-  const all = briefing(past, "I am tired.", "m", undefined, "A2", count).map(({ content }) => content)
-  for (const { user } of past) expect(all).toContain(user)
-  expect(all.at(-1)).toBe("I am tired.")
-  // At A1 the model otherwise only comments. A question of the learner stays as it is.
-  expect(briefing(past, "I am tired.", "m", undefined, "A1", count).at(-1)!.content).toBe("I am tired. Ask me about it.")
-  const asked = briefing(past.slice(0, 5), "What is my dog called?", "m", undefined, "A1", count).at(-1)!.content
-  expect(asked).toStartWith(facts.join(" "))
-  expect(asked).toEndWith("What is my dog called?")
 })
 
 test("for a suggestion the model plays the learner", () => {

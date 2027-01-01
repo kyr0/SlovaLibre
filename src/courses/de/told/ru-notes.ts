@@ -100,5 +100,39 @@ noch|ещё
 nur|только
 auch|тоже
 so|так
+mein meine meinen meinem meiner meines|мой
+dein deine deinen deinem deiner deines|твой
+unser unsere unseren unserem unserer unseres|наш
+ihre ihren ihrem ihrer ihres|её, их, ваш
+kein keine keinen keinem keiner keines|никакой, не
+dieser diese diesen diesem dieses|этот
+jeder jede jeden jedem jedes|каждый
+welcher welche welchen welchem welches|какой
+anderer andere anderen anderem anderes|другой
+man|человек вообще
+alles|всё
+beides|и то и другое
+extra|дополнительно
+gerne|охотно
+niemandem|никому
+fürs|для
+ans|к, у
+aufs|на
+hin|туда
+daran dran|на этом, об этом
+darin|в этом
+dafür|для этого
+daneben|рядом
+dahinter|за этим
+worauf|на что, на чём
+wovor|чего, перед чем
+soll sollst|должен, должна
+warte|жди, подожду
+trage|ношу, несу
+reicht|хватает
+stimmt|верно
+passt|подходит
+passiert|случается, случилось
+öfter|чаще
 `,
 } satisfies Notes

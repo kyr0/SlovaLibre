@@ -372,7 +372,7 @@ export const letterSheets: Sheet[] = [
     tasks: [
       match([["Michael", say("Майкл")], ["George", say("Джордж")], ["Kate", say("Кейт")], ["Alice", say("Элис")], ["Joseph", say("Джозеф")], ["Charlotte", say("Шарлотта")]], { how: say("Кого как зовут? Соедини имена.") }),
       sort([[say("города"), ["Boston", "Chicago", "Paris", "Vienna"]], [say("страны"), ["Canada", "Italy", "Germany", "Russia"]]]),
-      forms(["Саша – {Sasha}", "Женя – {Zhenya}", "Юля – {Yulya}", "Миша – {Misha}", "Паша – {Pasha}", "Катя – {Katya}"], { how: say("Найди имя латинскими буквами."), exact: true }),
+      forms([[say("Саша"), "{Sasha}"], [say("Женя"), "{Zhenya}"], [say("Юля"), "{Yulya}"], [say("Миша"), "{Misha}"], [say("Паша"), "{Pasha}"], [say("Катя"), "{Katya}"]], { how: say("Найди имя латинскими буквами."), exact: true }),
       write({ how: say("Напиши своё имя латинскими буквами."), help: ["My name is …", say("ж – *zh*, ц – *ts*, ч – *ch*, ш – *sh*, щ – *shch*, х – *kh*"), say("й, ы – *y*, ё – *yo*, ю – *yu*, я – *ya*, э – *e*")], lines: 2, model: "My name is Zhenya." }),
     ],
   },

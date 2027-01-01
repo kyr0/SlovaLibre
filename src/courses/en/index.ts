@@ -20,8 +20,8 @@ export const course: Course = {
   language: "en",
   target,
   tutors: {
-    f: { id: "mary", name: "Mary", files: "en/female", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a teacher from Boston" },
-    m: { id: "max", name: "Max", files: "en/male", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a young man from Boston" },
+    f: { id: "mary", name: "Mary", files: "en/female", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a teacher and live in Boston" },
+    m: { id: "max", name: "Max", files: "en/male", look: { teeth: 0, lower: 0, warmth: 0 }, about: "a young man and live in Boston" },
   },
   changes,
   highlights,
@@ -38,6 +38,6 @@ export const course: Course = {
   winner: "great",
   search: { analyzer, silent: new Set([...(analyzer.stopWords ?? []).map(target.loose).filter((word) => !telling.includes(word)), ...empty.map(target.loose), ...empty]) },
   sheets: () => import("./sheets"),
-  told: { ru: () => import("./told/ru") },
-  notes: { ru: () => import("./told/ru-notes") },
+  told: { ru: () => import("./told/ru"), de: () => import("./told/de") },
+  notes: { ru: () => import("./told/ru-notes"), de: () => import("./told/de-notes") },
 }

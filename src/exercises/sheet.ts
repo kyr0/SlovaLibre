@@ -335,11 +335,11 @@ export const paradigm =
       lang,
       place,
     )
-/** Pairs of forms: `стол – {столы}`. */
+/** Pairs of forms: `стол – {столы}`. A name that stands in the language of the learner comes as a text in front of its gap. */
 export const forms =
-  (rows: string[], { how = task("Write the matching form."), extra, columns = 2, exact }: Options & { columns?: number; exact?: boolean } = {}): Task =>
+  (rows: (string | [Text, string])[], { how = task("Write the matching form."), extra, columns = 2, exact }: Options & { columns?: number; exact?: boolean } = {}): Task =>
   (lang, place) =>
-    section("ws-word-forms", `data-variant="pairs" data-columns="${columns}"`, how, bank(rows, lang, extra) + `<ul class="ws-word-forms-items">${rows.map((row) => `<li>${line(row, lang, { size: "sm", exact })}</li>`).join("")}</ul>`, lang, place)
+    section("ws-word-forms", `data-variant="pairs" data-columns="${columns}"`, how, bank(rows.map((row) => (typeof row === "string" ? row : row[1])), lang, extra) + `<ul class="ws-word-forms-items">${rows.map((row) => `<li>${typeof row === "string" ? line(row, lang, { size: "sm", exact }) : `${esc(inWords(row[0], lang))} – ${withGaps(row[1], { size: "sm", exact })}`}</li>`).join("")}</ul>`, lang, place)
 
 /** The items in their right order. The sheet mixes them. */
 export const order =
