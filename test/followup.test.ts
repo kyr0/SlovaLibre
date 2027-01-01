@@ -1,23 +1,23 @@
 import { expect, test } from "bun:test"
 import { quickReply, usableAnswer } from "../src/learning/followup"
-import { feminine1st } from "../src/learning/gender"
+import { target } from "../src/learning/token"
 
 test("the next line answers the last message of the tutor", () => {
-  const ru = (reply: string) => quickReply(reply, 0)?.ru
-  expect(ru("Хорошо, спасибо! А у тебя?")).toBe("У меня тоже всё хорошо.")
-  expect(ru("Привет! Как дела?")).toBe("Хорошо, спасибо! А у тебя?")
-  expect(ru("Как ты себя чувствуешь?")).toBe("Хорошо, спасибо! А у тебя?")
-  expect(ru("Хорошо. Увидимся завтра!")).toBe("До встречи!")
-  expect(ru("До свидания! Удачной поездки!")).toBe("До встречи!")
-  expect(ru("Конечно, я могу тебе помочь.")).toBe("Большое спасибо!")
-  expect(ru("Хорошо, пока!")).toBe("До встречи!")
-  expect(ru("Пока-пока!")).toBe("До встречи!")
-  expect(ru("Пока нет.")).toBe("Интересно! Расскажи ещё.")
-  expect(ru("Нет, я не могу помочь.")).toBe("Интересно! Расскажи ещё.")
-  expect(ru("Я пью чай.")).toBe("Интересно! Расскажи ещё.")
+  const answer = (reply: string) => quickReply(reply, 0)?.text
+  expect(answer("Хорошо, спасибо! А у тебя?")).toBe("У меня тоже всё хорошо.")
+  expect(answer("Привет! Как дела?")).toBe("Хорошо, спасибо! А у тебя?")
+  expect(answer("Как ты себя чувствуешь?")).toBe("Хорошо, спасибо! А у тебя?")
+  expect(answer("Хорошо. Увидимся завтра!")).toBe("До встречи!")
+  expect(answer("До свидания! Удачной поездки!")).toBe("До встречи!")
+  expect(answer("Конечно, я могу тебе помочь.")).toBe("Большое спасибо!")
+  expect(answer("Хорошо, пока!")).toBe("До встречи!")
+  expect(answer("Пока-пока!")).toBe("До встречи!")
+  expect(answer("Пока нет.")).toBe("Интересно! Расскажи ещё.")
+  expect(answer("Нет, я не могу помочь.")).toBe("Интересно! Расскажи ещё.")
+  expect(answer("Я пью чай.")).toBe("Интересно! Расскажи ещё.")
   expect(quickReply("Я пью чай.", 1)).not.toEqual(quickReply("Я пью чай.", 0))
   // Every other question is for the chat model.
-  for (const question of ["Я люблю чай. А ты?", "Отлично! Я люблю джаз. А ты?", "Я хорошо готовлю. А ты?", "Как зовут твою собаку?", "Тебе нужна помощь?", "Где ты живёшь?"]) expect(ru(question)).toBeUndefined()
+  for (const question of ["Я люблю чай. А ты?", "Отлично! Я люблю джаз. А ты?", "Я хорошо готовлю. А ты?", "Как зовут твою собаку?", "Тебе нужна помощь?", "Где ты живёшь?"]) expect(answer(question)).toBeUndefined()
 })
 
 test("answers of the model are short, new and in the learner's name", () => {
@@ -31,7 +31,7 @@ test("answers of the model are short, new and in the learner's name", () => {
 })
 
 test("a woman speaks of herself in the feminine", () => {
-  for (const [ru, expected] of [
+  for (const [text, expected] of [
     ["Я много работал.", "Я много работала."],
     ["Я вчера забыл свой телефон.", "Я вчера забыла свой телефон."],
     ["Да, я рад! Я не выспался.", "Да, я рада! Я не выспалась."],
@@ -45,5 +45,5 @@ test("a woman speaks of herself in the feminine", () => {
     ["Я люблю футбол.", "Я люблю футбол."],
     ["Я вижу стол.", "Я вижу стол."],
     ["Мой брат купил собаку.", "Мой брат купил собаку."],
-  ]) expect(feminine1st(ru)).toBe(expected)
+  ]) expect(target.byWoman(text)).toBe(expected)
 })

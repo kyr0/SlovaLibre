@@ -1,4 +1,6 @@
-import { praiseText, type Praise } from "./learning/praise"
+import { course } from "./courses/chosen"
+import { meaning } from "./i18n"
+import type { Praise } from "./learning/praise"
 import { esc, s } from "./ui"
 
 type Cheer = {
@@ -19,5 +21,5 @@ export function cheerCard({ serial, image, praise, won, note }: Cheer) {
     (_, i) => `<i style="--turn:${(i / count).toFixed(3)}turn;--far:${i % 2 ? 1 : 0.72}"></i>`,
   ).join("")
   return `<div class="cheer" key="cheer-${serial}" data-won="${!!won}" aria-hidden="true"><div class="cheer-sparks">${sparks}</div>
-    <div class="cheer-card"><img src="${image}" alt=""><strong lang="${title ? s.lang : "ru"}">${title ?? praiseText(praise)}</strong>${title ? "" : `<small>${esc(praise[s.lang])}</small>`}<span>${note}</span></div></div>`
+    <div class="cheer-card"><img src="${image}" alt=""><strong lang="${title ? s.lang : course.language}">${title ?? praise.text}</strong>${title ? "" : `<small>${esc(meaning(praise))}</small>`}<span>${note}</span></div></div>`
 }

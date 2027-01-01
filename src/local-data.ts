@@ -1,13 +1,9 @@
 import type { Database } from "defuss-db"
-import { phrases } from "./learning/content"
 import { newCard, review, type Rating, type Review } from "./learning/schedule"
 
-const ids = new Set(phrases.map((p) => p.id))
-
-/** The review dates of the cards. Several tabs can use them at once. */
+/** The review dates of the cards. Several tabs can use them at once. Which cards exist is up to the page, see reviews.ts. */
 export function openReviews(db: Database) {
   async function write(id: string, next: (prior?: Review) => Review) {
-    if (!ids.has(id)) throw new TypeError("Unknown phrase")
     const receipt = await db.transaction(async (tx) => {
       const rows = tx.collection<Review>("reviews")
       const prior = await rows.get(id)
@@ -18,8 +14,7 @@ export function openReviews(db: Database) {
     return receipt.result
   }
   return {
-    // A card can disappear with an update of the app. Its review stays stored, but nothing shows it.
-    list: async () => (await db.collection<Review>("reviews").find()).filter((r) => ids.has(r.id)),
+    list: () => db.collection<Review>("reviews").find(),
     /** Saving a card again keeps its interval. */
     save: (id: string) => write(id, (prior) => prior ?? newCard(id, Date.now())),
     /** `reps` is what the learner saw. Another tab may have graded the card in the meantime. */
@@ -30,11 +25,10 @@ export function openReviews(db: Database) {
       }),
     /** Take over reviews from a file. The card that was practiced more often wins. Returns how many cards changed. */
     async restore(saved: Review[]) {
-      const known = saved.filter((r) => ids.has(r.id))
       const receipt = await db.transaction(async (tx) => {
         const rows = tx.collection<Review>("reviews")
         let changed = 0
-        for (const card of known) {
+        for (const card of saved) {
           const prior = await rows.get(card.id)
           if (prior && prior.reps >= card.reps) continue
           await rows.put(card)
@@ -116,7 +110,7 @@ function ask<K extends Action>(method: K, ...args: Parameters<Reviews[K]>): Prom
   })
 }
 /** The learner's progress in this browser. A grade that another tab was faster with fails with "conflict". */
-export const progress: Omit<Reviews, "close"> = {
+export const store: Omit<Reviews, "close"> = {
   list: () => ask("list"),
   save: (id) => ask("save", id),
   grade: (id, rating, reps) => ask("grade", id, rating, reps),

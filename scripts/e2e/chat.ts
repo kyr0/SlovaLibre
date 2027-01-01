@@ -87,7 +87,7 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await loadDictionary()
   Reflect.deleteProperty(globalThis, "document")
   const answer = await picturesFor((await saidText(turns.last().locator("[data-variant=secondary] p").first()))!)
-  await shows(page, ...(answer.length ? answer.map(({ ru }) => ru) : ["привет"]))
+  await shows(page, ...(answer.length ? answer.map(({ text }) => text) : ["привет"]))
   assert.equal(await page.locator("#log b").count(), 0)
   assert.equal(await page.inputValue("#message"), "")
   // Voice chat fills the message field. Nothing is sent before the learner agrees.

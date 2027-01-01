@@ -1,7 +1,10 @@
-import type { Language, Progress, TinyASR, Transcript } from "../../vendor/tinyasr/asr/index"
+import type { Progress, TinyASR, Transcript } from "../../vendor/tinyasr/asr/index"
+import { course } from "../courses/chosen"
+import type { Language } from "../languages"
+import { habits } from "./habits"
 
 type Options = {
-  /** What the learner speaks. Russian, except for a quick translation. */
+  /** What the learner speaks. The language of the course, except for a quick translation. */
   language?: Language
   progress(fraction: number): void
   error(error: Error): void
@@ -52,12 +55,6 @@ async function borrow(owner: Events): Promise<Engine> {
 }
 
 /**
- * Nearly every chat starts with "Как дела?", and the recognizer sometimes writes "Как деда?", which is no sentence.
- * "Как деда зовут?" is one, so only the end of a sentence counts.
- */
-export const corrected = (text: string) => text.replace(/(?<!\p{L})(как (?:у тебя |у вас |твои |ваши )?)(?:деда|дело|тела)(?=\s*(?:[.,?!…]|$))/giu, "$1дела")
-
-/**
  * One microphone session. Call prepare once, then start / push / finish at VAD boundaries.
  * TinyASR takes a language before it receives any samples. The app always knows it, so nothing has to guess.
  * Only the finished text leaves this class. A text that still changes would distract from speaking.
@@ -68,7 +65,7 @@ export class Recognizer {
   private closed = false
   private language: Language
   constructor(private options: Options) {
-    this.language = options.language ?? "ru"
+    this.language = options.language ?? course.language
   }
 
   async prepare() {
@@ -137,7 +134,7 @@ export class Recognizer {
     if (this.closed || !result) throw new DOMException("Recognition cancelled", "AbortError")
     // The final pass stays blank on some short words that the partial text already shows.
     const text = result.text || this.last
-    return this.language === "ru" ? corrected(text) : text
+    return habits[this.language]?.heard?.(text) ?? text
   }
 
   dispose() {

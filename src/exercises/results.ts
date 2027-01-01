@@ -1,7 +1,10 @@
+import type { Language } from "../languages"
+import { stored } from "../stored"
+
 /** The best check of a worksheet so far. */
 export type Result = { right: number; total: number }
 export type Results = Record<string, Result>
-export const resultsKey = "volna:exercises"
+export const resultsKey = (language?: Language) => stored("volna:exercises", language)
 
 const share = ({ right, total }: Result) => right / total
 /** A sheet counts as done with four of five points. */
@@ -22,16 +25,16 @@ export function mergeResults(own: Results, other: Results): Results {
   for (const [id, result] of Object.entries(other)) if (!merged[id] || share(result) > share(merged[id])) merged[id] = result
   return merged
 }
-export function readResults(): Results {
+export function readResults(language?: Language): Results {
   try {
-    return parseResults(JSON.parse(localStorage.getItem(resultsKey) ?? "{}"))
+    return parseResults(JSON.parse(localStorage.getItem(resultsKey(language)) ?? "{}"))
   } catch {
     return {}
   }
 }
 /** Add results to the ones that another tab may have stored in the meantime. */
-export function addResults(results: Results): Results {
-  const merged = mergeResults(readResults(), results)
-  localStorage.setItem(resultsKey, JSON.stringify(merged))
+export function addResults(results: Results, language?: Language): Results {
+  const merged = mergeResults(readResults(language), results)
+  localStorage.setItem(resultsKey(language), JSON.stringify(merged))
   return merged
 }

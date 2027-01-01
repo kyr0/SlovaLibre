@@ -1,33 +1,39 @@
 import type { BrowserTTS } from "../../vendor/speech/lib/nano"
-import type { Teacher } from "../learning/dialogue"
-import type { Mood } from "../learning/content"
+import { course } from "../courses/chosen"
+import type { Language } from "../languages"
+import { teachers, type Teacher } from "../learning/dialogue"
+import type { Mood } from "../learning/scene"
+import { stored } from "../stored"
 import { delivery } from "./delivery"
 import { speakGerman, warmGerman, type Report } from "./kartoffel"
 import { missingBytes } from "./kartoffel/files"
-import { identify, type Language } from "./language"
+import { habits } from "./habits"
+import { identify } from "./language"
 
 type Library = typeof import("../../vendor/speech/lib/nano")
 let module: Promise<Library> | undefined
 type Engine = { tts: BrowserTTS; warm?: Promise<void> }
-// A runtime instance holds one voice model. Masha and Maxim alternate in a dialogue, so each keeps an own one.
+// A runtime instance holds one voice model. Both teachers alternate in a dialogue, so each keeps an own one.
 const engines = new Map<string, Engine>()
 function engineFor(lib: Library, teacher: Teacher, language: Language) {
-  const key = language === "ru" ? teacher : "translation"
+  const key = language === course.language ? teacher : "translation"
   const engine = engines.get(key) ?? { tts: new lib.BrowserTTS() }
   engines.set(key, engine)
   return engine
 }
 let warming = new AbortController()
 let german: Promise<void> | undefined
-/** Load a Russian voice before it is needed, so that the first line starts at once. */
+/** Load a voice of the course before it is needed, so that the first line starts at once. */
 export async function warmVoice(teacher: Teacher) {
+  const { language } = course
+  if (language === "de") return warmGermanVoice()
   const { signal } = warming
   const lib = await speechLibrary()
-  const engine = engineFor(lib, teacher, "ru")
+  const engine = engineFor(lib, teacher, language)
   if (engine.warm || engine.tts.busy) return engine.warm
   // An interrupted line stops the worker, so ask again each time. A loaded voice is ready at once.
   engine.warm = engine.tts
-    .prepare("ru", { ...voiceOf(lib, teacher, "ru"), signal })
+    .prepare(language, { ...voiceOf(lib, teacher, language), signal })
     .catch(() => {})
     .finally(() => (engine.warm = undefined))
   return engine.warm
@@ -47,10 +53,11 @@ export function speechLibrary() {
     },
   ))
 }
-/** The voice from the time when the settings offered several, unless it would give Maxim a woman's voice or Masha a man's. */
+const speakerOf = (teacher: Teacher) => (teacher === "f" ? ("F" as const) : ("M" as const))
+/** The voice from the time when the settings offered several, unless it would give a teacher the voice of the other gender. */
 export function voiceOf(lib: Library, teacher: Teacher, language: Language) {
-  const speaker = teacher === "anya" ? ("F" as const) : ("M" as const)
-  const voice = localStorage.getItem("volna:voice:" + teacher + ":" + language)
+  const speaker = speakerOf(teacher)
+  const voice = localStorage.getItem(stored(`volna:voice:${teachers[teacher].id}:${language}`))
   return voice && lib.speakers[language][speaker].includes(voice) ? { voice } : { speaker }
 }
 type Watcher = (fraction: number) => void
@@ -76,7 +83,7 @@ async function awaitVoice(language: Language, signal: AbortSignal, onProgress: R
 export async function voiceStored(teacher: Teacher, language: Language) {
   if (language === "de") return !(await missingBytes())
   const lib = await speechLibrary()
-  const { voice = lib.speakers[language][teacher === "anya" ? "F" : "M"][0] } = voiceOf(lib, teacher, language)
+  const { voice = lib.speakers[language][speakerOf(teacher)][0] } = voiceOf(lib, teacher, language)
   const probe = new lib.BrowserTTS()
   try {
     // The English voices share their files, so their entry names no voice.
@@ -85,10 +92,8 @@ export async function voiceStored(teacher: Teacher, language: Language) {
     probe.dispose()
   }
 }
-/** The Russian voices speak too fast for learners. At this pace of the voice model the player shows 1×. */
-const pace: Partial<Record<Language, number>> = { ru: 0.85 }
-/** Semitones. The library lowers both Russian voices by three. Maxim sounds good that way, Masha gets rough. */
-const pitch: Record<Teacher, number> = { anya: 0, maxim: -3 }
+/** Semitones. The library lowers both Russian voices by three. The man sounds good that way, the woman gets rough. */
+const pitch: Record<Teacher, number> = { f: 0, m: -3 }
 export async function synthesize(
   text: string,
   teacher: Teacher,
@@ -110,12 +115,11 @@ export async function synthesize(
   // The runtime rejects a second job while it still loads.
   await engine.warm
   signal.throwIfAborted()
-  // The Russian voice takes a plus for its own accent mark and rejects "шесть + шесть".
-  const said = lang === "ru" ? text.replace(/\s*\+\s*/g, " плюс ").replace(/\s*−\s*/g, " минус ") : text
-  return engine.tts.synthesize(said, {
+  const { pace = 1, say } = habits[lang] ?? {}
+  return engine.tts.synthesize(say?.(text) ?? text, {
     language: lang,
     ...voiceOf(lib, teacher, lang),
-    speed: (pace[lang] ?? 1) * manner.speed,
+    speed: pace * manner.speed,
     // The English voices have no control for pitch and melody and ignore both. The Russian ones ignore the seed.
     pitch: pitch[teacher] + manner.pitch,
     range: manner.range,

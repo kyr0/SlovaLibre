@@ -1,0 +1,23 @@
+import { withStress } from "../courses/ru/stress"
+import type { Language } from "../languages"
+
+type Habits = {
+  /** The pace of the voice model that the player shows as 1×. */
+  pace?: number
+  /** The text as the voice needs it. */
+  say?(text: string): string
+  /** What the recognizer often mishears. */
+  heard?(text: string): string
+}
+/** What the voices and the recognizer need in single languages. They count for every course, because a voice also reads translations. */
+export const habits: Partial<Record<Language, Habits>> = {
+  ru: {
+    // The voices speak too fast for learners.
+    pace: 0.85,
+    // The voice takes a plus for its own accent mark and rejects "шесть + шесть".
+    say: (text) => withStress(text).replace(/\s*\+\s*/g, " плюс ").replace(/\s*−\s*/g, " минус "),
+    // Nearly every chat starts with "Как дела?", and the recognizer sometimes writes "Как деда?", which is no sentence.
+    // "Как деда зовут?" is one, so only the end of a sentence counts.
+    heard: (text) => text.replace(/(?<!\p{L})(как (?:у тебя |у вас |твои |ваши )?)(?:деда|дело|тела)(?=\s*(?:[.,?!…]|$))/giu, "$1дела"),
+  },
+}

@@ -32,7 +32,7 @@ await run("tests", {}, async ({ page, url, click, find, quiet, reads, rehearse, 
       await click("test-write")
     }
     const question = asked(letters, (await stored()) ?? { level: "A0", seed, answers: [], written: [] }, i)
-    if (letters[i].input === "speak") assert.equal(await page.locator(".test-russian").count(), 0, "A dictation does not show its word")
+    if (letters[i].input === "speak") assert.equal(await page.locator(".test-text").count(), 0, "A dictation does not show its word")
     if (i === 4) {
       // A test survives a visit elsewhere and a reload.
       await page.reload()
@@ -43,7 +43,7 @@ await run("tests", {}, async ({ page, url, click, find, quiet, reads, rehearse, 
     if (i === 1) {
       // The teacher reads the word, and the portrait keeps it to itself.
       await reads(question.audio!, () => page.locator(".test-listen .btn").click())
-      assert.equal(await page.locator("#russian").innerText(), "")
+      assert.equal(await page.locator("#line-text").innerText(), "")
       await quiet()
     }
     if (i === 6) await click("test-skip")
@@ -68,7 +68,7 @@ await run("tests", {}, async ({ page, url, click, find, quiet, reads, rehearse, 
     await click("test-resume")
   }
   const words = questionsOf("A1", 4)
-  const spoken = words[2].ru!.replace("___", words[2].solution as string)
+  const spoken = words[2].text!.replace("___", words[2].solution as string)
   await rehearse(spoken)
   await from("A1", 4, ["0", words[1].solution as string])
   await click("mic")
@@ -124,7 +124,7 @@ await run("tests", {}, async ({ page, url, click, find, quiet, reads, rehearse, 
   const [download] = await Promise.all([page.waitForEvent("download"), find("progress-save").click()])
   const file = "output/tests-progress.json"
   await download.saveAs(file)
-  assert.equal((await Bun.file(file).json()).tests.B2.right, 20)
+  assert.equal((await Bun.file(file).json()).courses.ru.tests.B2.right, 20)
   await page.evaluate(() => localStorage.removeItem("volna:tests"))
   await page.reload()
   await click("tests")

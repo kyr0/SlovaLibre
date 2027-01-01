@@ -1,15 +1,16 @@
-type Exchange = [said: string, reply: string]
+import { course } from "../courses/chosen"
+import type { Exchange } from "../courses/types"
+
 type Rules = {
   sentences: number
-  instruction: string
   /** Said after each statement of the learner. With a longer chat behind it, the model otherwise only comments at A1. */
   nudge?: string
   /** Replies to a statement and to a question, and what the learner could answer. */
   examples?: { said?: Exchange[]; asked?: Exchange[]; learner: Exchange[] }
 }
 /**
- * How well the learner speaks, and what that means for the chat model: how many sentences it may say and one more instruction.
- * The instruction is Russian, as a friend would put it. The model still answers in the language of the conversation.
+ * How well the learner speaks, and what that means for the chat model: how many sentences it may say and what it hears as an example.
+ * The course adds an instruction in its own language, as a friend would put it. The model still answers in the language of the conversation.
  * The small model does not know which words are easy, and it cannot count them. It copies how others speak, so A1 has examples.
  * They have to differ in topic and form. From examples that resemble each other it takes the content too.
  * At A2 examples made the teacher comment more and ask less, so only the suggested answers have some.
@@ -17,7 +18,6 @@ type Rules = {
 export const levels = {
   A1: {
     sentences: 1,
-    instruction: "Он учит русский всего три дня. Пиши только одно короткое предложение, простыми словами, в настоящем времени.",
     nudge: "Ask me about it.",
     examples: {
       said: [
@@ -47,7 +47,6 @@ export const levels = {
   },
   A2: {
     sentences: 2,
-    instruction: "Он учит русский две недели. Пиши не больше двух коротких предложений, самыми простыми словами. Простое прошедшее и будущее время уже можно.",
     examples: {
       learner: [
         ["Good! What did you do there?", "I wrote a letter."],
@@ -59,13 +58,11 @@ export const levels = {
   },
   B1: {
     sentences: 2,
-    instruction: "Он учит русский уже месяц. Пиши не больше двух предложений, иногда бери слова посложнее. Говори о настоящем, прошлом и будущем.",
   },
   B2: {
     sentences: 3,
-    instruction: "Он учит русский уже три месяца. Пиши живо и подробно, до трёх предложений, с интересными словами и сложной грамматикой.",
   },
 } satisfies Record<string, Rules>
 export type Level = keyof typeof levels
-export const rules = (level: Level): Rules => levels[level]
+export const rules = (level: Level): Rules & { instruction: string } => ({ ...levels[level], instruction: course.chat.levels[level] })
 export const readLevel = (stored: string | null): Level => (stored !== null && Object.hasOwn(levels, stored) ? (stored as Level) : "A1")

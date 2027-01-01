@@ -1,7 +1,7 @@
 SlovaLibre animated tutors and still portraits
 
-Masha  tutor.glb.br  poster.webp.br
-Maxim  male.glb.br   male.webp.br
+Masha  ru/female.glb.br  ru/female.webp.br
+Maxim  ru/male.glb.br    ru/male.webp.br
 Marie  de/female.glb.br  de/female.webp.br
 Michi  de/male.glb.br    de/male.webp.br
 Mary   en/female.glb.br  en/female.webp.br

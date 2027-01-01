@@ -1,17 +1,14 @@
 import { LexicalSearch, whitespaceAnalyzer } from "defuss-lexicalsearch"
-import ru from "defuss-lexicalsearch/ru"
 import { createLexicalOnlySearch } from "defuss-search/strategies"
+import { course } from "../courses/chosen"
+import { loadedTexts, meaning as meaningOf } from "../i18n"
 import { picture, words, type Phrase } from "./content"
 import { formsOf, loadDictionary, meaning } from "./dictionary"
-import { tokens } from "./token"
+import { target, tokens } from "./token"
 
-/** ё and е are the same letter here, as in the dictionary. */
-const plain = (word: string) => word.toLowerCase().replaceAll("ё", "е")
-/** Words such as и, в or не. Their pictures would hide the ones that tell something. The stop list also holds words that do. */
-const telling = "человек жизнь сегодня сейчас потом всегда никогда хорошо лучше больше много один два три можно нельзя сказать сказал сказала".split(" ")
-const small = new Set([...(ru.stopWords ?? []).map(plain).filter((word) => !telling.includes(word)), "это", "эта", "эти", "этому", "всей"])
+const { analyzer, silent } = course.search
 /** Cards of one word with a picture of their own. The lines of a dialogue share the one of their scene. */
-export const pictured = words.filter((card) => !card.ru.includes(" ") && !small.has(plain(card.ru)) && picture(card).startsWith("/pictures/"))
+export const pictured = words.filter((card) => !card.text.includes(" ") && !silent.has(target.loose(card.text)) && picture(card).startsWith("/pictures/"))
 const byId = new Map(pictured.map((card) => [card.id, card]))
 
 /**
@@ -21,10 +18,10 @@ const byId = new Map(pictured.map((card) => [card.id, card]))
  */
 function build(withForms: boolean) {
   const index = new LexicalSearch({
-    fields: { word: { analyzer: whitespaceAnalyzer, weight: 4 }, forms: { analyzer: whitespaceAnalyzer }, stem: { analyzer: { ...ru, id: "ru-all", stopWords: [] } } },
+    fields: { word: { analyzer: whitespaceAnalyzer, weight: 4 }, forms: { analyzer: whitespaceAnalyzer }, stem: { analyzer: { ...analyzer, id: course.language + "-all", stopWords: [] } } },
   })
   index.addAll(
-    pictured.map(({ id, ru }) => ({ id, fields: { word: plain(ru), forms: withForms ? (formsOf(ru) ?? []).join(" ") : "", stem: ru } })),
+    pictured.map(({ id, text }) => ({ id, fields: { word: target.loose(text), forms: withForms ? (formsOf(text) ?? []).join(" ") : "", stem: text } })),
   )
   const by = (...fields: string[]) => createLexicalOnlySearch(index, { lexical: { search: { fields } } })
   return { known: by("word", "forms"), guess: by("stem") }
@@ -34,20 +31,20 @@ let full: ReturnType<typeof build> | undefined
 
 const find = async (search: typeof own.known, word: string, fits: (card: Phrase) => boolean = () => true) =>
   (await search.search(word, { limit: 10 })).map(({ id }) => byId.get(id)!).find(fits)
-/** Whether the dictionary gives the word a meaning of the card, in English or German. */
+/** Whether the dictionary gives the word a meaning of the card. */
 function agrees(word: string, card: Phrase) {
   const parts = (text = ""): string[] => text.toLowerCase().match(/\p{L}{3,}/gu) ?? []
-  return (["en", "de"] as const).some((lang) => {
-    const own = parts(card[lang])
+  return loadedTexts().some((lang) => {
+    const own = parts(meaningOf(card, lang))
     return parts(meaning(word, lang)).some((part) => own.includes(part))
   })
 }
-/** The cards whose pictures show the words of a Russian text, from left to right. Two words with the same picture count once. */
+/** The cards whose pictures show the words of a text, from left to right. Two words with the same picture count once. */
 export async function picturesFor(text: string): Promise<Phrase[]> {
   const found = new Map<string, Phrase>()
   for (const token of tokens(text)) {
-    const word = plain(token)
-    if (small.has(word)) continue
+    const word = target.loose(token)
+    if (silent.has(word)) continue
     let card = await find(own.known, word)
     // Every word of a dialogue has a card. The dictionary is a download, so it waits for a word that has none.
     if (!card) {

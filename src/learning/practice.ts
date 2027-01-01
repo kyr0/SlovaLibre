@@ -1,5 +1,6 @@
+import { loadedTexts, meaning } from "../i18n"
 import type { Phrase } from "./scene"
-import { speechMatches, tokens } from "./token"
+import { speechMatches, target as language, tokens } from "./token"
 
 export const rotation = ["choice", "type", "speak"] as const
 export const modes = ["mixed", ...rotation, "read"] as const
@@ -36,27 +37,25 @@ export function shuffle<T>(items: T[], random: () => number) {
 }
 
 const fold = (label: string) =>
-  label
-    .toLowerCase()
-    .replaceAll("ё", "е")
+  language
+    .loose(label)
     .replace(/[^\p{L}\d]+/gu, " ")
     .trim()
-const meanings = (p: Phrase) =>
-  [...p.en.split(/,|\/|\bor\b/iu), ...p.de.split(/,|\/|\boder\b/iu)].map(fold).filter(Boolean)
+const meanings = (p: Phrase) => loadedTexts().flatMap((lang) => meaning(p, lang).split(/,|\/|\bor\b|\boder\b/iu)).map(fold).filter(Boolean)
 
 /** Same length class first. Use unrelated cards only to fill a small scope.
- * Reject duplicate spellings and competing glosses in either language. */
+ * Reject duplicate spellings and competing glosses. */
 export function alternatives(
   target: Phrase,
   pool: readonly Phrase[],
   fallback: readonly Phrase[],
   random = Math.random,
 ) {
-  const size = (p: Phrase) => Math.min(3, tokens(p.ru).length)
+  const size = (p: Phrase) => Math.min(3, tokens(p.text).length)
   const tier = size(target)
   const picked = [target]
   const labels = new Set(meanings(target))
-  const forms = new Set([fold(target.ru)])
+  const forms = new Set([fold(target.text)])
   for (const [options, similar] of [
     [pool, true],
     [fallback, true],
@@ -65,7 +64,7 @@ export function alternatives(
   ] as const) {
     for (const option of shuffle([...options], random)) {
       if (option.id === target.id || (size(option) === tier) !== similar) continue
-      const form = fold(option.ru)
+      const form = fold(option.text)
       if (!form || forms.has(form)) continue
       const glosses = meanings(option)
       if (glosses.some((label) => labels.has(label))) continue

@@ -1,7 +1,9 @@
 import { strict as assert } from "node:assert"
+import { loadTexts, meaning } from "../../src/i18n"
 import { lessons, lessonsAt, spokenWords } from "../../src/learning/content"
 import { plain, run, saidText, shows } from "./page"
 
+await loadTexts("de")
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
 await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
   const write = async (text: string) => {
@@ -21,7 +23,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   assert.equal(await score(), `0/${lessonsAt("A1").length}`)
   await shows(page, "привет")
   const praised: string[] = []
-  page.on("request", (request) => /voice\/praise-/.test(request.url()) && praised.push(request.url()))
+  page.on("request", (request) => /voice\/ru\//.test(request.url()) && praised.push(request.url()))
   const cheer = page.waitForFunction(() => document.querySelector<HTMLElement>("#lesson-cheer .cheer-card")?.innerText)
   for (const reply of ["Привет", "меня зовут саша", "Очень приятно!"]) await write(reply)
   await page.waitForSelector(".lesson-done")
@@ -44,7 +46,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   assert.equal(await score(), `1/${lessonsAt("A1").length}`)
   // Whoever has chosen a dialogue comes back to it.
   await click("choose")
-  await reads(cafe.lines[0].ru, () => click("choose-" + lessons.indexOf(cafe)))
+  await reads(cafe.lines[0].text, () => click("choose-" + lessons.indexOf(cafe)))
   await page.reload()
   await page.waitForSelector("#abc")
   await click("lessons")
@@ -85,25 +87,25 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   assert.equal(await keys.isVisible(), false)
   await page.fill("#lesson-text", "")
   // The settings switch it off for good.
-  await setting(() => page.locator("#russian-keys").click())
+  await setting(() => page.locator("#keys-switch").click())
   assert.equal(await keys.count(), 0)
   assert.equal(await page.locator("#lesson-text").getAttribute("inputmode"), "text")
-  await setting(() => page.locator("#russian-keys").click())
+  await setting(() => page.locator("#keys-switch").click())
   assert.equal(await keys.count(), 1)
 
   await quiet()
   // The button answers at once, also while its picture changes.
-  await reads(cafe.lines[0].ru, () =>
+  await reads(cafe.lines[0].text, () =>
     page.evaluate(() => {
       document.querySelector<HTMLButtonElement>('#transport [data-action="play"]')!.click()
       if (!document.querySelector<SVGGraphicsElement>('#transport [data-icon="Pause"]')?.getBBox().width) throw new Error("Missing SVG after changing the player state")
     }),
   )
   // Its speaker only reads the suggestion. A tap writes it into the message field, and it stays until the learner sends it.
-  await reads(cafe.lines[1].ru, () => click("line-1"))
+  await reads(cafe.lines[1].text, () => click("line-1"))
   assert.equal(await replies.count(), 0)
   await click("line")
-  assert.equal(await page.inputValue("#lesson-text"), cafe.lines[1].ru)
+  assert.equal(await page.inputValue("#lesson-text"), cafe.lines[1].text)
   assert.equal(await page.locator("#floating-keys").count(), 0)
   assert.equal(await page.locator("#draft-hint").innerText(), "Enter sends it.")
   assert.deepEqual([await replies.count(), await suggested.count()], [0, 1])
@@ -137,19 +139,19 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   assert.equal(await page.locator("html").getAttribute("lang"), "de")
   await click("choose")
   // Starting a lesson reads its first line aloud without another tap.
-  await reads(hello.lines[0].ru, () => click("choose-" + lessons.indexOf(hello)))
+  await reads(hello.lines[0].text, () => click("choose-" + lessons.indexOf(hello)))
   assert.equal(await page.locator("#heading-note").innerText(), "Знакомство")
   await click("choose")
   await page.waitForSelector(`[data-action="choose-${lessons.indexOf(hello)}"] [data-icon="Check"]`)
   await page.keyboard.press("Escape")
   // The speaker beside a translation reads it aloud, with the German voice. The words of the lesson open in a list with audio.
-  await reads(hello.lines[0].de, () => click("meaning-0"))
+  await reads(meaning(hello.lines[0], "de"), () => click("meaning-0"))
   await page.waitForFunction(() => document.querySelector("#speech-status")?.textContent === "" && document.querySelector('#transport [data-icon="Pause"]'))
   await click("lesson-words")
   assert.equal(await page.locator("#words .word-row").count(), spokenWords(hello).length)
   const row = page.locator("#words .word-row").first()
   const [word] = spokenWords(hello)
-  for (const [target, text] of [["img", word.ru], ['[data-action^="native-"]', word.de]]) {
+  for (const [target, text] of [["img", word.text], ['[data-action^="native-"]', meaning(word, "de")]]) {
     const { x, y, width, height } = (await row.locator(target).boundingBox())!
     await reads(text, () => page.mouse.click(x + width / 2, y + height / 2))
   }
@@ -158,7 +160,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   // Speech fills the text field. A pause ends the sentence. Nothing is sent before the learner agrees.
   const nice = "Очень приятно!"
   const english = "How did you sleep?"
-  await rehearse(nice, hello.lines[3].ru, hello.lines[5].ru, english)
+  await rehearse(nice, hello.lines[3].text, hello.lines[5].text, english)
   const field = page.locator("#lesson-text")
   const heard = (text: string) =>
     page.waitForFunction(
@@ -243,9 +245,9 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   await quiet()
   await field.fill("мой текст")
   await click("expand")
-  await say(hello.lines[3].ru)
+  await say(hello.lines[3].text)
   await page.waitForSelector('[data-action="take-1"]', { state: "attached" })
-  assert.equal(plain((await said(1))!), plain(hello.lines[3].ru))
+  assert.equal(plain((await said(1))!), plain(hello.lines[3].text))
   // The sent voice message is in view with its waveform while the teacher answers. No suggestion pushes it away.
   await page.waitForFunction(() => document.querySelector('#transport [data-icon="Pause"]'))
   assert.equal(await suggested.count(), 0)
@@ -260,7 +262,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   await say(nice)
   await heard(nice)
   await page.locator(".suggestion .offer-take").click()
-  assert.equal(await field.inputValue(), hello.lines[5].ru)
+  assert.equal(await field.inputValue(), hello.lines[5].text)
   assert.equal(await field.evaluate((e) => e === document.activeElement), false)
   await page.keyboard.press("Enter")
   await page.waitForSelector(".lesson-done")
@@ -278,7 +280,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   // It is also there below a suggestion that the learner reads from the field. A tap into the field does not interrupt the sentence.
   await page.waitForSelector(".suggestion .offer-take:not([disabled])")
   await page.locator(".suggestion .offer-take").click()
-  await say(hello.lines[3].ru)
+  await say(hello.lines[3].text)
   await page.waitForSelector("#draft-hint .interpreting")
   await field.click()
   await page.waitForFunction(() => document.querySelector("#draft-hint")?.textContent?.startsWith("Sende"))
@@ -291,7 +293,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
     await page.locator("#auto-send").check()
   })
   await micOn(true)
-  await say(hello.lines[5].ru)
+  await say(hello.lines[5].text)
   await page.waitForSelector(".lesson-done")
   assert.equal(await page.locator('.reply[data-match="true"]').count(), 3)
   // Nothing listens after the last line, but the microphone stays on for the next view.
@@ -304,17 +306,20 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   // The level in the header counts for the whole app. The page opens a dialogue of that level.
   const level = page.locator("#app-level")
   await level.selectOption("B2")
-  assert.equal(await page.locator("#heading-note").innerText(), lessonsAt("B2")[0].ru)
+  assert.equal(await page.locator("#heading-note").innerText(), lessonsAt("B2")[0].title)
   assert.equal(await score(), `0/${lessonsAt("B2").length}`)
   assert(!(await page.locator("#topic option").evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value))).includes("leisure"))
   await click("choose")
   assert.equal(await page.locator("#choices button:visible").count(), lessonsAt("B2").length)
   await page.locator("#choices button").last().click()
   await page.locator("#choose").waitFor({ state: "hidden" })
-  assert.equal(await page.locator("#heading-note").innerText(), lessonsAt("B2").at(-1)!.ru)
+  assert.equal(await page.locator("#heading-note").innerText(), lessonsAt("B2").at(-1)!.title)
   await level.selectOption("A2")
   await click("choose")
   await page.locator("#topic").selectOption("leisure")
+  // The search also knows the English text. Its file arrives after the start.
+  await page.locator("#lesson-search").fill("piano")
+  assert.equal(await page.locator("#choices button:visible").count(), 1)
   await page.locator("#lesson-search").fill("Klavier")
   assert.equal(await page.locator("#choices button:visible").count(), 1)
   await page.locator("#choices button:visible").click()
@@ -336,7 +341,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   await page.setViewportSize({ width: 390, height: 844 })
   await noOverflow()
   // Both lines of the title can be heard.
-  await reads("За пианино", () => click("title-ru"))
+  await reads("За пианино", () => click("title-text"))
   await reads("Am Klavier", () => click("title-native"))
   // Another teacher brings another portrait, also without WebGL.
   await click("teacher-maxim")

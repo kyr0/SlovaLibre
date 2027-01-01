@@ -59,4 +59,9 @@ RULES = [{
     # A browser drops the whole block then, without a message.
     "pattern": r",\s*\n\s*@",
     "claim": "no unfinished selector list stands before an at-rule",
+}, {
+    "id": "languages.boundary",
+    "kind": "command",
+    "command": "python3 .vae/checks/languages.py",
+    "claim": "no module outside a course and the files of a language knows a single language",
 }]

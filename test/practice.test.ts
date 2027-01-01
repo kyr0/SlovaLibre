@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test"
 import { alternatives, initialMode, exercise, cursorAfterGrade, isRight, typedMatches } from "../src/learning/practice"
+import { loadTexts } from "../src/i18n"
 import { phrases, words } from "../src/learning/content"
 import { speechMatches } from "../src/learning/token"
 
+await loadTexts("de")
 test("mixed practice covers three tasks per cycle, fixed modes leave the cursor alone", () => {
   expect(initialMode(null)).toBe("mixed")
   expect(initialMode("unknown")).toBe("mixed")
@@ -27,11 +29,11 @@ test("Russian spelling checks tolerate stress and punctuation, never a partial a
     expect(typedMatches(answer, "утро", "Доброе утро!")).toBeFalse()
 })
 test("four distinct Russian choices, even for one saved word or an isolated line", () => {
-  const target = { ...words[0], ru: "ещё", en: "more", de: "mehr" }
+  const target = { ...words[0], text: "ещё", own: { en: "more", de: "mehr" } }
   const confusing = [
-    { ...words[1], ru: "ЕЩЕ!", en: "other", de: "andere" },
-    { ...words[2], ru: "дальше", en: "further or more", de: "weiter" },
-    { ...words[3], ru: "больше", en: "greater", de: "mehr" },
+    { ...words[1], text: "ЕЩЕ!", own: { en: "other", de: "andere" } },
+    { ...words[2], text: "дальше", own: { en: "further or more", de: "weiter" } },
+    { ...words[3], text: "больше", own: { en: "greater", de: "mehr" } },
   ]
   const original = [target, ...confusing]
   const answers = alternatives(target, original, words, () => 0.5)
@@ -45,7 +47,7 @@ test("four distinct Russian choices, even for one saved word or an isolated line
     const options = alternatives(p, [p], phrases, () => (seed = (seed * 16807) % 2147483647) / 2147483647)
     expect(options).toHaveLength(4)
     expect(new Set(options.map((a) => a.id)).size).toBe(4)
-    expect(options.filter((a) => speechMatches(a.ru, p.ru))).toEqual([p])
+    expect(options.filter((a) => speechMatches(a.text, p.text))).toEqual([p])
     positions.add(options.indexOf(p))
   }
   expect(positions.size).toBe(4)

@@ -21,11 +21,11 @@ async function model(file: string) {
 let masha: Awaited<ReturnType<typeof model>>
 beforeAll(async () => {
   await init()
-  masha = await model("tutor")
+  masha = await model("ru/female")
 })
 
 // The app moves every tutor with the same code, see src/avatar/index.ts.
-for (const file of ["de/female", "de/male", "en/female", "en/male"]) {
+for (const file of ["ru/male", "de/female", "de/male", "en/female", "en/male"]) {
   test(`${file} has the bones, face shapes and teeth that the app moves`, async () => {
     const { gltf, bones, shapes } = await model(file)
     expect(bones).toEqual(masha.bones)

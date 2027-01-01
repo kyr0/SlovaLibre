@@ -73,7 +73,7 @@ function dial(word: SheetWord) {
   const ticks = Array.from({ length: 12 }, (_, i) =>
     `<path transform="rotate(${i * 30} 120 82)" d="M120 37v${i % 3 ? 4 : 9}" stroke="#5b4a86" stroke-width="${i % 3 ? 2.5 : 4}" stroke-linecap="round"/>`,
   ).join("")
-  const alarm = word.ru.startsWith("в ")
+  const alarm = word.text.startsWith("в ")
     ? `<path d="M88 127 80 140M152 127l8 13" stroke="#5b4a86" stroke-width="7" stroke-linecap="round"/><circle cx="82" cy="37" r="15" fill="#ffb038"/><circle cx="158" cy="37" r="15" fill="#ffb038"/>`
     : ""
   const sky = night
@@ -105,7 +105,7 @@ function money(amount: string) {
 /** The middle of a card, and whether it is drawn without Twemoji. */
 function art(sheet: string, word: SheetWord, draw: Draw): [string, boolean] {
   if (sheet === "clock") return [dial(word), true]
-  const object = objects[word.ru]
+  const object = objects[word.text]
   if (object) return [draw(object, 65, 21, 110), false]
   if (sheet === "prices") return [money(word.sign.replace(" ₽", "")), true]
   const n = Number(word.sign)

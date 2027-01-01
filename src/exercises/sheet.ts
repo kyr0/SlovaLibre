@@ -1,12 +1,18 @@
-import { around, blank } from "./aloud"
+import { course } from "../courses/chosen"
+import { marked, meaning, t, told, unmarked, type Key, type Told, type Values } from "../i18n"
+import type { Native } from "../languages"
 import { letters, letterWords } from "../learning/alphabet"
 import { firstWords, phrases, picture, words } from "../learning/content"
-import type { Native, Phrase } from "../learning/scene"
-import { strokes } from "./strokes"
+import type { Phrase } from "../learning/scene"
+import { around, blank } from "./aloud"
 
-/** A text for the learner in both languages of the app. */
-export type Text = Record<Native, string>
-export const say = (en: string, de: string): Text => ({ en, de })
+const { language, target } = course
+/** A text for the learner, in English. i18n/ has it in their language. */
+export type Text = { say: Told; values?: Values }
+export const say = (text: Told, values?: Values): Text => ({ say: text, values })
+/** An instruction that every course can use. */
+const task = (text: Key, values?: Values) => say(text, values)
+const inWords = (text: Text, lang: Native) => told(text.say, lang, text.values)
 type Place = { id: string; number: number }
 /** One exercise. It draws itself as markup of defuss-shadcn, which prints and which its Practice component makes interactive. */
 export type Task = (lang: Native, place: Place) => string
@@ -14,22 +20,24 @@ export type Tone = "teal" | "blue" | "violet" | "rose" | "red" | "orange" | "gre
 export type Sheet = {
   id: string
   title: Text
-  /** The Russian title of a sheet for level A1. */
-  ru?: string
-  /** The Russian word whose picture stands for the sheet. */
+  /** The title in the language of the course, from level A1 on. */
+  text?: string
+  /** The word whose picture stands for the sheet. */
   cover: string
   tone: Tone
   tasks: Task[]
 }
+/** `goals` stand on the title page of the workbook. */
+export type Part = { id: "letters" | "a1" | "a2" | "b1" | "b2"; level: string; name: Text; goals: Text[]; sheets: Sheet[] }
 
 const esc = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 /** The first entry wins: a word of the alphabet has the clearest picture. */
 const known = new Map<string, Phrase>()
-for (const phrase of [...letterWords, ...firstWords, ...words, ...phrases]) if (!known.has(phrase.ru)) known.set(phrase.ru, phrase)
-export function find(ru: string) {
-  const phrase = known.get(ru)
-  if (!phrase) throw Error("No word or sentence of the app: " + ru)
+for (const phrase of [...letterWords, ...firstWords, ...words, ...phrases]) if (!known.has(phrase.text)) known.set(phrase.text, phrase)
+export function find(text: string) {
+  const phrase = known.get(text)
+  if (!phrase) throw Error("No word or sentence of the app: " + text)
   return phrase
 }
 /** Mix a list in an order that never changes, so stored answers still fit. The result differs from the given order. */
@@ -48,39 +56,46 @@ export function mix<T>(list: T[], seed: string): T[] {
 /** Single letters stay in one line: `Old friends: А К М О Т`. */
 export const keepLetters = (text: string) => text.replace(/(?<!:) (?=\S(?: |$))/g, "\u00a0")
 /** The font has no stress marks. The app draws them over the vowel. */
-const accents = (html: string) => html.replace(/([\u0400-\u04ff])\u0301/g, '<span class="stress">$1</span>')
-const ru = (text: string) => `<span lang="ru">${accents(esc(text))}</span>`
+const accents = (html: string) => html.replace(/(\p{L})\u0301/gu, '<span class="stress">$1</span>')
+const own = (text: string) => `<span lang="${language}">${accents(esc(text))}</span>`
 /** Reads a word or sentence aloud in the app. Paper leaves it out. `hidden` keeps the text out of the label and off the avatar, because it is the answer. */
-export const speaker = (text: string, lang: Native, hidden = false, meaning = known.get(text)?.[lang]) =>
-  `<button type="button" class="ws-say" data-action="sheet-say" data-say="${esc(text)}" data-meaning="${esc(meaning ?? "")}" ${hidden ? 'data-secret="true"' : ""} aria-label="${lang === "de" ? "Vorlesen" : "Read aloud"}${hidden ? "" : ": " + esc(text)}"></button>`
-/** Reads a translation aloud. `text` is the Russian that it belongs to. `hidden` keeps that off the avatar while it still has gaps. */
-export const meaningSpeaker = (meaning: string, lang: Native, text: string, hidden = false) =>
-  `<button type="button" class="ws-say" data-action="sheet-meaning" data-say="${esc(text)}" data-meaning="${esc(meaning)}" ${hidden ? 'data-secret="true"' : ""} aria-label="${lang === "de" ? "Übersetzung vorlesen" : "Read translation aloud"}: ${esc(meaning)}"></button>`
-/** A text in the learner's language with its speaker. Explanations may contain Russian. */
-const native = (text: Text, lang: Native) => (text[lang] ? `${accents(esc(text[lang]))} ${meaningSpeaker(text[lang], lang, "", true)}` : "")
-/** Muted translation behind a Russian text. */
-const gloss = (meaning: string, lang: Native, text: string, hidden = false) =>
-  `<small class="ws-gloss">${esc(meaning)} ${meaningSpeaker(meaning, lang, text, hidden)}</small>`
-/** A picture and the speaker that names it, on request with the one for the Russian word. */
-const image = (word: string, lang: Native, attributes = "", russian = "") => {
+export const speaker = (text: string, lang: Native, hidden = false, sense = known.has(text) ? meaning(known.get(text)!, lang) : "") =>
+  `<button type="button" class="ws-say" data-action="sheet-say" data-say="${esc(text)}" data-meaning="${esc(sense)}" ${hidden ? 'data-secret="true"' : ""} aria-label="${t("Read aloud", undefined, lang)}${hidden ? "" : ": " + esc(text)}"></button>`
+/**
+ * Reads a translation or an explanation aloud, where *stars* mark the words of the course. `text` is what it explains. `hidden` keeps
+ * that off the avatar while it still has gaps.
+ */
+export const meaningSpeaker = (sense: string, lang: Native, text: string, hidden = false) =>
+  `<button type="button" class="ws-say" data-action="sheet-meaning" data-say="${esc(text)}" data-meaning="${esc(sense)}" ${hidden ? 'data-secret="true"' : ""} aria-label="${t("Read translation aloud", undefined, lang)}: ${esc(unmarked(sense))}"></button>`
+/** A text in the learner's language with its speaker. Explanations may contain words of the course. */
+const native = (text: Text, lang: Native) =>
+  text.say ? `${accents(esc(inWords(text, lang)))} ${meaningSpeaker(marked(text.say, lang, text.values), lang, "", true)}` : ""
+/** Muted translation behind a text. */
+const gloss = (sense: string, lang: Native, text: string, hidden = false) =>
+  `<small class="ws-gloss">${esc(sense)} ${meaningSpeaker(sense, lang, text, hidden)}</small>`
+/** A picture and the speaker that names it, on request with the one for the word itself. */
+const image = (word: string, lang: Native, attributes = "", first = "") => {
   const phrase = find(word)
-  return `<figure class="ws-picture" ${attributes}><img src="${picture(phrase).slice(1)}" alt="${esc(phrase[lang])}" width="144" height="96" loading="lazy" decoding="async">${russian}${meaningSpeaker(phrase[lang], lang, word, true)}</figure>`
+  const sense = meaning(phrase, lang)
+  return `<figure class="ws-picture" ${attributes}><img src="${picture(phrase).slice(1)}" alt="${esc(sense)}" width="144" height="96" loading="lazy" decoding="async">${first}${meaningSpeaker(sense, lang, word, true)}</figure>`
 }
 const section = (kind: string, attributes: string, how: Text, body: string, lang: Native, { number }: Place) =>
   `<section class="${kind}" ${attributes}><header class="ws-task-head"><span class="ws-task-number">${number}</span><p class="ws-task-instruction">${native(how, lang)}</p></header>${body}</section>`
 
+/** A text as most people type it, such as е for ё. Capitals stay. */
+const looser = (text: string) => Array.from(text, (char) => (char === char.toLowerCase() ? target.loose(char) : target.loose(char).toUpperCase())).join("")
 /** Other spellings that are right as well: е for ё, and a small or capital first letter. */
 function spellings(answer: string, others: string[] = [], exact = false) {
   const all = [answer, ...others].flatMap((text) => {
     const first = text.charAt(0)
     const cases = exact ? [text] : [text, first.toLowerCase() + text.slice(1), first.toUpperCase() + text.slice(1)]
-    return cases.flatMap((form) => [form, form.replaceAll("ё", "е").replaceAll("Ё", "Е")])
+    return cases.flatMap((form) => [form, looser(form)])
   })
   return [...new Set(all)].filter((text) => text !== answer).join("|")
 }
 type GapOptions = { example?: boolean; size?: string; others?: string[]; exact?: boolean }
 const gap = (answer: string, { example, size, others, exact }: GapOptions = {}) =>
-  `<span class="ws-gap" lang="ru" data-solution="${esc(answer)}" data-accept="${esc(spellings(answer, others, exact))}" ${size ? `data-size="${size}"` : ""} ${example ? "data-example" : ""}></span>`
+  `<span class="ws-gap" lang="${language}" data-solution="${esc(answer)}" data-accept="${esc(spellings(answer, others, exact))}" ${size ? `data-size="${size}"` : ""} ${example ? "data-example" : ""}></span>`
 
 /** `Я {живу} здесь.` has a gap. `{!живу}` is solved as an example, `{а/б}` accepts both. */
 const gaps = /\{(!?)([^{}]+)\}/g
@@ -96,32 +111,32 @@ function withGaps(text: string, options: GapOptions = {}) {
     // A comma or full stop stays in the line of its gap.
     const [sign] = /^[.,!?:;…»)]*/.exec(text.slice(end))!
     const field = gap(answer, { ...options, others, example: !!match[1] })
-    html += ru(text.slice(at, match.index)) + (sign ? `<span class="ws-keep">${field}${ru(sign)}</span>` : field)
+    html += own(text.slice(at, match.index)) + (sign ? `<span class="ws-keep">${field}${own(sign)}</span>` : field)
     at = end + sign.length
   }
-  return html + ru(text.slice(at))
+  return html + own(text.slice(at))
 }
-/** A Russian text, perhaps with gaps, and its speaker. That one pauses at an empty gap and reads a filled one. */
-function line(text: string, lang: Native, options?: GapOptions, meaning?: string) {
+/** A text of the course, perhaps with gaps, and its speaker. That one pauses at an empty gap and reads a filled one. */
+function line(text: string, lang: Native, options?: GapOptions, sense?: string) {
   const html = withGaps(text, options)
   // A gap inside a word: the learner hears the whole word and writes the missing letters.
-  if (/[а-яё]\{|\}[а-яё]/iu.test(text)) return `${html} ${speaker(filled(text), lang, true, meaning)}`
+  if (/\p{L}\{|\}\p{L}/u.test(text)) return `${html} ${speaker(filled(text), lang, true, sense)}`
   const said = text.replace(gaps, blank)
-  if (!/[а-яё]/iu.test(said)) return html
-  if (said === text) return `${html} ${speaker(text, lang, false, meaning)}`
+  if (!target.knows(said)) return html
+  if (said === text) return `${html} ${speaker(text, lang, false, sense)}`
   // "о ___" has nothing to read before the gap is filled.
-  const button = speaker(said, lang, false, meaning)
+  const button = speaker(said, lang, false, sense)
   return `<span class="ws-line">${html}</span> ${around(said).length ? button : button.replace("<button", "<button data-bare")}`
 }
-/** `ru|en|de`. Without translations the app must know the sentence. `ru|` has none. */
-function parts(row: string) {
-  const [text, en, de] = row.split("|")
-  if (en === undefined) return { text, meaning: find(filled(text)) as Text }
-  return { text, meaning: en ? ({ en, de } as Text) : undefined }
+/** `text|its meaning in English`. Without one the app must know the sentence. `text|` has none. */
+function parts(row: string, lang: Native) {
+  const [text, sense] = row.split("|")
+  if (sense === undefined) return { text, sense: meaning(find(filled(text)), lang) }
+  return { text, sense: sense ? told(sense, lang) : undefined }
 }
 const translated = (row: string, lang: Native, options?: GapOptions) => {
-  const { text, meaning } = parts(row)
-  return line(text, lang, options, meaning?.[lang]) + (meaning ? " " + gloss(meaning[lang], lang, filled(text), !!answersIn(text).length) : "")
+  const { text, sense } = parts(row, lang)
+  return line(text, lang, options, sense) + (sense ? " " + gloss(sense, lang, filled(text), !!answersIn(text).length) : "")
 }
 /** A word to tap, with its speaker. */
 const chip = (word: string, lang: Native, attributes = "") => `<li ${attributes}>${esc(word)} ${speaker(word, lang)}</li>`
@@ -133,14 +148,15 @@ function bank(texts: string[], lang: Native, extra: string[] = [], variant = "")
     ...answers.filter(({ example }) => !example).map(({ answer }) => ({ word: answer, spare: false })),
     ...extra.map((word) => ({ word, spare: true })),
   ]
-  return `<ul class="ws-word-bank" lang="ru" ${variant ? `data-variant="${variant}"` : ""}>${used.map((word) => chip(word, lang, 'data-state="used"')).join("")}${mix(list, texts.join()).map(({ word, spare }) => chip(word, lang, spare ? "data-distractor" : "")).join("")}</ul>`
+  return `<ul class="ws-word-bank" lang="${language}" ${variant ? `data-variant="${variant}"` : ""}>${used.map((word) => chip(word, lang, 'data-state="used"')).join("")}${mix(list, texts.join()).map(({ word, spare }) => chip(word, lang, spare ? "data-distractor" : "")).join("")}</ul>`
 }
 
 type Options = { how?: Text; extra?: string[] }
 
-/** Letters and words to draw over. Above a letter stands a word that begins with it or contains it. */
-export const trace =
-  (texts: string[], how = say("Trace the letters. Start where you see a 1.", "Fahre die Buchstaben nach. Beginne bei der 1.")): Task =>
+/** Letters and words to draw over. Above a letter stands a word that begins with it or contains it. `strokes` draws the script of the course. */
+export const tracing =
+  (strokes: (text: string) => { path: string; box: number[] }) =>
+  (texts: string[], how = task("Trace the letters. Start where you see a 1.")): Task =>
   (lang, place) => {
     const cells = texts.map((text) => {
       const { path, box } = strokes(text)
@@ -150,8 +166,8 @@ export const trace =
         const before = starts.slice(0, i).filter((other) => Math.hypot(other.x - x, other.y - y) < 9).length
         return `<text x="${x - 9 + before * 10}" y="${y - 6}" data-decor>${i + 1}</text>`
       })
-      const example = letters.find(({ letter }) => letter === text[0] && text[1] === " ")?.words[0].ru
-      return `<li><p class="ws-draw-grid-prompt">${example ? `<span>${ru(text)} ${speaker(text, lang)}</span>` : ""}<span>${ru(example ?? text)} ${speaker(example ?? text, lang)}</span>${gloss(find(example ?? text)[lang], lang, example ?? text)}</p><div class="ws-trace" data-size="fill" data-tolerance="7"><svg viewBox="${box.join(" ")}" role="img" aria-label="${text}"><line data-decor x1="${box[0]}" x2="${box[0] + box[2]}" y1="100" y2="100"/>${numbers.join("")}<path d="${path}"/></svg></div></li>`
+      const example = letters.find(({ letter }) => letter === text[0] && text[1] === " ")?.words[0].text
+      return `<li><p class="ws-draw-grid-prompt">${example ? `<span>${own(text)} ${speaker(text, lang)}</span>` : ""}<span>${own(example ?? text)} ${speaker(example ?? text, lang)}</span>${gloss(meaning(find(example ?? text), lang), lang, example ?? text)}</p><div class="ws-trace" data-size="fill" data-tolerance="7"><svg viewBox="${box.join(" ")}" role="img" aria-label="${text}"><line data-decor x1="${box[0]}" x2="${box[0] + box[2]}" y1="100" y2="100"/>${numbers.join("")}<path d="${path}"/></svg></div></li>`
     })
     return section("ws-draw-grid", 'data-columns="3" data-size="sm"', how, `<ul class="ws-draw-grid-cells">${cells.join("")}</ul>`, lang, place)
   }
@@ -165,57 +181,57 @@ const pickFor = (rows: string[], how: Text, variant: "syllable" | "words", colum
       const right = options.find((option) => option === word) ?? options.find((option) => word.startsWith(option.toLowerCase()))
       if (!right) throw Error("No right option in " + row)
       const choice = (option: string) =>
-        `<label class="ws-choice" ${option === right ? "data-correct" : ""} ${variant === "syllable" ? 'data-variant="syllable"' : ""}><input type="radio" name="${place.id}-${i}"> ${ru(option)} ${speaker(option, lang)}</label>`
-      return `<li>${image(word, lang, "", speaker(word, lang, true))}<fieldset class="ws-picture-choice-options" aria-label="${esc(find(word)[lang])}">${options.map(choice).join("")}</fieldset></li>`
+        `<label class="ws-choice" ${option === right ? "data-correct" : ""} ${variant === "syllable" ? 'data-variant="syllable"' : ""}><input type="radio" name="${place.id}-${i}"> ${own(option)} ${speaker(option, lang)}</label>`
+      return `<li>${image(word, lang, "", speaker(word, lang, true))}<fieldset class="ws-picture-choice-options" aria-label="${esc(meaning(find(word), lang))}">${options.map(choice).join("")}</fieldset></li>`
     })
     return section("ws-picture-choice", `data-variant="${variant}" data-columns="${columns}"`, how, `<ul class="ws-picture-choice-items">${items.join("")}</ul>`, lang, place)
   }
-export const firstLetter = (rows: string[], how = say("Which letter does the word start with?", "Mit welchem Buchstaben beginnt das Wort?")) =>
+export const firstLetter = (rows: string[], how = task("Which letter does the word start with?")) =>
   pickFor(rows, how, "syllable", 3)
-export const whichWord = (rows: string[], how = say("Which word fits the picture?", "Welches Wort passt zum Bild?")) => pickFor(rows, how, "words", 3)
+export const whichWord = (rows: string[], how = task("Which word fits the picture?")) => pickFor(rows, how, "words", 3)
 
 /** A picture with a word or sentence below it that has gaps. The picture shows the first word unless `кот: ` names another one. */
 export const pictureGaps =
-  (rows: string[], { how = say("Complete the words with the letters from the list.", "Ergänze die Wörter mit den Buchstaben aus der Liste."), extra, size = "end" }: Options & { size?: string } = {}): Task =>
+  (rows: string[], { how = task("Complete the words with the letters from the list."), extra, size = "end" }: Options & { size?: string } = {}): Task =>
   (lang, place) => {
     const texts = rows.map((row) => row.split(": ").at(-1)!)
     const items = rows.map((row, i) => {
       const word = row.includes(": ") ? row.split(": ")[0] : filled(row)
       const text = texts[i]
-      const meaning = text.includes("|") ? parts(text).meaning : undefined
-      const shown = withGaps(text.split("|")[0], { size }) + (meaning ? " " + gloss(meaning[lang], lang, filled(text.split("|")[0]), true) : "")
-      return `<li>${image(word, lang)}<p class="ws-picture-gaps-text">${shown} ${speaker(filled(text.split("|")[0]), lang, true, meaning?.[lang])}</p></li>`
+      const sense = text.includes("|") ? parts(text, lang).sense : undefined
+      const shown = withGaps(text.split("|")[0], { size }) + (sense ? " " + gloss(sense, lang, filled(text.split("|")[0]), true) : "")
+      return `<li>${image(word, lang)}<p class="ws-picture-gaps-text">${shown} ${speaker(filled(text.split("|")[0]), lang, true, sense)}</p></li>`
     })
     return section("ws-picture-gaps", 'data-variant="grid"', how, bank(texts, lang, extra) + `<ol class="ws-picture-gaps-items">${items.join("")}</ol>`, lang, place)
   }
 
 /** Numbered sentences with gaps and the words for them. */
 export const fill =
-  (rows: string[], { how = say("Complete the sentences with the words from the list.", "Ergänze die Sätze mit den Wörtern aus der Liste."), extra, size, exact }: Options & { size?: string; exact?: boolean } = {}): Task =>
+  (rows: string[], { how = task("Complete the sentences with the words from the list."), extra, size, exact }: Options & { size?: string; exact?: boolean } = {}): Task =>
   (lang, place) =>
     section("ws-gap-text", 'data-variant="sentences"', how, bank(rows.map((row) => row.split("|")[0]), lang, extra) + `<ol class="ws-gap-text-items">${rows.map((row) => `<li>${translated(row, lang, { size, exact })}</li>`).join("")}</ol>`, lang, place)
 
 /** A running text with gaps. */
 export const story =
-  (text: string, { how = say("Complete the text.", "Ergänze den Text."), extra, size, exact }: Options & { size?: string; exact?: boolean } = {}): Task =>
+  (text: string, { how = task("Complete the text."), extra, size, exact }: Options & { size?: string; exact?: boolean } = {}): Task =>
   (lang, place) =>
     section("ws-gap-text", "", how, bank([text], lang, extra) + `<p class="ws-gap-text-body">${line(text, lang, { size, exact })}</p>`, lang, place)
 
-/** `Анна: Как {дела}?|How are things?|Wie geht’s?` */
+/** `Анна: Как {дела}?|How are things?` */
 export const dialogue =
-  (rows: string[], { how = say("Complete the dialogue.", "Ergänze den Dialog."), extra }: Options = {}): Task =>
+  (rows: string[], { how = task("Complete the dialogue."), extra }: Options = {}): Task =>
   (lang, place) => {
     const lines = rows.map((row) => row.split(/: (.*)/s))
-    return section("ws-gap-text", 'data-variant="dialogue"', how, bank(lines.map(([, said]) => said.split("|")[0]), lang, extra) + `<dl class="ws-gap-text-dialogue">${lines.map(([who, said]) => `<dt lang="ru">${esc(who)}</dt><dd>${translated(said, lang)}</dd>`).join("")}</dl>`, lang, place)
+    return section("ws-gap-text", 'data-variant="dialogue"', how, bank(lines.map(([, said]) => said.split("|")[0]), lang, extra) + `<dl class="ws-gap-text-dialogue">${lines.map(([who, said]) => `<dt lang="${language}">${esc(who)}</dt><dd>${translated(said, lang)}</dd>`).join("")}</dl>`, lang, place)
   }
 
-/** What stands on one side of a pair: Russian, a text in the learner's language, or a picture. */
+/** What stands on one side of a pair: a word of the course, a text in the learner's language, or a picture. */
 export type Side = string | Text | { show: string }
 const side = (value: Side, lang: Native) =>
-  typeof value === "string" ? ru(value) + (/[а-яё]/i.test(value) ? " " + speaker(value, lang) : "") : "show" in value ? image(value.show, lang, 'data-size="sm"') : native(value, lang)
+  typeof value === "string" ? own(value) + (target.knows(value) ? " " + speaker(value, lang) : "") : "show" in value ? image(value.show, lang, 'data-size="sm"') : native(value, lang)
 /** Two lists to connect. `extra` items on the right fit nowhere. */
 export const match =
-  (pairs: [Side, Side][], { how = say("What belongs together? Connect the pairs.", "Was gehört zusammen? Verbinde die Paare."), extra = [], variant = "list" }: { how?: Text; extra?: Side[]; variant?: "list" | "across" } = {}): Task =>
+  (pairs: [Side, Side][], { how = task("What belongs together? Connect the pairs."), extra = [], variant = "list" }: { how?: Text; extra?: Side[]; variant?: "list" | "across" } = {}): Task =>
   (lang, place) => {
     const right = mix([...pairs.map(([, value]) => value), ...extra], place.id)
     const letter = (value: Side) => "abcdefghijkl"[right.indexOf(value)]
@@ -231,13 +247,13 @@ export const match =
   }
 /** Pictures and word cards to connect. */
 export const matchPictures =
-  (list: string[], how = say("Read the words and connect them with the pictures.", "Lies die Wörter und verbinde sie mit den Bildern.")): Task =>
+  (list: string[], how = task("Read the words and connect them with the pictures.")): Task =>
   (lang, place) =>
     section(
       "ws-matching",
       'data-variant="cards"',
       how,
-      `<div class="ws-matching-columns"><ul class="ws-matching-left">${list.map((word) => `<li data-key="${word}">${image(word, lang)}</li>`).join("")}</ul><ul class="ws-matching-right">${mix(list, place.id).map((word) => `<li><span class="ws-word-card" data-variant="outline" lang="ru">${esc(word)} ${speaker(word, lang)}</span></li>`).join("")}</ul></div>`,
+      `<div class="ws-matching-columns"><ul class="ws-matching-left">${list.map((word) => `<li data-key="${word}">${image(word, lang)}</li>`).join("")}</ul><ul class="ws-matching-right">${mix(list, place.id).map((word) => `<li><span class="ws-word-card" data-variant="outline" lang="${language}">${esc(word)} ${speaker(word, lang)}</span></li>`).join("")}</ul></div>`,
       lang,
       place,
     )
@@ -262,10 +278,10 @@ export const board =
       const { x, y } = at(all.indexOf(word))
       return mark(x + width / 2, y + tall / 2, total)
     })
-    const names = all.map((word) => find(word)[lang]).join(", ")
+    const names = all.map((word) => meaning(find(word), lang)).join(", ")
     const speakers = all.map((word, i) => {
       const { x, y } = at(i)
-      return `<span class="ws-board-speakers" style="left:${x / 4}%;top:${((y + tall) / total) * 100}%;height:${((height - tall) / total) * 100}%">${speaker(word, lang)}${meaningSpeaker(find(word)[lang], lang, word)}</span>`
+      return `<span class="ws-board-speakers" style="left:${x / 4}%;top:${((y + tall) / total) * 100}%;height:${((height - tall) / total) * 100}%">${speaker(word, lang)}${meaningSpeaker(meaning(find(word), lang), lang, word)}</span>`
     })
     return section("ws-picture-search", "", how, `<div class="ws-picture-search-body"><figure class="ws-picture" data-tolerance="12"><svg viewBox="0 0 400 ${total}" role="img" aria-label="${esc(names)}">${pictures.join("")}</svg>${marks.join("")}${speakers.join("")}</figure></div>`, lang, place)
   }
@@ -283,13 +299,13 @@ export const hunt =
       return { char, x, y, turn, size: 26 + ((cells[i] * 7) % 4) * 4, right: i < count }
     })
     const text = placed.map(({ char, x, y, turn, size }) => `<text x="${x}" y="${y}" font-size="${size}" transform="rotate(${turn} ${x} ${y})" text-anchor="middle" dominant-baseline="central">${char}</text>`)
-    const how = say(`Find every ${letter} and mark it with a cross. There are ${count}.`, `Finde jedes ${letter} und kreuze es an. Es sind ${count}.`)
+    const how = task("Find every *{letter}* and mark it with a cross. There are {count}.", { letter, count })
     return section("ws-picture-search", "", how, `<div class="ws-picture-search-body"><figure class="ws-picture ws-hunt" data-tolerance="6"><svg viewBox="0 0 400 ${height}" role="img" aria-label="${letter}">${text.join("")}</svg>${placed.filter(({ right }) => right).map(({ x, y }) => mark(x, y, height)).join("")}</figure></div>`, lang, place)
   }
 
 /** Words to sort into columns, in any order within a column. The first word is solved as an example. */
 export const sort =
-  (columns: [Side, string[]][], { how = say("Sort the words into the table.", "Sortiere die Wörter in die Tabelle.") }: { how?: Text } = {}): Task =>
+  (columns: [Side, string[]][], { how = task("Sort the words into the table.") }: { how?: Text } = {}): Task =>
   (lang, place) => {
     const rows = Math.max(...columns.map(([, list]) => list.length))
     const all = columns.flatMap(([, list]) => list)
@@ -301,14 +317,14 @@ export const sort =
       "ws-category-table",
       "",
       how,
-      `<ul class="ws-word-bank" lang="ru">${chip(example, lang, 'data-state="used"')}${items.map((word) => chip(word, lang)).join("")}</ul><table class="ws-category-table-table"><colgroup>${columns.map((_, i) => `<col data-tone="${i + 1}">`).join("")}</colgroup><thead><tr>${columns.map(([name]) => `<th scope="col">${side(name, lang)}</th>`).join("")}</tr></thead><tbody>${Array.from({ length: rows }, (_, i) => `<tr>${columns.map(([, list]) => `<td>${cell(list, list[i])}</td>`).join("")}</tr>`).join("")}</tbody></table>`,
+      `<ul class="ws-word-bank" lang="${language}">${chip(example, lang, 'data-state="used"')}${items.map((word) => chip(word, lang)).join("")}</ul><table class="ws-category-table-table"><colgroup>${columns.map((_, i) => `<col data-tone="${i + 1}">`).join("")}</colgroup><thead><tr>${columns.map(([name]) => `<th scope="col">${side(name, lang)}</th>`).join("")}</tr></thead><tbody>${Array.from({ length: rows }, (_, i) => `<tr>${columns.map(([, list]) => `<td>${cell(list, list[i])}</td>`).join("")}</tr>`).join("")}</tbody></table>`,
       lang,
       place,
     )
   }
 /** A table of forms with gaps. The first cell of a row is its name. */
 export const paradigm =
-  (head: Side[], rows: string[][], { how = say("Complete the table.", "Ergänze die Tabelle."), extra }: Options = {}): Task =>
+  (head: Side[], rows: string[][], { how = task("Complete the table."), extra }: Options = {}): Task =>
   (lang, place) =>
     section(
       "ws-category-table",
@@ -321,7 +337,7 @@ export const paradigm =
     )
 /** Pairs of forms: `стол – {столы}`. */
 export const forms =
-  (rows: string[], { how = say("Write the matching form.", "Schreib die passende Form."), extra, columns = 2, exact }: Options & { columns?: number; exact?: boolean } = {}): Task =>
+  (rows: string[], { how = task("Write the matching form."), extra, columns = 2, exact }: Options & { columns?: number; exact?: boolean } = {}): Task =>
   (lang, place) =>
     section("ws-word-forms", `data-variant="pairs" data-columns="${columns}"`, how, bank(rows, lang, extra) + `<ul class="ws-word-forms-items">${rows.map((row) => `<li>${line(row, lang, { size: "sm", exact })}</li>`).join("")}</ul>`, lang, place)
 
@@ -341,33 +357,30 @@ export const order =
     )
   }
 
-/** Names keep their capital when they do not start the sentence. */
-const names = /^(?:Анн|Иван|Саш|Маш|Максим|Том|Ольг|Ол[яеию]|Лен[аыеу]|Дим[аыеу]|Москв|Росси|Германи|Берлин|Австри|Швейцари|Париж|Рим|Казан|Сибир)/
 /** Mixed words to put into a sentence. `в_Москве` stays together, `;` separates another right order. */
 export const build =
-  (rows: string[], how = say("Put the words in the right order.", "Bring die Wörter in die richtige Reihenfolge.")): Task =>
+  (rows: string[], how = task("Put the words in the right order.")): Task =>
   (lang, place) => {
     const items = rows.map((row) => {
-      const [orders, en, de] = row.split("|")
+      const [orders, sense] = row.split("|")
       const [main, ...others] = orders.split(";")
       const sentence = main.replaceAll("_", " ")
-      const meaning = en === undefined ? find(sentence) : ({ en, de } as Text)
-      const tiles = main.replace(/[.!?]+$/, "").split(" ").map((tile, i) => {
+            const tiles = main.replace(/[.!?]+$/, "").split(" ").map((tile, i) => {
         const text = tile.replaceAll("_", " ")
-        return i || names.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1)
+        return i ? text : target.inside(text)
       })
       const right = [sentence, ...others.map((text) => text.replaceAll("_", " "))]
-      const accepted = right.flatMap((text) => [text, text.replace(/[.!?]+$/, "")]).flatMap((text) => [text, text.replaceAll("ё", "е")])
-      return `<li>${gloss(meaning[lang], lang, sentence, true)}<ul class="ws-tiles" lang="ru">${mix(tiles, sentence).map((tile) => chip(tile, lang)).join("")}</ul><div class="ws-write-lines" lang="ru"><span data-solution="${esc(sentence)}" data-accept="${esc([...new Set(accepted)].filter((text) => text !== sentence).join("|"))}"></span></div></li>`
+      const accepted = right.flatMap((text) => [text, text.replace(/[.!?]+$/, "")]).flatMap((text) => [text, looser(text)])
+      return `<li>${gloss(sense === undefined ? meaning(find(sentence), lang) : told(sense, lang), lang, sentence, true)}<ul class="ws-tiles" lang="${language}">${mix(tiles, sentence).map((tile) => chip(tile, lang)).join("")}</ul><div class="ws-write-lines" lang="${language}"><span data-solution="${esc(sentence)}" data-accept="${esc([...new Set(accepted)].filter((text) => text !== sentence).join("|"))}"></span></div></li>`
     })
     return section("ws-sentence-build", "", how, `<ol class="ws-sentence-build-items">${items.join("")}</ol>`, lang, place)
   }
 
-/** Statements that are right or wrong. A Russian one can stand beside a picture: `кот: Это кот.` */
+/** Statements that are right or wrong. One in the language of the course can stand beside a picture: `кот: Это кот.` */
 export const truth =
-  (rows: [string | Text, boolean][], how = say("True or false?", "Richtig oder falsch?")): Task =>
+  (rows: [string | Text, boolean][], how = task("True or false?")): Task =>
   (lang, place) => {
-    const [yes, no] = lang === "de" ? ["richtig", "falsch"] : ["true", "false"]
+    const [yes, no] = [t("true", undefined, lang), t("false", undefined, lang)]
     const statement = (value: string | Text) => {
       if (typeof value !== "string") return native(value, lang)
       const [first, rest] = value.split(": ")
@@ -388,30 +401,30 @@ export const truth =
 /** A question and its options. The right one starts with `+`. `heard` reads the question aloud and never shows it. */
 export type Question = [Side | { heard: string }, ...Side[]]
 export const choose =
-  (rows: Question[], how = say("Which answer is right?", "Welche Antwort ist richtig?"), variant: "row" | "stacked" | "columns" = "row"): Task =>
+  (rows: Question[], how = task("Which answer is right?"), variant: "row" | "stacked" | "columns" = "row"): Task =>
   (lang, place) => {
     const items = rows.map(([question, ...options], i) => {
       const heard = typeof question === "object" && "heard" in question
       const asked = heard ? speaker(question.heard, lang, true) : side(question as Side, lang)
       const choice = (option: Side) => {
-        const right = typeof option === "string" ? option.startsWith("+") : "en" in option && option.en.startsWith("+")
-        const plain = !right ? option : typeof option === "string" ? option.slice(1) : say((option as Text).en.slice(1), (option as Text).de.replace(/^\+/, ""))
-        return `<label class="ws-choice" ${right ? "data-correct" : ""}><input type="radio" name="${place.id}-${i}"> ${side(plain, lang)}</label>`
+        const right = (typeof option === "string" ? option : "say" in option ? option.say : "").startsWith("+")
+        const shown = !right ? option : typeof option === "string" ? option.slice(1) : say((option as Text).say.slice(1))
+        return `<label class="ws-choice" ${right ? "data-correct" : ""}><input type="radio" name="${place.id}-${i}"> ${side(shown, lang)}</label>`
       }
       return `<li><p class="ws-choice-list-question">${asked}</p><fieldset class="ws-choice-list-options" aria-label="${i + 1}">${options.map(choice).join("")}</fieldset></li>`
     })
     const aloud = rows.some(([question]) => typeof question === "object" && "heard" in question)
-    const paper = aloud ? `<p class="ws-paper">${lang === "de" ? "Auf Papier: Lass dir die Wörter aus den Lösungen vorlesen." : "On paper: have someone read the words from the solutions to you."}</p>` : ""
+    const paper = aloud ? `<p class="ws-paper">${t("On paper: have someone read the words from the solutions to you.", undefined, lang)}</p>` : ""
     return section("ws-choice-list", `data-variant="${variant}"`, how, paper + `<ol class="ws-choice-list-items">${items.join("")}</ol>`, lang, place)
   }
 
 /** Short texts, each with a letter, and statements to match with them. */
 export const read =
-  (texts: { kind: "card" | "chat" | "mail" | "news" | "forum" | "notice"; title?: string; text: string }[], statements: [Text, string][] = [], how = say("Read the texts. Which text fits?", "Lies die Texte. Welcher Text passt?")): Task =>
+  (texts: { kind: "card" | "chat" | "mail" | "news" | "forum" | "notice"; title?: string; text: string }[], statements: [Text, string][] = [], how = task("Read the texts. Which text fits?")): Task =>
   (lang, place) => {
     const cards = texts.map(({ kind, title, text }, i) => {
       const spoken = text.replaceAll("\n", " ")
-      return `<article class="ws-text-card" data-variant="${kind}">${texts.length > 1 ? `<span class="ws-text-card-label">${"ABCDEF"[i]}</span>` : ""}<div class="ws-text-card-body" lang="ru">${title ? `<h3>${esc(title)} ${speaker(title, lang)}</h3>` : ""}<p>${text.split("\n").map(esc).join("<br>")} ${speaker(spoken, lang, true)}</p></div></article>`
+      return `<article class="ws-text-card" data-variant="${kind}">${texts.length > 1 ? `<span class="ws-text-card-label">${"ABCDEF"[i]}</span>` : ""}<div class="ws-text-card-body" lang="${language}">${title ? `<h3>${esc(title)} ${speaker(title, lang)}</h3>` : ""}<p>${text.split("\n").map(esc).join("<br>")} ${speaker(spoken, lang, true)}</p></div></article>`
     })
     const rows = statements.map(([statement, key]) => `<li><span>${native(statement, lang)}</span><span class="ws-answer-box" data-key="${key}"></span></li>`)
     return section("ws-reading", texts.length > 1 ? 'data-variant="columns"' : "", how, `<div class="ws-reading-texts">${cards.join("")}</div>${rows.length ? `<ol class="ws-reading-statements">${rows.join("")}</ol>` : ""}`, lang, place)
@@ -421,44 +434,44 @@ export const read =
 export const write =
   ({ how, situation, points = [], help = [], lines = 4, model }: { how: Text; situation?: string; points?: Text[]; help?: (string | Text)[]; lines?: number; model: string }): Task =>
   (lang, place) => {
-    const title = lang === "de" ? "So kannst du schreiben" : "You can write"
+    const title = t("You can write", undefined, lang)
     return section(
       "ws-writing",
       situation ? 'data-variant="message"' : "",
       how,
-      (situation ? `<p class="ws-writing-situation" lang="ru">${esc(situation)} ${speaker(situation, lang)}</p>` : "") +
+      (situation ? `<p class="ws-writing-situation" lang="${language}">${esc(situation)} ${speaker(situation, lang)}</p>` : "") +
         (points.length ? `<ul class="ws-writing-points">${points.map((point) => `<li>${native(point, lang)}</li>`).join("")}</ul>` : "") +
-        (help.length ? `<div class="ws-phrases" data-variant="card"><p class="ws-phrases-title">${title}</p><ul lang="ru">${help.map((text) => `<li>${side(text, lang)}</li>`).join("")}</ul></div>` : "") +
-        `<div class="ws-write-lines" lang="ru">${"<span></span>".repeat(lines)}</div><div class="ws-model-answer"><p class="ws-model-answer-title">${lang === "de" ? "Lösungsvorschlag" : "Suggested answer"}</p><p lang="ru">${esc(model)} ${speaker(model, lang)}</p></div>`,
+        (help.length ? `<div class="ws-phrases" data-variant="card"><p class="ws-phrases-title">${title}</p><ul lang="${language}">${help.map((text) => `<li>${side(text, lang)}</li>`).join("")}</ul></div>` : "") +
+        `<div class="ws-write-lines" lang="${language}">${"<span></span>".repeat(lines)}</div><div class="ws-model-answer"><p class="ws-model-answer-title">${t("Suggested answer", undefined, lang)}</p><p lang="${language}">${esc(model)} ${speaker(model, lang)}</p></div>`,
       lang,
       place,
     )
   }
 /** Words to read and draw. Nothing is checked. */
 export const draw =
-  (list: string[], how = say("Read the word and draw it.", "Lies das Wort und male es.")): Task =>
+  (list: string[], how = task("Read the word and draw it.")): Task =>
   (lang, place) =>
-    section("ws-draw-grid", 'data-columns="3" data-size="sm"', how, `<ul class="ws-draw-grid-cells">${list.map((word) => `<li><p class="ws-draw-grid-prompt">${ru(word)} ${speaker(word, lang)}</p></li>`).join("")}</ul>`, lang, place)
+    section("ws-draw-grid", 'data-columns="3" data-size="sm"', how, `<ul class="ws-draw-grid-cells">${list.map((word) => `<li><p class="ws-draw-grid-prompt">${own(word)} ${speaker(word, lang)}</p></li>`).join("")}</ul>`, lang, place)
 
 /** What the learner can do now, judged with faces. */
 export const check =
   (statements: Text[]): Task =>
   (lang, place) => {
-    const [good, ok, bad] = lang === "de" ? ["gut", "es geht", "noch nicht"] : ["well", "so-so", "not yet"]
+    const [good, ok, bad] = (["well", "so-so", "not yet"] as const).map((label) => t(label, undefined, lang))
     const face = (i: number, label: string, look: string) =>
       `<label><input type="radio" name="${place.id}-${i}" aria-label="${label}"><span class="ws-face" data-face="${look}"></span></label>`
     return section(
       "ws-self-check",
       "",
-      say("Now I can …", "Jetzt kann ich …"),
-      `<ul class="ws-self-check-items">${statements.map((text, i) => `<li><span>${native(text, lang)}</span><fieldset class="ws-face-scale" aria-label="${esc(text[lang])}">${face(i, good, "good")}${face(i, ok, "ok")}${face(i, bad, "bad")}</fieldset></li>`).join("")}</ul>`,
+      task("Now I can …"),
+      `<ul class="ws-self-check-items">${statements.map((text, i) => `<li><span>${native(text, lang)}</span><fieldset class="ws-face-scale" aria-label="${esc(inWords(text, lang))}">${face(i, good, "good")}${face(i, ok, "ok")}${face(i, bad, "bad")}</fieldset></li>`).join("")}</ul>`,
       lang,
       place,
     )
   }
 
 /** The corner of a table whose first column names the rows. */
-export const nothing = say("", "")
+export const nothing = say("")
 /** A rule to remember. It has no number, because there is nothing to do. */
 export type Rule = { title: Text; text: Text; examples?: string[]; table?: { head: Side[]; rows: Side[][] } }
 export function rule({ title, text, examples = [], table }: Rule): Task {
@@ -471,8 +484,8 @@ export function rule({ title, text, examples = [], table }: Rule): Task {
       examples.length
         ? `<ul class="ws-grammar-examples">${examples
             .map((row) => {
-              const { text: example, meaning } = parts(row)
-              return `<li><b lang="ru">${esc(example)}</b> ${speaker(example, lang, false, meaning?.[lang])}${meaning ? `<span class="ws-grammar-gloss">${esc(meaning[lang])} ${meaningSpeaker(meaning[lang], lang, example)}</span>` : ""}</li>`
+              const { text: example, sense } = parts(row, lang)
+              return `<li><b lang="${language}">${esc(example)}</b> ${speaker(example, lang, false, sense)}${sense ? `<span class="ws-grammar-gloss">${esc(sense)} ${meaningSpeaker(sense, lang, example)}</span>` : ""}</li>`
             })
             .join("")}</ul>`
         : ""

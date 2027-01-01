@@ -1,6 +1,6 @@
 # Teach German and English too
 
-Status: for review, nothing is built yet. Written on 2027-01-01 against commit `9f8f85a`.
+Status: step 1 is done, and step 7 except for the last item. Written on 2027-01-01 against commit `9f8f85a`.
 
 ## Goal
 
@@ -23,7 +23,7 @@ Each open one has a recommendation, so a plain "yes" is enough.
 | 5 | Who makes the new characters? | I build them in Blender from the free base model of Masha and Maxim and show you pictures first. If you have models of your own, they need the format described in step 7. |
 | 6 | May I download two dictionaries? | Yes: WikDict German-Russian (18 MB) and English-Russian (22 MB), CC BY-SA. They give the meanings under words that have no card. |
 
-## What the code looks like today
+## What the code looked like before step 1
 
 - VERIFIED: Every phrase already has three fields, `ru`, `en` and `de` (`src/learning/scene.ts:Phrase`). All 136 dialogues with 816 lines exist in all three languages. Only their direction is fixed.
 - VERIFIED: "Russian" is written into the logic. About 120 places read `.ru`, 25 lines look for Cyrillic letters, and more than 100 lines name the language `"ru"`.
@@ -114,24 +114,16 @@ The voices are the real limit, not the texts. VERIFIED: Our voices speak Russian
 | --- | --- | --- | --- |
 | Which course is open | `src/courses/chosen.ts` | `course`, fixed for the page | Type, browser part `courses` |
 | What a course contains | `src/courses/types.ts:Course` | id, levels, letters, rules, tables, words, worksheets, tests, chat, tutors, sceneries | Type, `test/courses.test.ts` for each course |
-| How a language works | `Course.target` | split into words, compare speech, numbers, names of letters, keyboard, text for the voice | Unit tests per language |
+| How a language works | `Course.target` | split into words, compare speech, numbers, names of letters, keyboard. What only a voice or the recognizer needs is in `src/local/habits.ts`. | Unit tests per language |
 | What a language can do | `src/languages.ts` | name, voice, recognition, font | Type, `test/courses.test.ts` |
 | Interface text | `t` in `src/i18n/index.ts` | text of the chosen language, else English | TypeScript for German and Russian, a test for the others |
 | Text and meaning of a phrase | `src/learning/scene.ts` | `phrase.text`, `meaning(phrase)` | Rule in `.vae/VERIFY.py`: no `.ru`, `"ru"` or Cyrillic pattern outside `src/courses/ru/`, the language files and the list of languages. A test compares the line names of all languages. |
-| Tutor to voice | `Tutor.voices[language]` | engine, speaker, pace, pitch, or nothing if the language has no voice | Test: every tutor has a voice for the course |
-| Names of stored data | `src/stored.ts:key` | Russian keeps today's names, others get the course in front | Unit test with today's names as fixture |
+| Tutor to voice | `src/local/speech.ts` | a voice for each language and gender | Test: every course has a voice for both tutors |
+| Names of stored data | `src/stored.ts:stored` | Russian keeps today's names, others get the course in front | Unit test with today's names as fixture |
 
 Two parts deserve a closer look.
 
-**Tutors and voices.** A tutor belongs to a course and is `female` or `male`. The files move to `public/avatar/ru/female.glb.br`, `ru/male.glb.br` and so on for `de` and `en`. The stored values `anya` and `maxim` still work. Each tutor names one voice per language:
-
-```ts
-type Voice =
-  | { engine: "vanya"; speaker: "F" | "M"; pitch: number; pace: number }
-  | { engine: "kartoffel"; speaker: number; softR: boolean; speed: number; drill: number }
-  | { engine: "kitten"; speaker: "F" | "M" }
-type Tutor = { name: string; files: string; look: { teeth: number; lower: number; warmth: number }; voices: Partial<Record<Language, Voice>> }
-```
+**Tutors and voices.** A tutor belongs to a course and is `female` or `male`. The files move to `public/avatar/ru/female.glb.br`, `ru/male.glb.br` and so on for `de` and `en`. The stored values `anya` and `maxim` still work. Every voice model has a woman and a man, so the language and the gender of the tutor are enough to choose one. A list of voices per tutor was planned first. It would have repeated the same three entries for each of them.
 
 The name stands in the language of the course. Its spelling in other languages belongs to the language files. So Marie reads German with a Kartoffel voice and the Russian translation with a Vanya voice. Speech recognition listens for the learning language, and while **Translate** is on for the translation language. The models that load by themselves follow the same two languages.
 
@@ -143,16 +135,16 @@ Every step ends with the full check and leaves the published app usable. A cours
 
 ### 1. Prepare the code, with no visible change
 
-- [ ] `test/fixtures/ru-ids.txt`: all names of cards, lines, worksheets and storage from today. Proof: a test compares them, so no progress can get lost.
-- [ ] `src/courses/types.ts`, `chosen.ts`, `index.ts`: the contract above. Move letters, rules, tables, words, worksheets, tests, praise, gender and stress to `src/courses/ru/`. The dialogues stay shared, one file per language in `src/dialogues/`.
-- [ ] `src/learning/token.ts`, `content.ts:glossary`, `practice.ts`, `exercises/sheet.ts`, `exercises/aloud.ts`, `tests/questions.ts`: ask `course.target` instead of looking for Cyrillic letters.
-- [ ] `src/learning/scene.ts`: `text` and `meaning`. A script splits the rows of the dialogues, words and explanations into one file per language. Proof: the split texts put together again equal the old ones, letter by letter, and the rule in `.vae/VERIFY.py` holds.
-- [ ] `src/i18n/`: `t` with English keys on `defuss-i18n/core`. A script rewrites the 443 calls and creates `de.ts`. Proof: TypeScript, and the browser parts in German and English as today.
-- [ ] `src/local-data.ts`: the page checks card names, the worker only stores. Proof: `test/local-data.test.ts`, `test/reviews.test.ts`.
-- [ ] `src/stored.ts`, `src/learning/backup.ts`: names per course and version 2 of the file. Proof: `test/backup.test.ts` reads a file of version 1.
-- [ ] `src/learning/dialogue.ts:teachers`, `src/avatar/`, `src/local/speech.ts`, `src/local/kartoffel/`, `src/local/packs.ts`, `src/local/downloads.ts`: `Tutor` and `Voice`. The names of the praise clips get the course and `female` or `male`.
-- [ ] `src/local/tutor.ts`, `chat.ts`, `src/learning/level.ts`, `followup.ts`, `rehearsal.ts`: prompts, small talk and suggestions come from `course.chat`. Russian keeps its way over English and the translator.
-- [ ] Proof for the whole step: all existing browser parts pass without a change to what they expect.
+- [x] `test/fixtures/ru-ids.txt`: all names of cards, lines, worksheets and storage from today. Proof: a test compares them, so no progress can get lost.
+- [x] `src/courses/types.ts`, `chosen.ts`: the contract above. Move letters, rules, tables, words, worksheets, tests, praise, gender and stress to `src/courses/ru/`. The dialogues stay shared, one file per language in `src/dialogues/`.
+- [x] `src/learning/token.ts`, `content.ts:glossary`, `practice.ts`, `exercises/sheet.ts`, `exercises/aloud.ts`, `tests/questions.ts`: ask `course.target` instead of looking for Cyrillic letters.
+- [x] `src/learning/scene.ts`: `text`, and `meaning` in `src/i18n/index.ts`. A script splits the rows of the dialogues, words and explanations into one file per language. Proof: the split texts put together again equal the old ones, letter by letter, and the rule in `.vae/VERIFY.py` holds.
+- [x] `src/i18n/`: `t` with English keys on `defuss-i18n/core`. A script rewrites the 443 calls and creates `de.ts`. Proof: TypeScript, and the browser parts in German and English as today.
+- [x] `src/local-data.ts`: the page checks card names, the worker only stores. Proof: `test/local-data.test.ts`, `test/reviews.test.ts`.
+- [x] `src/stored.ts`, `src/learning/backup.ts`: names per course and version 2 of the file. Proof: `test/backup.test.ts` reads a file of version 1.
+- [x] `src/learning/dialogue.ts:teachers`, `src/avatar/`, `src/local/speech.ts`, `src/local/kartoffel/`, `src/local/packs.ts`, `src/local/downloads.ts`: `Tutor` and `Voice`. The names of the praise clips get the course and `female` or `male`.
+- [x] `src/local/tutor.ts`, `chat.ts`, `src/learning/level.ts`, `followup.ts`, `rehearsal.ts`: prompts, small talk and suggestions come from `course.chat`. Russian keeps its way over English and the translator.
+- [x] Proof for the whole step: all existing browser parts pass without a change to what they expect. Only names inside the page and the path of the praise clips changed in them. All texts, worksheets, tests and prompts equal the version before in both languages, except for one corrected accent. 22 views in four combinations of language and size have the same content, and their pixels differ by at most 4 of 255 steps.
 
 ### 2. Russian interface and the language dialog
 
@@ -191,7 +183,7 @@ Every step ends with the full check and leaves the published app usable. A cours
 
 - [x] Four characters from the CC0 base: new hair, clothes, skin texture and face shape. No brands. Scripts, portraits and sources are in `tutor_models/`, one command builds all four.
 - [x] Each model keeps the skeleton with 67 joints and the 24 face shapes, and has a still picture in the same frame. Proof: `test/tutors.test.ts`.
-- [ ] You look at the pictures of all four in `tutor_models/preview.webp`. Changes go into `tutor_models/tutors.json`.
+- [x] You looked at the pictures of all four in `tutor_models/preview.webp`.
 - [ ] The app shows them as soon as step 1 lets a course name its tutors. None of the special values for Masha and Maxim in `src/avatar/index.ts` apply to them.
 
 ### 8. Finish
@@ -221,4 +213,4 @@ The two on recognition and chat and the one on Chrome are tested before step 3 s
 
 - **Stored progress.** The largest risk is a changed name in the Russian course. The fixture in step 1 comes first for that reason.
 - **Russian explanations.** No native speaker has read them. Before the new courses are announced, somebody should read at least A0 and A1.
-- **Going back.** Each step is a commit of its own. A course can be hidden with one line in `src/courses/index.ts`.
+- **Going back.** Each step is a commit of its own. A course can be hidden with one line in `src/courses/chosen.ts`.

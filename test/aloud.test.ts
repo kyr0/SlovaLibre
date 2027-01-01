@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test"
-import { around, blank, mixed, spelled } from "../src/exercises/aloud"
 import { exercises, onScreen } from "../src/exercises"
+import { around, blank, mixed } from "../src/exercises/aloud"
+import { loadTexts } from "../src/i18n"
+import { target } from "../src/learning/token"
+
+const { spelled } = target
+await loadTexts("de")
 
 const texts = (pieces: { text: string }[]) => pieces.map(({ text }) => text)
 
@@ -21,7 +26,7 @@ test("an empty gap is a pause and does not tell the answer, a filled one belongs
 })
 
 test("in an explanation each voice reads its own language", () => {
-  expect(mixed("Nach в steht oft ein Ort.", "de")).toEqual([
+  expect(mixed("Nach *в* steht oft ein Ort.", "de")).toEqual([
     { text: "Nach", lang: "de" },
     { text: "вэ", lang: "ru" },
     { text: "steht oft ein Ort.", lang: "de" },

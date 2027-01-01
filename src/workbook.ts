@@ -4,24 +4,25 @@ import "defuss-shadcn/dist/components/ws-practice/ws-practice.js"
 import { exercises, frontPage, onPaper, parts, type Mode } from "./exercises"
 import { onSpeaker, piecesOf } from "./exercises/aloud"
 import { addResults } from "./exercises/results"
-import { withStress } from "./learning/stress"
+import { language, t, told } from "./i18n"
+import { readTeacher } from "./learning/dialogue"
+import { stored } from "./stored"
 import { synthesize } from "./local/speech"
 import { readVolume } from "./voice/loudness"
 import { Playback } from "./voice/playback"
 
-const lang = localStorage.getItem("native") === "de" ? "de" : "en"
-const t = (en: string, de: string) => (lang === "en" ? en : de)
+const lang = language()
 document.documentElement.lang = lang
-document.title = "SlovaLibre · " + t("Workbook", "Arbeitsheft")
+document.title = "SlovaLibre · " + t("Workbook")
 
 const address = new URLSearchParams(location.search)
-const choices: [string, string][] = [["all", t("Everything", "Alles")], ...parts.map(({ id, level, name }): [string, string] => [id, `${level} · ${name[lang]}`])]
+const choices: [string, string][] = [["all", t("Everything")], ...parts.map(({ id, level, name }): [string, string] => [id, `${level} · ${told(name.say)}`])]
 const single = exercises.find(({ id }) => id === address.get("pages"))
-if (single) choices.push([single.id, t("Only this sheet", "Nur dieses Blatt") + ": " + single.title[lang]])
+if (single) choices.push([single.id, t("Only this sheet") + ": " + told(single.title.say)])
 const modes: [Mode, string][] = [
-  ["fill", t("With my answers", "Mit meinen Antworten")],
-  ["blank", t("Without answers", "Ohne Antworten")],
-  ["key", t("With solutions", "Mit Lösungen")],
+  ["fill", t("With my answers")],
+  ["blank", t("Without answers")],
+  ["key", t("With solutions")],
 ]
 const picked = <T extends string>(list: [T, string][], name: string) => (list.find(([id]) => id === address.get(name)) ?? list[0])[0]
 let pages = picked(choices, "pages")
@@ -29,10 +30,10 @@ let mode = picked(modes, "answers")
 
 const options = (list: [string, string][], now: string) => list.map(([id, name]) => `<option value="${id}" ${id === now ? "selected" : ""}>${name}</option>`).join("")
 document.getElementById("book-tools")!.innerHTML = `<img src="logo.svg" alt="SlovaLibre" height="32">
-  <label>${t("Pages", "Seiten")} <select class="select" id="book-pages">${options(choices, pages)}</select></label>
-  <label>${t("Answers", "Antworten")} <select class="select" id="book-answers">${options(modes, mode)}</select></label>
+  <label>${t("Pages")} <select class="select" id="book-pages">${options(choices, pages)}</select></label>
+  <label>${t("Answers")} <select class="select" id="book-answers">${options(modes, mode)}</select></label>
   <output id="book-voice"></output>
-  <button type="button" class="btn" id="book-print">${t("Print", "Drucken")}</button>`
+  <button type="button" class="btn" id="book-print">${t("Print")}</button>`
 
 /** A short sheet may use more of its page. */
 const largest = 1.12
@@ -84,7 +85,7 @@ document.addEventListener("change", ({ target }) => {
 })
 const player = new Playback()
 player.volume = readVolume(localStorage.getItem("volna:volume"))
-const teacher = localStorage.getItem("teacher") === "maxim" ? "maxim" : "anya"
+const teacher = readTeacher(localStorage.getItem(stored("teacher")))
 let reading = new AbortController()
 let speaking: HTMLElement | undefined
 function silence() {
@@ -104,10 +105,10 @@ async function read(button: HTMLButtonElement) {
   button.dataset.speaking = ""
   try {
     await player.ready()
-    for (const [i, { text, lang: language }] of piecesOf(button, lang).entries()) {
-      const { samples, sampleRate } = await synthesize(language === "ru" ? withStress(text) : text, teacher, signal, (event) => {
-        if (!signal.aborted && event.stage === "loading" && event.total) voice.textContent = t("Loading voice", "Stimme laden") + " · " + Math.round((100 * event.loaded) / event.total) + "%"
-      }, language)
+    for (const [i, { text, lang: spoken }] of piecesOf(button, lang).entries()) {
+      const { samples, sampleRate } = await synthesize(text, teacher, signal, (event) => {
+        if (!signal.aborted && event.stage === "loading" && event.total) voice.textContent = t("Loading voice") + " · " + Math.round((100 * event.loaded) / event.total) + "%"
+      }, spoken)
       signal.throwIfAborted()
       voice.textContent = ""
       if (i) player.rest(0.5)
@@ -117,7 +118,7 @@ async function read(button: HTMLButtonElement) {
   } catch {
     if (signal.aborted) return
     silence()
-    voice.textContent = t("Could not play audio.", "Wiedergabe fehlgeschlagen.")
+    voice.textContent = t("Could not play audio.")
   }
 }
 onSpeaker((button) => void read(button))

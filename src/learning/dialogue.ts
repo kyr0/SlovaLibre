@@ -1,19 +1,17 @@
+import { course } from "../courses/chosen"
+import type { Gender } from "../dialogues/script"
 import type { Lesson, Phrase } from "./scene"
 import { speechMatches } from "./token"
 
-export type Teacher = "anya" | "maxim"
-export const teachers = {
-  anya: { en: "Masha", de: "Mascha", ru: "Маша", model: "tutor", poster: "poster" },
-  maxim: { en: "Maxim", de: "Maxim", ru: "Максим", model: "male", poster: "male" },
-}
-/** Lines in which Masha says her name, as Maxim says them. */
-export const greetings: Record<string, Pick<Phrase, "ru" | "en" | "de">> = {
-  "hello-l0": { ru: "Привет, я Максим!", en: "Hi, I’m Maxim!", de: "Hallo, ich bin Maxim!" },
-  "basic-name-l4": { ru: "А меня зовут Максим!", en: "And my name is Maxim!", de: "Und ich heiße Maxim!" },
-}
-export function version(p: Phrase, teacher: Teacher) {
-  const own = greetings[p.id]
-  return own && teacher === "maxim" ? { ...p, ...own, id: p.id + "-maxim" } : p
+/** Every course has a woman and a man. */
+export type Teacher = Gender
+export const teachers = course.tutors
+/** The teacher who was chosen last. */
+export const readTeacher = (stored: string | null): Teacher => (stored === teachers.m.id ? "m" : "f")
+/** A line in which the teacher says their name, as this one says it. It was written for the woman. */
+export function version(p: Phrase, teacher: Teacher): Phrase {
+  if (p.teacher !== "f" || teacher === "f") return p
+  return { ...p, id: p.id + "-" + teachers.m.id, text: p.text.replace(teachers.f.name, teachers.m.name), teacher }
 }
 
 export type Reply = {
@@ -52,7 +50,7 @@ export class Dialogue {
     const expected = this.expected
     text = text.trim()
     if (!expected || !text) return false
-    const matched = speechMatches(text, expected.ru)
+    const matched = speechMatches(text, expected.text)
     this.replies.push({ line: this.turn + 1, text, audio, matched, accepted: matched })
     this.clear()
     if (matched) this.turn += 2

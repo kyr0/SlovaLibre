@@ -16,7 +16,7 @@ import { cues, sceneCues, additions } from "../src/learning/lexicon"
 import { tokens, wordId, speechMatches } from "../src/learning/token"
 
 test("all spoken forms have a single stable card, also in lesson and topic views", () => {
-  const byForm = new Map(words.map((p) => [p.ru.toLowerCase(), p]))
+  const byForm = new Map(words.map((p) => [p.text.toLowerCase(), p]))
   const saved = new Map()
   const deck = cardsFor("", lessons[0], saved, true)
   const expected = new Set<string>()
@@ -26,7 +26,7 @@ test("all spoken forms have a single stable card, also in lesson and topic views
       const selected = cardsFor("lesson", l, saved, true)
       const included = new Set(cardsFor("lesson", l, saved))
       const text = spokenLines(l)
-        .map((p) => p.ru)
+        .map((p) => p.text)
         .join(" ")
       // Independent audit. Reject digits or non-Cyrillic tokens silently lost by indexing.
       const forms = new Set(
@@ -35,7 +35,7 @@ test("all spoken forms have a single stable card, also in lesson and topic views
           .split(/[^\p{L}\d-]+/u)
           .filter((x) => x && x !== "-"),
       )
-      expect(new Set(selected.map((p) => p.ru.toLowerCase()))).toEqual(forms)
+      expect(new Set(selected.map((p) => p.text.toLowerCase()))).toEqual(forms)
       expect(selected).toEqual(spokenWords(l))
       for (const form of forms) {
         expected.add(form)
@@ -51,16 +51,16 @@ test("all spoken forms have a single stable card, also in lesson and topic views
     }
   }
   expect(expected.size).toBe(1400)
-  for (const p of firstWords) expected.add(p.ru.toLowerCase())
+  for (const p of firstWords) expected.add(p.text.toLowerCase())
   expect(expected.size).toBe(1453)
   expect(deck).toHaveLength(expected.size)
-  expect(new Set(deck.map((p) => p.ru.toLowerCase()))).toEqual(expected)
+  expect(new Set(deck.map((p) => p.text.toLowerCase()))).toEqual(expected)
   expect(highlights).toHaveLength(6 * lessons.length)
   expect(words.length).toBe(2001)
   expect(new Set(cardsFor("", lessons[0], saved))).toEqual(new Set(words))
   for (const p of additions) {
-    expect(p.id).toBe(wordId(p.ru))
-    expect(expected.has(p.ru)).toBeTrue()
+    expect(p.id).toBe(wordId(p.text))
+    expect(expected.has(p.text)).toBeTrue()
   }
   expect(byForm.get("можно")?.id).toBe("cafe-w1")
   expect(byForm.get("рублей")?.id).not.toBe(byForm.get("рубль")?.id)

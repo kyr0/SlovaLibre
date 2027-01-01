@@ -93,7 +93,7 @@ await run("exercises", { microphone: false }, async ({ page, url, click, find, q
   await reads("mum", () => sheet.locator('.ws-grammar .ws-say[data-action="sheet-meaning"][data-meaning="mum"]').first().click())
   await quiet()
   await reads("торт", () => sheet.locator('.ws-say[data-secret][data-action="sheet-say"][data-say="торт"]').click())
-  assert.equal(await page.locator("#russian").innerText(), "")
+  assert.equal(await page.locator("#line-text").innerText(), "")
   await quiet()
 
   // A new visit has the answers and the points. The language of the app does not change them.

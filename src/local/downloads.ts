@@ -2,7 +2,9 @@ import { packs, clearPacks, type Pack } from "./packs"
 import { cachedLfm, chatModels, clearLfmCache } from "./lfm"
 import { checkCache, unloadModel } from "./chat"
 import { coolVoices } from "./speech"
-import { notify, refreshPacks, s, t } from "../ui"
+import { course } from "../courses/chosen"
+import { language, t } from "../i18n"
+import { notify, refreshPacks, s } from "../ui"
 
 let owner: AbortController | undefined
 let check = 0
@@ -55,12 +57,12 @@ async function load(wanted: () => Pack[]) {
 export async function downloadPacks(id?: string) {
   const all = await load(() => packs.filter((p) => !id || p.id === id))
   if (all && packs.every((p) => s.packs[p.id]?.ready))
-    notify(t("Speech models ready. Everything runs on this device.", "Sprachmodelle bereit. Alles läuft auf diesem Gerät."))
+    notify(t("Speech models ready. Everything runs on this device."))
 }
 const rank = { TTS: 0, VAD: 1, ASR: 2 }
-/** What the app needs to read aloud and to listen, in Russian and in the learner's language. Every view reads aloud, so voices come first. */
+/** What the app needs to read aloud and to listen, in the language of the course and in the learner's own. Every view reads aloud, so voices come first. */
 const needed = () =>
-  packs.filter(({ languages }) => !languages.length || languages.includes("ru") || languages.includes(s.lang)).sort((a, b) => rank[a.kind] - rank[b.kind])
+  packs.filter(({ languages }) => !languages.length || languages.includes(course.language) || languages.includes(language())).sort((a, b) => rank[a.kind] - rank[b.kind])
 /** These models load by themselves, at the start and after a change of the language. A failed one loads again as soon as it is used. */
 export const loadNeeded = () => load(needed)
 

@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test"
 import { existsSync } from "node:fs"
 import { exercises, frontPage, numberOf, onPaper, onScreen, parts } from "../src/exercises"
+import { loadTexts } from "../src/i18n"
 import { isDone, mergeResults, parseResults } from "../src/exercises/results"
 import { hunt, mix, sort } from "../src/exercises/sheet"
-import { strokes } from "../src/exercises/strokes"
+import { strokes } from "../src/courses/ru/sheets/strokes"
 import { letters } from "../src/learning/alphabet"
 
+await loadTexts("de")
 /** What the learner has to answer, in the order of the page. The Practice component numbers its fields the same way. */
 const solutions = (html: string) => Array.from(html.matchAll(/data-solution="([^"]*)"|data-key="([^"]*)"|<label class="ws-choice" (data-correct)?|--ws-picture-x:([\d.]+)|<path d="(M[^"]*)"\/><\/svg><\/div><\/li>/g), (match) => match.slice(1).find((part) => part !== undefined) ?? "wrong")
 /** A choice needs its group: how many options are right. */

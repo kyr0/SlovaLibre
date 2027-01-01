@@ -33,7 +33,7 @@ async function has(name: string, url: string) {
 }
 
 /** `languages` are those that one model file understands. */
-const asr = (...languages: ("ru" | "en" | "de")[]): Pack => {
+const asr = (...languages: Language[]): Pack => {
   const [language] = languages
   return {
     id: "asr-" + language,
@@ -67,7 +67,7 @@ const asr = (...languages: ("ru" | "en" | "de")[]): Pack => {
 }
 
 // The teacher reads one role and the other voice reads the learner's, so both belong to the download.
-const cast = ["anya", "maxim"] as const
+const cast = ["f", "m"] as const
 const vanyaVoiceBytes = 43_792_080
 // VERIFIED: The library clears all its voices or none, but keeps them in one cache by address.
 const voiceFiles = {
@@ -145,7 +145,7 @@ const voice = (pack: Pack): Pack => ({
     ),
 })
 
-/** Everything lessons, cards and voice chat need besides the chat model itself. */
+/** Everything lessons, cards and voice chat need besides the chat model itself, and which language each model speaks. */
 export const packs: Pack[] = [
   {
     id: "vad",

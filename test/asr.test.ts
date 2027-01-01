@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
-import { corrected, hearings, readings } from "../src/local/asr"
+import { hearings, readings } from "../src/local/asr"
+import { habits } from "../src/local/habits"
 import { packFor } from "../vendor/tinyasr/asr/index"
 
 test("ASR ships its Russian model address and its browser ABI", async () => {
@@ -35,6 +36,7 @@ test("the repetition disappears from the text and nothing else does", () => {
 })
 
 test("the misheard greeting is corrected and nothing else", () => {
+  const corrected = habits.ru!.heard!
   expect(corrected("Привет, как Деда")).toBe("Привет, как дела")
   expect(corrected("Как деда? Как деда?")).toBe("Как дела? Как дела?")
   expect(corrected("Как у тебя дело?")).toBe("Как у тебя дела?")

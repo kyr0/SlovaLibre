@@ -80,7 +80,7 @@ await run("quick", {}, async ({ page, url, click, quiet, rehearse, say, reads, n
   await click("quick")
   await click("expand")
   await say("de:Mir ist kalt.")
-  await page.waitForFunction(() => document.querySelector("#russian")?.textContent?.startsWith("Мне холодно."), undefined, { timeout: 60000 })
+  await page.waitForFunction(() => document.querySelector("#line-text")?.textContent?.startsWith("Мне холодно."), undefined, { timeout: 60000 })
   await shows(page, "холодно")
   await page.keyboard.press("Escape")
   await shows(page, "холодно")

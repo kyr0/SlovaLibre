@@ -1,27 +1,30 @@
 import { expect, test } from "bun:test"
 import { readFileSync } from "node:fs"
+import { loadTexts, meaning, told } from "../src/i18n"
 import { letters, letterWords, nearly, wordsIn } from "../src/learning/alphabet"
 import { goal, localDay, perDay, readScores, repeat, scoreOf, summary, tallyOf, type Scores } from "../src/learning/challenge"
 import { picture } from "../src/learning/content"
 import { rules } from "../src/learning/rules"
 
-const found = (text: string, spoken = false) => wordsIn(text, spoken).map((word) => word.ru)
+await loadTexts("de")
+const langs = ["en", "de"] as const
+const found = (text: string, spoken = false) => wordsIn(text, spoken).map((word) => word.text)
 
 test("the table has all 33 letters in order, each with three different words that contain it", () => {
   expect(letters.map((entry) => entry.letter).join("")).toBe("АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ")
-  for (const { letter, en, de, words } of letters) {
-    expect(en && de).toBeTruthy()
+  for (const { letter, hint, words } of letters) {
+    for (const lang of langs) expect(told(hint, lang)).toBeTruthy()
     expect(words).toHaveLength(3)
     for (const word of words) {
-      expect(word.ru).toContain(letter.toLowerCase())
-      expect(word.ru.length).toBeLessThanOrEqual(8)
-      expect(word.stressed.replace("\u0301", "")).toBe(word.ru)
+      expect(word.text).toContain(letter.toLowerCase())
+      expect(word.text.length).toBeLessThanOrEqual(8)
+      expect(word.stressed.replace("\u0301", "")).toBe(word.text)
       // A word with more than one vowel shows its stress, unless ё does.
-      expect(/\u0301|ё/.test(word.stressed)).toBe((word.ru.match(/[аеёиоуыэюя]/g) ?? []).length > 1 || word.ru.includes("ё"))
-      expect(word.en && word.de).toBeTruthy()
+      expect(/\u0301|ё/.test(word.stressed)).toBe((word.text.match(/[аеёиоуыэюя]/g) ?? []).length > 1 || word.text.includes("ё"))
+      for (const lang of langs) expect(meaning(word, lang)).toBeTruthy()
     }
   }
-  expect(new Set(letterWords.map((word) => word.ru)).size).toBe(99)
+  expect(new Set(letterWords.map((word) => word.text)).size).toBe(99)
 })
 
 test("every word has its own picture", () => {
@@ -38,8 +41,8 @@ test("every word has its own picture", () => {
 
 test("a table word is found in typed and spoken text", () => {
   for (const word of letterWords) {
-    expect(found(word.ru.toUpperCase() + "!")).toEqual([word.ru])
-    expect(found(word.ru, true)).toEqual([word.ru])
+    expect(found(word.text.toUpperCase() + "!")).toEqual([word.text])
+    expect(found(word.text, true)).toEqual([word.text])
   }
   expect(found("Еж и елка")).toEqual(["ёж", "ёлка"])
   expect(found("Кот, кот, кот.", true)).toEqual(["кот"])
@@ -53,12 +56,12 @@ test("a table word is found in typed and spoken text", () => {
 })
 
 test("the word on display allows for one missed sound, other words do not match by chance", () => {
-  const word = (ru: string) => letterWords.find((word) => word.ru === ru)!
+  const word = (text: string) => letterWords.find((word) => word.text === text)!
   // Heard by TinyASR for correct recordings.
-  for (const [heard, ru] of [["Сэр, сэр.", "сыр"], ["Ден", "день"], ["Пак", "парк"], ["Волоко", "молоко"], ["Чётко", "щётка"]])
-    expect(nearly(heard, word(ru))).toBeTrue()
-  for (const [heard, ru] of [["Дом", "сыр"], ["Вот так.", "утро"], ["", "кот"], ["Метро", "мост"], ["Собака", "рука"]])
-    expect(nearly(heard, word(ru))).toBeFalse()
+  for (const [heard, text] of [["Сэр, сэр.", "сыр"], ["Ден", "день"], ["Пак", "парк"], ["Волоко", "молоко"], ["Чётко", "щётка"]])
+    expect(nearly(heard, word(text))).toBeTrue()
+  for (const [heard, text] of [["Дом", "сыр"], ["Вот так.", "утро"], ["", "кот"], ["Метро", "мост"], ["Собака", "рука"]])
+    expect(nearly(heard, word(text))).toBeFalse()
 })
 
 test("three repetitions count per day, so 21 take at least seven days", () => {
@@ -93,7 +96,7 @@ test("the remaining days follow the word that needs most practice", () => {
 })
 
 test("the remaining days follow the pace since the first day", () => {
-  const ids = letterWords.map(({ ru }) => ru)
+  const ids = letterWords.map(({ text }) => text)
   const practice = (scores: Scores, day: string, words: number) => ids.slice(0, words).reduce((all, id) => repeat(all, id, day).scores, scores)
   // One word on the first evening says nothing about the pace.
   expect(summary(practice({}, "2026-12-29", 1), ids, "2026-12-29")).toMatchObject({ steady: false, days: 7, since: "2026-12-29" })
@@ -133,15 +136,15 @@ test("damaged storage starts at zero and keeps the valid words", () => {
 test("every special rule is explained in English and German with examples to hear", () => {
   expect(rules.length).toBeGreaterThanOrEqual(15)
   for (const { title, text, examples } of rules) {
-    for (const lang of ["en", "de"] as const) {
-      expect(title[lang].length).toBeGreaterThan(3)
-      expect(text[lang].length).toBeGreaterThan(30)
+    for (const lang of langs) {
+      expect(told(title, lang).length).toBeGreaterThan(3)
+      expect(told(text, lang).length).toBeGreaterThan(30)
     }
-    expect(title.en).not.toBe(title.de)
+    expect(told(title, "en")).not.toBe(told(title, "de"))
     expect(examples.length).toBeGreaterThanOrEqual(2)
     for (const example of examples) {
-      expect(example.ru).toMatch(/^[а-яё]+$/)
-      expect(example.en && example.de).toBeTruthy()
+      expect(example.text).toMatch(/^[а-яё]+$/)
+      for (const lang of langs) expect(meaning(example, lang)).toBeTruthy()
     }
   }
 })

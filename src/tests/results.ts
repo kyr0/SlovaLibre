@@ -1,3 +1,6 @@
+import type { Language } from "../languages"
+import { stored } from "../stored"
+
 /** The levels of the Common European Framework that the app can test. A0 stands for the alphabet. */
 export const levelIds = ["A0", "A1", "A2", "B1", "B2"] as const
 export type LevelId = (typeof levelIds)[number]
@@ -74,15 +77,15 @@ const parse = (text: string | null): unknown => {
     return undefined
   }
 }
-export const testsKey = "volna:tests"
-export const readTests = () => parseResults(parse(localStorage.getItem(testsKey)))
-export function addTests(more: Results) {
-  const merged = mergeResults(readTests(), more)
-  localStorage.setItem(testsKey, JSON.stringify(merged))
+export const testsKey = (language?: Language) => stored("volna:tests", language)
+export const readTests = (language?: Language) => parseResults(parse(localStorage.getItem(testsKey(language))))
+export function addTests(more: Results, language?: Language) {
+  const merged = mergeResults(readTests(language), more)
+  localStorage.setItem(testsKey(language), JSON.stringify(merged))
   return merged
 }
 
-const runKey = "volna:test-run"
+const runKey = stored("volna:test-run")
 export function parseRun(value: unknown): Run | undefined {
   const { level, seed, answers, written } = (value ?? {}) as Partial<Run>
   const valid =

@@ -347,14 +347,14 @@
   width: 17px;
   height: 17px;
 }
-/* The Russian keys help with free writing. Gaps have words to tap. */
+/* The keys of the language help with free writing. Gaps have words to tap. */
 #sheet-keys .keys-float {
   position: static;
   border-width: 1px 0 0;
   border-radius: 0;
   box-shadow: none;
 }
-.view:has(.ws-writing [lang="ru"] .ws-practice-input:focus) #sheet-keys .keys-float {
+.view:has(.ws-writing .ws-practice-input[inputmode="none"]:focus) #sheet-keys .keys-float {
   display: grid;
 }
 .sheets-wait {

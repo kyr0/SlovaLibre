@@ -19,6 +19,7 @@
     "defuss-audio-processors": "0.2.1",
     "defuss-brotli": "0.3.0",
     "defuss-db": "3.3.0",
+    "defuss-i18n": "0.2.0",
     "defuss-lexicalsearch": "0.4.0",
     "defuss-lid": "0.5.0",
     "defuss-morph": "0.3.1",

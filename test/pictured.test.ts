@@ -12,11 +12,11 @@ beforeAll(async () => {
   Reflect.deleteProperty(globalThis, "document")
   await site.stop()
 })
-const shown = async (text: string) => (await picturesFor(text)).map(({ ru }) => ru)
+const shown = async (text: string) => (await picturesFor(text)).map(({ text }) => text)
 
 test("every card is found by its own word", async () => {
   expect(pictured.length).toBeGreaterThan(1200)
-  for (const card of pictured) expect((await picturesFor(card.ru)).map(picture)).toEqual([picture(card)])
+  for (const card of pictured) expect((await picturesFor(card.text)).map(picture)).toEqual([picture(card)])
 })
 
 test("pictures stand in the order of the words, each one once, without small words", async () => {
@@ -45,7 +45,7 @@ test("a word of the dictionary without a card gets no picture of a similar word"
 })
 
 test("no line of a dialogue brings more pictures than fit", async () => {
-  const counts = await Promise.all(lessons.flatMap(({ lines }) => lines).map(async ({ ru }) => (await picturesFor(ru)).length))
+  const counts = await Promise.all(lessons.flatMap(({ lines }) => lines).map(async ({ text }) => (await picturesFor(text)).length))
   expect(Math.max(...counts)).toBeLessThanOrEqual(7)
   expect(counts.filter(Boolean).length / counts.length).toBeGreaterThan(0.9)
 })

@@ -1,4 +1,4 @@
-import type { Teacher } from "../../learning/dialogue"
+import type { Gender } from "../../dialogues/script"
 import type { Delivery } from "../delivery"
 import { sampleRate } from "./rate"
 import { styled } from "./style"
@@ -8,9 +8,9 @@ import type { Reply, Request } from "./worker"
  * Position among the 74 speakers of the model, here s13 and m07, and the pace that the player shows as 1×. m07 speaks slowly.
  * `drill` is the pace for single words and translations in the alphabet and the vocabulary.
  */
-const speakers: Record<Teacher, { speaker: number; softR: boolean; speed: number; drill: number }> = {
-  anya: { speaker: 63, softR: true, speed: 1, drill: 0.9 },
-  maxim: { speaker: 30, softR: false, speed: 1.265, drill: 1.265 },
+const speakers: Record<Gender, { speaker: number; softR: boolean; speed: number; drill: number }> = {
+  f: { speaker: 63, softR: true, speed: 1, drill: 0.9 },
+  m: { speaker: 30, softR: false, speed: 1.265, drill: 1.265 },
 }
 
 export type Report = (
@@ -41,7 +41,7 @@ function start() {
 }
 
 type Manner = Delivery & { drill?: boolean }
-function run(text: string | undefined, teacher: Teacher, { drill, seed, ...manner }: Manner, signal?: AbortSignal, report?: Report) {
+function run(text: string | undefined, teacher: Gender, { drill, seed, ...manner }: Manner, signal?: AbortSignal, report?: Report) {
   const id = ++last
   const post = (request: Request) => (worker ??= start()).postMessage(request)
   return new Promise<Float32Array<ArrayBuffer>>((resolve, reject) => {
@@ -65,9 +65,9 @@ function run(text: string | undefined, teacher: Teacher, { drill, seed, ...manne
   })
 }
 
-/** Both teachers share one model, so a dialogue in German loads it once. */
-export async function speakGerman(text: string, teacher: Teacher, manner: Manner, signal: AbortSignal, report: Report) {
+/** Both voices share one model, so a dialogue in German loads it once. */
+export async function speakGerman(text: string, teacher: Gender, manner: Manner, signal: AbortSignal, report: Report) {
   return { samples: await run(text, teacher, manner, signal, report), sampleRate }
 }
 /** Load the model before it is needed. */
-export const warmGerman = (signal?: AbortSignal) => run(undefined, "anya", { speed: 1, pitch: 0, range: 1, seed: 0 }, signal).then(() => {}).catch(() => {})
+export const warmGerman = (signal?: AbortSignal) => run(undefined, "f", { speed: 1, pitch: 0, range: 1, seed: 0 }, signal).then(() => {}).catch(() => {})

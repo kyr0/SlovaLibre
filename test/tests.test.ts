@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test"
-import { bank } from "../src/tests/bank"
+import { course } from "../src/courses/chosen"
+import { loadTexts, told } from "../src/i18n"
 import { asked, fits, inWriting, questionsOf, type Question } from "../src/tests/questions"
 import { evaluate, isPassed, levelIds, mergeResults, needed, nextLevel, parseResults, parseRun, reached, type Run } from "../src/tests/results"
 
+await loadTexts("de")
 const seeds = Array.from({ length: 60 }, (_, i) => i * 7919)
 const all = levelIds.flatMap((level) => seeds.flatMap((seed) => questionsOf(level, seed)))
 const unique = [...new Map(all.map((question) => [question.id, question])).values()]
@@ -37,20 +39,20 @@ test("options differ in both languages, and tiles make up the answer", () => {
   for (const { id, options, places, tiles, solution } of unique) {
     if (options) {
       expect(places!.toSorted()).toEqual(options.map((_, i) => i))
-      for (const lang of ["en", "de"] as const) expect([id, new Set(options.map((option) => ("ru" in option ? option.ru : option[lang]))).size]).toEqual([id, options.length])
+      for (const lang of ["en", "de"] as const) expect([id, new Set(options.map((option) => ("text" in option ? option.text : told(option.say, lang)))).size]).toEqual([id, options.length])
     }
     if (tiles) expect(tiles.join("").length).toBe((solution as string).replace(/[ .,!?]/g, "").length)
   }
 })
 
 test("every row of the bank is complete, and its word stands in its sentence", () => {
-  const fields = { words: 4, listen: 7, reply: 4, say: 5, gap: 3, form: 4, order: 3, text: 9 }
-  for (const [level, kinds] of Object.entries(bank))
+  const fields = { words: 3, listen: 4, reply: 4, say: 4, gap: 2, form: 3, order: 2, text: 5 }
+  for (const [level, kinds] of Object.entries(course.bank.levels))
     for (const [kind, text] of Object.entries(kinds))
       for (const row of text.trim().split("\n")) {
         const parts = row.split("|")
         expect([level, row, parts.length, parts.every(Boolean)]).toEqual([level, row, fields[kind as keyof typeof fields], true])
-        if (kind === "words") expect(parts[3].toLowerCase().match(/[а-яё-]+/g)).toContain(parts[0])
+        if (kind === "words") expect(parts[2].toLowerCase().match(/[а-яё-]+/g)).toContain(parts[0])
         if (kind === "gap" || kind === "form") expect(parts[0].match(/\{[^{}]+\}/g)?.length).toBe(1)
       }
 })
@@ -71,7 +73,7 @@ test("a test counts by area, and what the learner did not know is wrong", () => 
   answers[19] = "2"
   expect(evaluate(questions, run({ answers }))).toMatchObject({ right: 18, wrong: [0, 19] })
   const aloud = questionsOf("A0", 3).findIndex(({ input }) => input === "speak")
-  expect(asked(questionsOf("A0", 3), run({ written: [aloud] }), aloud)).toMatchObject({ input: "type", hidden: true, ru: undefined })
+  expect(asked(questionsOf("A0", 3), run({ written: [aloud] }), aloud)).toMatchObject({ input: "type", hidden: true, text: undefined })
 })
 
 test("14 of 20 pass, and the highest passed level counts", () => {

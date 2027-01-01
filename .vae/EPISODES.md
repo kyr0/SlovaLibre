@@ -30,17 +30,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T19:13:54Z s=8db47078 DONE fp=66388da01f43 cov=87.2% paths=ARCH.md,ASSETS.md,Makefile,README.md(+76)
-2026-12-31T19:13:54Z s=8db47078 FINDING vendor/defuss-backplane, src/voice/link.ts, src/local-data.ts learn=test: test/local-data.test.ts and scripts/e2e/vocab.ts
-2026-12-31T19:13:54Z s=8db47078 FINDING src/learning/backup.ts learn=test: test/backup.test.ts, scripts/e2e/alphabet.ts and scripts/e2e/vocab.ts
-2026-12-31T19:13:54Z s=8db47078 FINDING scripts/site.ts, scripts/start.ts learn=test: test/site.test.ts and scripts/e2e/server.ts
-2026-12-31T19:13:54Z s=8db47078 FINDING src/ui.ts:packList learn=test: scripts/e2e/settings.ts checks sizes and width
-2026-12-31T19:13:54Z s=8db47078 FINDING src/licenses.ts learn=test: test/licenses.test.ts bundles the app and compares
-2026-12-31T19:13:54Z s=8db47078 FINDING src/draw.ts, src/ui.ts:dialogs, panel learn=test: scripts/e2e/redraw.ts and scripts/e2e/chat.ts, each check failed on the version before
-2026-12-31T19:13:54Z s=8db47078 FINDING src/ui.ts:following learn=test: scripts/e2e/chat.ts
-2026-12-31T19:13:54Z s=8db47078 FINDING src/exercises.css:ws-picture, src/exercises/sheet.ts:image, board learn=test: scripts/e2e/exercises.ts checks the width and what covers a picture
-2026-12-31T19:40:10Z s=8db47078 FAIL tests.e2e.1
-2026-12-31T19:40:20Z s=8db47078 FAIL tests.e2e.1
 2026-12-31T19:44:05Z s=8db47078 DONE fp=e2e57502765d cov=86.6% paths=ARCH.md,ASSETS.md,Makefile,README.md(+85)
 2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:mode learn=test: scripts/e2e/redraw.ts and scripts/e2e/vocab.ts
 2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/essentials.ts learn=test: test/essentials.test.ts, the listening check ran outside the project
@@ -106,3 +95,14 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/lips.py:reshape learn=none: a matter of looks, seen in pictures of speech in the app
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/lips.py:close learn=none: seen in pictures of closed and open mouths of all four
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/head.py:lower_jaw learn=none: seen in pictures of speech in the app
+2027-01-01T01:54:04Z s=8db47078 DONE fp=a5b72343615c cov=89.3% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+160)
+2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts:explainIn learn=none: tried in Chromium, WebKit and Firefox with a slow file
+2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts, last lines learn=test: scripts/e2e/lessons.ts searches for an English word
+2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts:keydown learn=none: one condition, no French keyboard to test with
+2027-01-01T01:54:04Z s=8db47078 FINDING src/courses/ru/told/de.ts learn=test: test/languages.test.ts looks up every explanation
+2027-01-01T01:54:04Z s=8db47078 FINDING src/exercises/sheet.ts:hunt learn=test: test/languages.test.ts
+2027-01-01T01:54:04Z s=8db47078 FINDING src/stored.ts, src/progress.ts learn=test: test/languages.test.ts with test/fixtures/ru-ids.txt, test/backup.test.ts
+2027-01-01T01:54:04Z s=8db47078 FINDING src/start.ts learn=none: 16 starts in WebKit and 16 in Firefox, CI has Chromium only
+2027-01-01T01:54:04Z s=8db47078 FINDING src/local/chat.ts, src/local/tutor.ts learn=none: a comparison with the version before, which only makes sense once
+2027-01-01T01:54:04Z s=8db47078 FINDING src learn=none: a comparison with the version before
+2027-01-01T01:54:04Z s=8db47078 FINDING .vae/checks/languages.py learn=none: it is the rule itself

@@ -1,4 +1,4 @@
-import type { Teacher } from "../learning/dialogue"
+import { teachers, type Teacher } from "../learning/dialogue"
 import {
   DirectionalLight,
   HemisphereLight,
@@ -37,7 +37,8 @@ export type TutorAvatar = {
 
 /** The model and decoder ship locally. Animation follows the Web Audio output
  * analyser; no voice needs to know the length of a clip in advance. */
-export async function createAvatar(host: HTMLElement, teacher: Teacher = "anya"): Promise<TutorAvatar> {
+export async function createAvatar(host: HTMLElement, teacher: Teacher): Promise<TutorAvatar> {
+  const { look } = teachers[teacher]
   // An offline render of this exact model remains visible during decoding,
   // or if this browser cannot create a WebGL2 context.
   const poster = new Image()
@@ -53,14 +54,11 @@ export async function createAvatar(host: HTMLElement, teacher: Teacher = "anya")
   const { scene: model } = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
     .parseAsync((await loadModel(teacher)).buffer as ArrayBuffer, "")
-  // Masha's upper lip rises further. Higher teeth fill the gap instead of gums.
-  whiten(model, teacher === "anya" ? 0.0035 : 0)
+  whiten(model, look.teeth)
   const scene = new Scene()
   // The portraits show 3000 pixels per metre in a frame 1179 pixels tall, with the eyes at row 453.
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 5)
-  // Maxim lowers his head a little. Moving the camera down by 60 pixels brings his eyes to the same row.
-  const lower = teacher === "maxim" ? 60 : 0
-  camera.position.set(-0.006, 1.6515 - (1179 / 2 - 453 + lower) / 3000, 1.2)
+  camera.position.set(-0.006, 1.6515 - (1179 / 2 - 453 + look.lower) / 3000, 1.2)
   scene.add(model, new HemisphereLight(0xfff0f3, 0xffeee7, 1.25))
   function light(color: number, strength: number, x: number, y: number, z: number) {
     const lamp = new DirectionalLight(color, strength)
@@ -154,11 +152,10 @@ export async function createAvatar(host: HTMLElement, teacher: Teacher = "anya")
   const lips = new LipSync()
   const reduced = matchMedia("(prefers-reduced-motion: reduce)")
   const face: Record<string, number> = {}
-  // Maxim smiles in the model. Masha would look stern without this. She starts like the still image and smiles then.
-  const warmth = teacher === "anya" ? 0.2 : 0
+  // The face starts like the still image and smiles then.
   const expression = (name: Mood) => ({
     ...poses[name],
-    smile: poses[name].smile + (name === "sad" ? 0 : warmth),
+    smile: poses[name].smile + (name === "sad" ? 0 : look.warmth),
   })
   /** The same expression, a little different each time. */
   const varied = ({ tilt, pitch, ...face }: ReturnType<typeof expression>) => ({
@@ -224,7 +221,7 @@ export async function createAvatar(host: HTMLElement, teacher: Teacher = "anya")
     const blink = motion * lids(t)
     face.browInnerUp = pose.inner
     face.jawOpen = mood === "surprised" ? 0.17 * (still ? 0.55 : Math.exp(-age * 2.5)) * (1 - level) : 0
-    const smile = lips.corners(pose.smile, mood === "sad" ? 0.1 : 0.2 + warmth / 2)
+    const smile = lips.corners(pose.smile, mood === "sad" ? 0.1 : 0.2 + look.warmth / 2)
     for (const side of ["Left", "Right"]) {
       const dir = side === "Left" ? 1 : -1
       face["eyeBlink" + side] = blink

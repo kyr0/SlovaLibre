@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { createMemoryBackend, openDatabase } from "defuss-db"
 import { newCard, review } from "../src/learning/schedule"
 import { openReviews } from "../src/local-data"
+import { reviewsIn } from "../src/reviews"
 import { lessons, words } from "../src/learning/content"
 
 const word = words[0]!.id
@@ -9,7 +10,10 @@ const line = lessons[0]!.lines[0]!.id
 /** Every call is another tab with the same storage. */
 function browser() {
   const backend = createMemoryBackend()
-  return async () => openReviews(await openDatabase(backend, { name: "test" }))
+  return async () => {
+    const store = openReviews(await openDatabase(backend, { name: "test" }))
+    return { ...reviewsIn(store), close: store.close }
+  }
 }
 
 test("of two tabs only one grade counts, and it survives reopening", async () => {
@@ -25,7 +29,8 @@ test("of two tabs only one grade counts, and it survives reopening", async () =>
       expect((await b.list()).find((r) => r.id === word)?.reps).toBe(reps + 1)
     }
     // Saving again must not reset the interval.
-    const graded = await a.grade(line, "good", 0)
+    await a.grade(line, "good", 0)
+    const graded = (await a.list()).find((r) => r.id === line)
     await b.save(line)
     expect((await b.list()).find((r) => r.id === line)).toEqual(graded)
   } finally {
@@ -43,8 +48,12 @@ test("reviews from a file replace only cards that were practiced less", async ()
   const once = review(undefined, line, "good", 3)
   try {
     await store.grade(word, "again", 0)
-    const mine = await store.grade(line, "easy", 0)
-    expect(await store.restore([twice, once, newCard("removed-card", 1)])).toBe(1)
+    await store.grade(line, "easy", 0)
+    const mine = (await store.list()).find((r) => r.id === line)!
+    expect(await store.restore({ ru: [twice, once, newCard("removed-card", 1)] })).toBe(1)
+    // The same name in another course is another card.
+    expect(await store.restore({ de: [once] })).toBe(1)
+    expect((await store.byCourse()).de).toEqual([once])
     const stored = await store.list()
     expect(stored).toHaveLength(2)
     expect(stored).toContainEqual(twice)

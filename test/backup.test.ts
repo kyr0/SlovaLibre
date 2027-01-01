@@ -14,17 +14,17 @@ test("a progress file brings back the same cards, points, dialogues, worksheets 
     answers: { "abc-01": { v: 1, data: { name: "checked", config: { answers: { "gap-1": "м" } } } } },
     tests: { A0: { right: 18, total: 20, day: "2026-12-31" } },
   }
-  expect(readBackup(writeBackup(progress))).toEqual(progress)
+  for (const courses of [{ ru: progress }, { ru: progress, de: { ...progress, alphabet: {} } }]) expect(readBackup(writeBackup(courses))).toEqual(courses)
 })
 
 test("other files are refused and damaged cards are left out", () => {
-  for (const text of ["{}", "null", "[1]", '{"app":"SlovaLibre","version":2,"reviews":[]}']) expect(() => readBackup(text)).toThrow(TypeError)
+  for (const text of ["{}", "null", "[1]", '{"app":"SlovaLibre","version":2,"reviews":[]}', '{"app":"SlovaLibre","version":2,"courses":{"ru":{}}}', '{"app":"SlovaLibre","version":3,"reviews":[]}']) expect(() => readBackup(text)).toThrow(TypeError)
   expect(() => readBackup("PK\u0003")).toThrow(SyntaxError)
   const damaged = [null, 7, { ...card, due: "soon" }, { ...card, reps: -1 }, { ...card, ease: 99 }, { ...card, id: 5 }]
   const text = JSON.stringify({ app: "SlovaLibre", version: 1, reviews: [...damaged, { ...card, extra: "<b>" }], alphabet: { кот: { total: 900 } }, dialogues: [7, "cafe", "cafe"], exercises: { "abc-01": { right: 9, total: 2 }, "abc-02": null }, answers: { "../x": {}, "abc-03": "text" }, tests: { A1: { right: 30, total: 20, day: "2026-12-31" }, C9: { right: 1, total: 2, day: "2026-12-31" } } })
-  expect(readBackup(text)).toEqual({ reviews: [card], alphabet: {}, dialogues: new Set(["cafe"]), exercises: {}, answers: {}, tests: {} })
+  expect(readBackup(text)).toEqual({ ru: { reviews: [card], alphabet: {}, dialogues: new Set(["cafe"]), exercises: {}, answers: {}, tests: {} } })
   // A file from before the dialogues and worksheets counted.
-  expect(readBackup('{"app":"SlovaLibre","version":1,"reviews":[]}')).toEqual({ reviews: [], alphabet: {}, dialogues: new Set(), exercises: {}, answers: {}, tests: {} })
+  expect(readBackup('{"app":"SlovaLibre","version":1,"reviews":[]}')).toEqual({ ru: { reviews: [], alphabet: {}, dialogues: new Set(), exercises: {}, answers: {}, tests: {} } })
 })
 
 test("each word of the alphabet keeps its higher score", () => {

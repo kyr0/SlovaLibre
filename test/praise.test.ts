@@ -1,13 +1,15 @@
 import { expect, test } from "bun:test"
-import { praiseClip, praises, praiseText, pickPraise, variety } from "../src/learning/praise"
+import { loadTexts, meaning } from "../src/i18n"
+import { praiseClip, praises, pickPraise, variety } from "../src/learning/praise"
 
+await loadTexts("de")
 test("both teachers have a recording of every praise", async () => {
   expect(new Set(praises.map((line) => line.id)).size).toBe(praises.length)
-  expect(new Set(praises.map((line) => line.ru)).size).toBe(praises.length)
-  const names = praises.flatMap((line) => [praiseClip(line, "anya"), praiseClip(line, "maxim")])
+  expect(new Set(praises.map((line) => line.text)).size).toBe(praises.length)
+  const names = praises.flatMap((line) => [praiseClip(line, "f"), praiseClip(line, "m")])
   expect(new Set(names).size).toBe(2 * praises.length)
   for (const name of names) expect([name, Bun.file("public/" + name).size > 2000]).toEqual([name, true])
-  for (const line of praises) expect([line.en, line.de, praiseText(line)].every((text) => text.endsWith("!") && !text.includes("\u0301"))).toBe(true)
+  for (const line of praises) expect([meaning(line, "en"), meaning(line, "de"), line.text].every((text) => text.endsWith("!") && !text.includes("\u0301"))).toBe(true)
 })
 
 test("praise fits the exercise and does not repeat soon", () => {

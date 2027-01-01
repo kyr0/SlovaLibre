@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert"
+import { meaning } from "../../src/i18n"
 import { cardLevel, cardsFor, firstWords, lessons, picture, sentenceOf, spokenWords, words } from "../../src/learning/content"
 import { run, saidText } from "./page"
 
@@ -16,25 +17,25 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   // The words of level A0 come first, each in a short sentence. The other choices are first words too.
   await click("vocab")
   const [yes] = firstWords
-  assert.equal(await page.locator("#russian").innerText(), yes.en)
+  assert.equal(await page.locator("#line-text").innerText(), meaning(yes))
   assert.equal(await saidText(page.locator(".cloze")), "___, это я.")
-  await reads(sentenceOf(yes)!.ru, () => click("context"))
+  await reads(sentenceOf(yes)!.text, () => click("context"))
   const choices = await page.locator("#trainer .questionnaire-choice-label").allTextContents()
-  assert(choices.every((choice) => firstWords.some((word) => word.ru === choice)), choices.join())
+  assert(choices.every((choice) => firstWords.some((word) => word.text === choice)), choices.join())
   // A saved line is due at once, before the new words.
   await click("lessons")
   await click("save-0")
   await page.waitForSelector('[data-action="save-0"][aria-pressed=true]')
   await click("vocab")
-  assert.equal(await page.locator("#russian").innerText(), hello.lines[0].en)
+  assert.equal(await page.locator("#line-text").innerText(), meaning(hello.lines[0]))
   await page.locator("#scope").selectOption("a0")
   // The list of all cards.
   await click("browse")
   assert.equal(await page.locator("#list .word-row small").count(), firstWords.length)
   assert.equal(await page.locator("#list .word-row").count(), firstWords.length)
   // The sentence can be heard there. Its card is the marked one then.
-  await reads(sentenceOf(firstWords[2])!.ru, () => click("listen-" + sentenceOf(firstWords[2])!.id))
-  assert.equal(await page.locator("#list [aria-current] strong").innerText(), firstWords[2].ru)
+  await reads(sentenceOf(firstWords[2])!.text, () => click("listen-" + sentenceOf(firstWords[2])!.id))
+  assert.equal(await page.locator("#list [aria-current] strong").innerText(), firstWords[2].text)
   await page.locator("#scope").selectOption("")
   assert.equal(await page.locator("#list .word-row").count(), at("A1").length + 1)
   // Beside "All cards" the learner steps through them. The card is read aloud, marked and in view, and the page stays put.
@@ -50,7 +51,7 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
     return { above: Math.min(0, row.top - box.top), below: Math.max(0, row.bottom - box.bottom), scrolled: list.scrollTop > 0, page: scrollY }
   })
   assert.deepEqual(view, { above: 0, below: 0, scrolled: true, page: top })
-  assert.equal(await page.locator("#russian").innerText(), await page.locator("#list [aria-current] strong").innerText())
+  assert.equal(await page.locator("#line-text").innerText(), await page.locator("#list [aria-current] strong").innerText())
   await page.locator("#scope").selectOption("health")
   assert.equal(await page.locator("#list .word-row").count(), cardsFor("health", hello, new Map()).filter((card) => cardLevel(card) === "A1").length)
   await page.locator("#word-search").fill("голова")
@@ -78,12 +79,12 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   await page.waitForSelector("#trainer[data-init][data-method=choice]")
   assert.equal(await form.getAttribute("data-state-name"), "default")
   assert.equal(await form.locator(".questionnaire-choice").count(), 4)
-  assert.equal(await page.locator("#russian").innerText(), "good morning")
+  assert.equal(await page.locator("#line-text").innerText(), "good morning")
   const options = await form.locator(".questionnaire-choice-label").allTextContents()
   assert.equal(new Set(options).size, 4)
   assert(options.includes("доброе утро"))
   // The answer is one of the choices, so only the portrait shows it, and only with the translation switched on.
-  assert.equal(await form.locator(".russian-hint").count(), 0)
+  assert.equal(await form.locator(".text-hint").count(), 0)
   assert.equal(await page.locator('#subtitles [data-action="hear-reference"]').innerText(), "доброе утро")
   assert.equal(await form.locator(".choice-audio button").count(), 4)
   for (const button of await form.locator(".choice-audio button").all()) await button.click()
@@ -97,7 +98,7 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   await form.locator(".questionnaire-error").waitFor({ state: "visible" })
   await form.locator("input[type=radio]").first().focus()
   await page.keyboard.press(String(options.indexOf("доброе утро") + 1))
-  const praise = page.waitForRequest((r) => /praise-.+-ru\.mp3$/.test(r.url()))
+  const praise = page.waitForRequest((r) => /voice\/ru\/female\/.+\.mp3$/.test(r.url()))
   await click("check")
   await page.waitForSelector('#trainer[data-state-name="review"] [data-correct="true"]')
   // The same celebration as in the alphabet: picture, praise and a count, gone after two seconds.
@@ -115,8 +116,8 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   await page.waitForFunction(() => document.querySelector("#heading .highscore strong")!.textContent === "1")
 
   await page.waitForSelector("#trainer[data-method=type] #typed-answer")
-  assert.equal(await page.locator("#russian").innerText(), "may I")
-  assert.equal(await page.locator('#russian [data-action="hear"]:enabled').count(), 1)
+  assert.equal(await page.locator("#line-text").innerText(), "may I")
+  assert.equal(await page.locator('#line-text [data-action="hear"]:enabled').count(), 1)
   await page.locator("#typed-answer").fill("   ")
   await page.locator("#typed-answer").press("Enter")
   await form.locator(".questionnaire-error").waitFor({ state: "visible" })
@@ -127,20 +128,20 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   // The switch and the text still agree on the next card.
   await page.locator("#translation").click()
   for (const [place, way] of [["transport", "next"], ["heading", "next"], ["heading", "prev"], ["transport", "prev"]]) {
-    const card = await page.locator("#russian").innerText()
+    const card = await page.locator("#line-text").innerText()
     await page.locator(`#${place} [data-action="${way}"]`).click()
-    await page.waitForFunction((before) => document.querySelector<HTMLElement>("#russian")!.innerText !== before, card)
+    await page.waitForFunction((before) => document.querySelector<HTMLElement>("#line-text")!.innerText !== before, card)
     assert.equal(await page.locator("#translation").isChecked(), false)
-    assert.equal(await form.locator(".russian-hint h3").count(), 0)
+    assert.equal(await form.locator(".text-hint h3").count(), 0)
   }
   await page.locator("#translation").click()
   await page.locator("#typed-answer").fill("МОЖНО!")
   // Typing and speaking show the Russian too. It can be hidden, but still be heard.
-  assert.equal(await form.locator(".russian-hint h3").innerText(), "можно")
+  assert.equal(await form.locator(".text-hint h3").innerText(), "можно")
   await page.locator("#translation").click()
-  assert.equal(await form.locator(".russian-hint h3").count(), 0)
+  assert.equal(await form.locator(".text-hint h3").count(), 0)
   assert.equal(await page.locator('#subtitles [data-action="hear-reference"]').count(), 0)
-  await reads("можно", () => form.locator('.russian-hint [data-action^="listen-"]').click())
+  await reads("можно", () => form.locator('.text-hint [data-action^="listen-"]').click())
   assert.equal(await page.locator("#typed-answer").inputValue(), "МОЖНО!")
   await page.locator("#translation").click()
   await reads("may I", () => click("translate"))
@@ -204,9 +205,9 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   await page.locator("#card-kind").selectOption("words")
   await mode.locator('[data-action="mode-speak"]').click()
   const first = spokenWords(cafe)[0]
-  assert.equal(first.ru, "доброе")
-  assert.equal(await page.locator("#flash h2").innerText(), first.en)
-  assert.equal(await page.locator("#russian").innerText(), first.en)
+  assert.equal(first.text, "доброе")
+  assert.equal(await page.locator("#flash h2").innerText(), meaning(first))
+  assert.equal(await page.locator("#line-text").innerText(), meaning(first))
   // The gap hides the word but not its meaning, and the sentence can be heard.
   assert.equal(await saidText(page.locator(".cloze")), "___ утро!")
   assert.deepEqual(await page.locator(".cloze rt").allInnerTexts(), ["good", "morning"])
@@ -217,13 +218,13 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
   await quiet()
   await click("mic")
   // The word follows after the recorded praise, and then its translation.
-  await reads(`${first.ru} ${first.en}`, async () => {
+  await reads(`${first.text} ${meaning(first)}`, async () => {
     await say("доброе")
     await page.waitForFunction(() => document.querySelector("#heard")?.textContent?.startsWith("✓ "))
   })
   await page.waitForSelector('#flash[data-answered="true"]')
-  assert.equal(await page.locator("#flash h2").innerText(), first.ru)
-  assert.equal(await page.locator("#russian").innerText(), first.ru)
+  assert.equal(await page.locator("#flash h2").innerText(), first.text)
+  assert.equal(await page.locator("#line-text").innerText(), first.text)
   await quiet()
   await click("take")
   await page.waitForSelector('#transport [data-icon="Pause"]')
@@ -266,7 +267,7 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
     await click("settings")
     const [download] = await Promise.all([page.waitForEvent("download"), find("progress-save").click()])
     await page.keyboard.press("Escape")
-    return (await Bun.file((await download.path())!).json()) as { reviews: { id: string; reps: number }[] }
+    return ((await Bun.file((await download.path())!).json()) as { courses: { ru: { reviews: { id: string; reps: number }[] } } }).courses.ru
   }
   const { reviews } = await progress()
   const repeated = (id: string) => reviews.find((review) => review.id === id)?.reps

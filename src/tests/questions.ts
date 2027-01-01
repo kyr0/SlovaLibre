@@ -1,26 +1,29 @@
+import { course } from "../courses/chosen"
 import { letterWords } from "../learning/alphabet"
 import { picture, withGap, words as cards } from "../learning/content"
 import { shuffle, typedMatches } from "../learning/practice"
-import type { Native, Phrase } from "../learning/scene"
-import { speechMatches, spokenForm } from "../learning/token"
-import { bank, letters } from "./bank"
+import type { Phrase } from "../learning/scene"
+import { speechMatches, spokenForm, target } from "../learning/token"
+import type { Key, Told } from "../i18n"
 import type { Area, LevelId, Run } from "./results"
 
-/** A text for the learner in both languages of the app. */
-type Text = Record<Native, string>
-export type Option = { ru: string } | Text
+const { letters, levels } = course.bank
+/** A text for the learner, in English. told() has it in their language. */
+export type Text = { say: Told }
+/** An answer in the language of the course or in the one of the learner. */
+export type Option = { text: string } | Text
 export type Question = {
   /** Its kind and its row in the bank. */
   id: string
   area: Area
   input: "choice" | "type" | "speak" | "order"
   how: Text
-  /** Russian on the page. ___ is a gap, and `marked` is the word that the question is about. */
-  ru?: string
+  /** The language of the course on the page. ___ is a gap, and `marked` is the word that the question is about. */
+  text?: string
   marked?: string
   /** The basic form of the missing word. */
   base?: string
-  /** What the learner should say or write, in their own language, or what the Russian means. */
+  /** What the learner should say or write, in their own language, or what the text means. */
   meaning?: Text
   /** A question about a text. */
   ask?: Text
@@ -39,41 +42,42 @@ export type Question = {
   accepts: (answer: string, spoken: boolean) => boolean
 }
 
-const say = (en: string, de: string): Text => ({ en, de })
+const say = (text: Told): Text => ({ say: text })
+const task = (text: Key) => say(text)
 const rows = (text: string) => text.trim().split("\n").map((row) => row.split("|"))
 const how = {
-  choice: say("Choose the Russian translation", "Wähle die russische Übersetzung"),
-  type: say("Write the missing word", "Schreib das fehlende Wort"),
-  speak: say("Say the word or the whole sentence", "Sag das Wort oder den ganzen Satz"),
-  read: say("What does the marked word mean?", "Was bedeutet das markierte Wort?"),
-  meaning: say("What does this word mean?", "Was bedeutet dieses Wort?"),
-  aloud: say("Read the word aloud", "Lies das Wort laut vor"),
-  dictation: say("Listen and write the word", "Hör zu und schreib das Wort"),
-  heard: say("Listen. What did you hear?", "Hör zu. Was hast du gehört?"),
-  listen: say("Listen. What does the sentence mean?", "Hör zu. Was bedeutet der Satz?"),
-  reply: say("Which reply fits?", "Welche Antwort passt?"),
-  say: say("Answer in Russian", "Antworte auf Russisch"),
-  gap: say("What fits the gap?", "Was passt in die Lücke?"),
-  form: say("Write the word in the right form", "Schreib das Wort in der richtigen Form"),
-  order: say("Put the words in the right order", "Bring die Wörter in die richtige Reihenfolge"),
-  text: say("Read the text and answer the question", "Lies den Text und beantworte die Frage"),
-  sound: say("How does this letter sound?", "Wie klingt dieser Buchstabe?"),
-  first: say("Listen. Which letter does the word start with?", "Hör zu. Mit welchem Buchstaben beginnt das Wort?"),
-  spell: say("Listen and build the word from the letters", "Hör zu und setz das Wort aus den Buchstaben zusammen"),
+  choice: task("Choose the Russian translation"),
+  type: task("Write the missing word"),
+  speak: task("Say the word or the whole sentence"),
+  read: task("What does the marked word mean?"),
+  meaning: task("What does this word mean?"),
+  aloud: task("Read the word aloud"),
+  dictation: task("Listen and write the word"),
+  heard: task("Listen. What did you hear?"),
+  listen: task("Listen. What does the sentence mean?"),
+  reply: task("Which reply fits?"),
+  say: task("Answer in Russian"),
+  gap: task("What fits the gap?"),
+  form: task("Write the word in the right form"),
+  order: task("Put the words in the right order"),
+  text: task("Read the text and answer the question"),
+  sound: task("How does this letter sound?"),
+  first: task("Listen. Which letter does the word start with?"),
+  spell: task("Listen and build the word from the letters"),
 }
 
 /** The first entry wins: a word of the alphabet has the clearest picture. */
 const pictured = new Map<string, Phrase>()
-for (const card of [...letterWords, ...cards]) if (!pictured.has(card.ru)) pictured.set(card.ru, card)
-const imageOf = (ru: string) => {
-  const card = pictured.get(ru)
+for (const card of [...letterWords, ...cards]) if (!pictured.has(card.text)) pictured.set(card.text, card)
+const imageOf = (word: string) => {
+  const card = pictured.get(word)
   return card && picture(card).slice(1)
 }
 
 /** Polite words that change nothing about an answer. */
-const extras = new Set(["а", "и", "ну", "вот", "да", "пожалуйста", "спасибо"])
+const extras = new Set(course.bank.extras.split(" "))
 /**
- * Compare an answer with a pattern of words in any order, because Russian word order is free.
+ * Compare an answer with a pattern of words in any order, because the word order is free.
  * (A word) may be left out, either~or stand for one word, and one pattern/another are both right.
  */
 export function fits(patterns: string, answer: string) {
@@ -109,85 +113,83 @@ const choose = (options: Option[], { mixed }: Draw) => ({
   input: "choice" as const,
   options,
   places: mixed(options.map((_, i) => i)),
-  solution: "ru" in options[0] ? options[0].ru : options[0],
+  solution: "text" in options[0] ? options[0].text : options[0],
   accepts: (answer: string) => answer === "0",
 })
-/** Pairs of English and German. */
-const pairs = (fields: string[]) => Array.from({ length: fields.length / 2 }, (_, i) => say(fields[i * 2], fields[i * 2 + 1]))
-const russian = (texts: string[]) => texts.map((ru) => ({ ru }))
+const texts = (options: string[]) => options.map((text) => ({ text }))
 const bare = (text: string) => text.replace(/[.,!?]/g, "")
 
-type Word = { ru: string; meaning: Text; sentence?: string }
+type Word = { text: string; meaning: Text; sentence?: string }
 /** The four ways to practice a word, one after the other as in Vocabulary. */
 function wordQuestions(list: Word[], count: number, draw: Draw): Question[] {
   const mixed = draw.mixed(list)
   return mixed.slice(0, count).map((word, i): Question => {
-    const { ru, meaning, sentence } = word
+    const { text, meaning, sentence } = word
     const others = draw.mixed(list.filter((other) => other !== word)).slice(0, 3)
     const area = "words"
     // The words of level A0 have no sentence. Their questions are about reading and spelling.
-    const cloze = sentence && withGap(sentence, ru)
-    const right = (answer: string) => typedMatches(answer, ru, sentence)
+    const cloze = sentence && withGap(sentence, text)
+    const right = (answer: string) => typedMatches(answer, text, sentence)
     switch (i % 4) {
       case 0:
-        return { id: "choice-" + ru, area, how: how.choice, meaning, image: imageOf(ru), mute: !sentence, ...choose(russian([word, ...others].map((entry) => entry.ru)), draw) }
+        return { id: "choice-" + text, area, how: how.choice, meaning, image: imageOf(text), mute: !sentence, ...choose(texts([word, ...others].map((entry) => entry.text)), draw) }
       case 1:
         return sentence
-          ? { id: "type-" + ru, area, input: "type", how: how.type, meaning, ru: cloze, solution: ru, accepts: right }
-          : { id: "type-" + ru, area, input: "type", how: how.dictation, image: imageOf(ru), audio: ru, hidden: true, solution: ru, accepts: right }
+          ? { id: "type-" + text, area, input: "type", how: how.type, meaning, text: cloze, solution: text, accepts: right }
+          : { id: "type-" + text, area, input: "type", how: how.dictation, image: imageOf(text), audio: text, hidden: true, solution: text, accepts: right }
       case 2:
         return {
-          id: "speak-" + ru,
+          id: "speak-" + text,
           area,
           input: "speak",
-          ...(sentence ? { how: how.speak, meaning, ru: cloze } : { how: how.aloud, ru, mute: true }),
-          solution: ru,
-          accepts: (answer, spoken) => (spoken ? speechMatches(answer, ru, sentence) : right(answer)),
+          ...(sentence ? { how: how.speak, meaning, text: cloze } : { how: how.aloud, text, mute: true }),
+          solution: text,
+          accepts: (answer, spoken) => (spoken ? speechMatches(answer, text, sentence) : right(answer)),
         }
       default:
-        return { id: "read-" + ru, area, how: sentence ? how.read : how.meaning, ru: sentence ?? ru, marked: ru, ...choose([word, ...others].map((entry) => entry.meaning), draw) }
+        return { id: "read-" + text, area, how: sentence ? how.read : how.meaning, text: sentence ?? text, marked: text, ...choose([word, ...others].map((entry) => entry.meaning), draw) }
     }
   })
 }
 const replies = (text: string, count: number, draw: Draw) =>
-  draw.some(text, count).map(([line, ...answers]): Question => ({ id: "reply-" + line, area: "dialogue", how: how.reply, ru: line, audio: line, ...choose(russian(answers), draw) }))
+  draw.some(text, count).map(([line, ...answers]): Question => ({ id: "reply-" + line, area: "dialogue", how: how.reply, text: line, audio: line, ...choose(texts(answers), draw) }))
 
 function letterQuestions(draw: Draw): Question[] {
-  const words = letters.words.split(" ").map((ru): Word => ({ ru, meaning: say(pictured.get(ru)!.en, pictured.get(ru)!.de) }))
+  const words = letters.words.split(" ").map((text): Word => ({ text, meaning: say(pictured.get(text)!.key ?? text) }))
   return [
     ...wordQuestions(words, 8, draw),
-    ...draw.some(letters.listen, 2).map((texts): Question => ({ id: "listen-" + texts[0], area: "dialogue", how: how.heard, audio: texts[0], hidden: true, mute: true, ...choose(russian(texts), draw) })),
+    ...draw.some(letters.listen, 2).map((heard): Question => ({ id: "listen-" + heard[0], area: "dialogue", how: how.heard, audio: heard[0], hidden: true, mute: true, ...choose(texts(heard), draw) })),
     ...replies(letters.reply, 2, draw),
-    ...draw.some(letters.sound, 3).map(([letter, ...sounds]): Question => ({ id: "sound-" + letter, area: "exercise", how: how.sound, ru: letter, mute: true, ...choose(pairs(sounds), draw) })),
-    ...draw.some(letters.first, 3).map(([word, ...starts]): Question => ({ id: "first-" + word, area: "exercise", how: how.first, audio: word, hidden: true, image: imageOf(word), mute: true, ...choose(russian(starts), draw) })),
+    ...draw.some(letters.sound, 3).map(([letter, ...sounds]): Question => ({ id: "sound-" + letter, area: "exercise", how: how.sound, text: letter, mute: true, ...choose(sounds.map(say), draw) })),
+    ...draw.some(letters.first, 3).map(([word, ...starts]): Question => ({ id: "first-" + word, area: "exercise", how: how.first, audio: word, hidden: true, image: imageOf(word), mute: true, ...choose(texts(starts), draw) })),
     ...draw.some(letters.spell.replaceAll(" ", "\n"), 2).map(([word]): Question => ({ id: "spell-" + word, area: "exercise", input: "order", how: how.spell, audio: word, hidden: true, image: imageOf(word), tiles: draw.mixed([...word]), solution: word, accepts: (answer) => answer.replaceAll(" ", "") === word })),
   ]
 }
 function sentenceQuestions(level: Exclude<LevelId, "A0">, draw: Draw): Question[] {
-  const from = bank[level]
-  const words = rows(from.words).map(([ru, en, de, sentence]): Word => ({ ru, meaning: say(en, de), sentence }))
+  const from = levels[level]
+  const words = rows(from.words).map(([text, meaning, sentence]): Word => ({ text, meaning: say(meaning), sentence }))
   return [
     ...wordQuestions(words, 8, draw),
-    ...draw.some(from.listen, 2).map(([text, ...meanings]): Question => ({ id: "listen-" + text, area: "dialogue", how: how.listen, audio: text, hidden: true, ...choose(pairs(meanings), draw) })),
+    ...draw.some(from.listen, 2).map(([text, ...meanings]): Question => ({ id: "listen-" + text, area: "dialogue", how: how.listen, audio: text, hidden: true, ...choose(meanings.map(say), draw) })),
     ...replies(from.reply, 2, draw),
-    ...draw.some(from.say, 1).map(([line, en, de, solution, pattern]): Question => ({ id: "say-" + line, area: "dialogue", input: "speak", how: how.say, ru: line, audio: line, meaning: say(en, de), solution, accepts: (answer, spoken) => (spoken || !/\d/.test(answer)) && fits(pattern, answer) })),
-    ...draw.some(from.gap, 2).map(([text, en, de]): Question => {
+    ...draw.some(from.say, 1).map(([line, meaning, solution, pattern]): Question => ({ id: "say-" + line, area: "dialogue", input: "speak", how: how.say, text: line, audio: line, meaning: say(meaning), solution, accepts: (answer, spoken) => (spoken || !/\d/.test(answer)) && fits(pattern, answer) })),
+    ...draw.some(from.gap, 2).map(([text, meaning]): Question => {
       const [gap, forms] = /\{(.*)\}/.exec(text)!
-      return { id: "gap-" + text, area: "exercise", how: how.gap, ru: text.replace(gap, "___"), meaning: say(en, de), ...choose(russian(forms.split(",")), draw) }
+      return { id: "gap-" + text, area: "exercise", how: how.gap, text: text.replace(gap, "___"), meaning: say(meaning), ...choose(texts(forms.split(",")), draw) }
     }),
-    ...draw.some(from.form, 2).map(([text, base, en, de]): Question => {
+    ...draw.some(from.form, 2).map(([text, base, meaning]): Question => {
       const [gap, forms] = /\{(.*)\}/.exec(text)!
       const right = forms.split("/")
-      return { id: "form-" + text, area: "exercise", input: "type", how: how.form, ru: text.replace(gap, "___"), base, meaning: say(en, de), solution: right[0], accepts: (answer) => right.some((form) => typedMatches(answer, form, text.replace(gap, form))) }
+      return { id: "form-" + text, area: "exercise", input: "type", how: how.form, text: text.replace(gap, "___"), base, meaning: say(meaning), solution: right[0], accepts: (answer) => right.some((form) => typedMatches(answer, form, text.replace(gap, form))) }
     }),
-    ...draw.some(from.order, 2).map(([texts, en, de]): Question => {
-      const orders = texts.split("/")
+    ...draw.some(from.order, 2).map(([right, meaning]): Question => {
+      const orders = right.split("/")
       const tiles = bare(orders[0]).split(" ")
       // A capital letter would show which word comes first.
-      tiles[0] = tiles[0].toLowerCase()
-      return { id: "order-" + orders[0], area: "exercise", input: "order", how: how.order, meaning: say(en, de), tiles: draw.mixed(tiles), solution: orders[0], accepts: (answer) => orders.some((order) => speechMatches(answer, order)) }
+      tiles[0] = target.inside(tiles[0])
+      return { id: "order-" + orders[0], area: "exercise", input: "order", how: how.order, meaning: say(meaning), tiles: draw.mixed(tiles), solution: orders[0], accepts: (answer) => orders.some((order) => speechMatches(answer, order)) }
     }),
-    ...draw.some(from.text, 1).map(([text, en, de, ...answers]): Question => ({ id: "text-" + text, area: "exercise", how: how.text, ru: text, ask: say(en, de), ...choose(pairs(answers), draw) })),
+    ...draw.some(from.text, 1).map(([text, ask, ...answers]): Question => ({ id: "text-" + text, area: "exercise", how: how.text, text, ask: say(ask), ...choose(answers.map(say), draw) })),
   ]
 }
 
@@ -201,7 +203,7 @@ export function questionsOf(level: LevelId, seed: number): Question[] {
 /** The learner has no microphone at hand and writes instead. A word to read aloud becomes a dictation. */
 export const inWriting = (question: Question): Question =>
   question.how === how.aloud
-    ? { ...question, input: "type", how: how.dictation, ru: undefined, image: undefined, audio: question.ru, hidden: true }
+    ? { ...question, input: "type", how: how.dictation, text: undefined, image: undefined, audio: question.text, hidden: true }
     : { ...question, input: "type" }
 /** Question `at` of a test as the learner answers it. */
 export const asked = (questions: Question[], run: Run, at: number) => (run.written.includes(at) ? inWriting(questions[at]) : questions[at])

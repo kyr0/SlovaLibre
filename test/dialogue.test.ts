@@ -10,7 +10,7 @@ test("all dialogues alternate one teacher turn and one reply until complete", ()
       expect(d.lastVisible).toBe(n + 1)
       expect(d.expected).toBe(lesson.lines[n + 1])
       expect(d.answer(" ")).toBeFalse()
-      expect(d.answer(lesson.lines[n + 1].ru.toUpperCase())).toBeTrue()
+      expect(d.answer(lesson.lines[n + 1].text.toUpperCase())).toBeTrue()
       expect(d.accept()).toBeFalse()
     }
     expect(d.finished).toBeTrue()
@@ -41,7 +41,7 @@ test("a dialogue succeeds when every line was right in the end, not with a skipp
     for (let i = 1; i < lines.length; i += 2) {
       expect(d.succeeded).toBeFalse()
       if (i === 1) d.answer("Не знаю")
-      if (i > 1 || !skip) d.answer(lines[i].ru)
+      if (i > 1 || !skip) d.answer(lines[i].text)
       else d.accept()
     }
     expect(d.finished).toBeTrue()
@@ -51,14 +51,14 @@ test("a dialogue succeeds when every line was right in the end, not with a skipp
   expect(play(true)).toBeFalse()
 })
 test("both teachers have separate, reviewable introductions", () => {
-  for (const [id, line, ru] of [
+  for (const [id, line, text] of [
     ["hello", 0, "Привет, я Максим!"],
     ["basic-name", 4, "А меня зовут Максим!"],
   ] as const) {
     const lesson = lessons.find((l) => l.id === id)!
-    const teacher = version(lesson.lines[line], "maxim")
-    expect(teacher.ru).toBe(ru)
+    const teacher = version(lesson.lines[line], "m")
+    expect(teacher.text).toBe(text)
     expect(cardsFor("lesson", lesson, new Map([[teacher.id, 1]]))).toContainEqual(teacher)
-    expect(version(lesson.lines[line], "anya")).toBe(lesson.lines[line])
+    expect(version(lesson.lines[line], "f")).toBe(lesson.lines[line])
   }
 })

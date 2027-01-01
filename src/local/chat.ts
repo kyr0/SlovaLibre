@@ -1,11 +1,13 @@
 import { cachedLfm, clearLfmCache, loadLfm, type LoadProgress } from "./lfm"
 import { knownTranslation, Tutor, type Turn } from "./tutor"
-import { fromRussian, interpreter, translateWords } from "./translate"
-import { annotate } from "../learning/glosses"
-import type { Native } from "../learning/content"
+import { fromCourse, interpreter, translateWords } from "./translate"
+import { loadTexts, t } from "../i18n"
+import type { Native } from "../languages"
+import { annotate } from "../learning/notes"
 import { quickReply, undecided } from "../learning/followup"
 import { nextLine } from "../learning/rehearsal"
-import { learnerGender, s, panel, render, stage, transcript, t, notify } from "../ui"
+import { target } from "../learning/token"
+import { learnerGender, s, panel, render, stage, transcript, notify } from "../ui"
 
 let model: Tutor | undefined
 let loading: AbortController | undefined
@@ -45,13 +47,13 @@ export function paintProgress(event = progress) {
   const status =
     event.kind === "bytes"
       ? event.fromCache
-        ? t("Reading cache", "Aus dem Cache")
-        : t("Downloading", "Download")
+        ? t("Reading cache")
+        : t("Downloading")
       : event.kind === "tensors"
-        ? t("Preparing GPU", "GPU vorbereiten")
+        ? t("Preparing GPU")
         : event.status === "warmup"
-          ? t("Warming up", "Aufwärmen")
-          : t("Starting WebGPU", "WebGPU starten")
+          ? t("Warming up")
+          : t("Starting WebGPU")
   label.textContent = status + (fraction === undefined ? "" : " · " + Math.round(fraction * 100) + "%")
 }
 
@@ -64,6 +66,8 @@ export async function loadModel(stop: () => void) {
   progress = undefined
   refresh()
   try {
+    // The model speaks English. Its instruction names the teacher and the scene, and checked translations spare the translator.
+    await loadTexts("en")
     const engine = await loadLfm({
       signal: owner.signal,
       onProgress: (event) => {
@@ -79,9 +83,7 @@ export async function loadModel(stop: () => void) {
         model = undefined
         s.model = "idle"
         s.modelError = t(
-          "GPU connection lost. Reload the model.",
-          "GPU-Verbindung verloren. Lade das Modell erneut.",
-        )
+          "GPU connection lost. Reload the model.")
         refresh()
       },
     })
@@ -97,13 +99,9 @@ export async function loadModel(stop: () => void) {
     s.modelError =
       e instanceof Error && /WebGPU (unavailable|requires)/.test(e.message)
         ? t(
-            "WebGPU needs HTTPS or localhost and a compatible browser with graphics acceleration.",
-            "WebGPU benötigt HTTPS oder localhost und einen kompatiblen Browser mit Grafikbeschleunigung.",
-          )
+            "WebGPU needs HTTPS or localhost and a compatible browser with graphics acceleration.")
         : t(
-            "The model could not start. Check your connection, storage and GPU memory.",
-            "Modellstart fehlgeschlagen. Prüfe Verbindung, Speicher und GPU.",
-          )
+            "The model could not start. Check your connection, storage and GPU memory.")
   }
   refresh()
   // Focus opens the keyboard, which would cover the suggestions of an empty chat.
@@ -151,7 +149,7 @@ export async function answer(turn: Turn, signal: AbortSignal, speak: (text: stri
       speak(text)
       turn.reply = text
       transcript()
-      const subtitle = document.getElementById("russian")
+      const subtitle = document.getElementById("line-text")
       if (subtitle) subtitle.textContent = text
     }
     const result = await tutor.reply(history, turn.user, turn.teacher, scene, signal, update, help, learnerGender(), s.level)
@@ -163,11 +161,9 @@ export async function answer(turn: Turn, signal: AbortSignal, speak: (text: stri
     turn.reply = ""
     notify(
       error instanceof RangeError
-        ? t("Message too long. Try a shorter sentence.", "Nachricht zu lang. Versuche einen kürzeren Satz.")
+        ? t("Message too long. Try a shorter sentence.")
         : t(
-            "Could not generate an answer. Try reloading the model.",
-            "Keine Antwort. Lade das Modell erneut.",
-          ),
+            "Could not generate an answer. Try reloading the model."),
     )
   } finally {
     if (!signal.aborted) {
@@ -184,14 +180,15 @@ export async function suggestNext(turn: Turn) {
   if (!model || (s.scenario && nextLine(s.scenario, s.messages)) || quickReply(turn.reply, 0)) return
   const help = await interpreter()
   const line = help && (await model?.suggest(turn, signal, help, s.level).catch(() => undefined))
-  const german = line && s.lang === "de" ? await fromRussian(line.ru, "de").catch(() => undefined) : undefined
+  const { lang } = s
+  const own = line && lang !== "en" ? await fromCourse(line.text, lang).catch(() => undefined) : undefined
   if (signal.aborted) return
-  turn.next = line ? { ...line, de: german ?? line.en } : undecided
+  turn.next = line ? { ...line, own: { ...(line.own as Partial<Record<Native, string>>), ...(own ? { [lang]: own } : {}) } } : undecided
   if (s.page === "chat" && turn === s.messages.at(-1)) transcript()
 }
 
 async function translated(text: string, lang: Native) {
-  return knownTranslation(text, lang) ?? fromRussian(text, lang)
+  return knownTranslation(text, lang) ?? fromCourse(text, lang)
 }
 /**
  * Translate a finished exchange unasked, for the sentence and the meanings under its words.
@@ -203,7 +200,7 @@ export async function explain(turn: Turn) {
   try {
     const [reply, said] = await Promise.all([
       turn.translations?.[lang] ?? translated(turn.reply, lang),
-      /[а-яё]/iu.test(turn.user) ? (turn.said?.[lang] ?? translated(turn.user, lang)) : undefined,
+      target.knows(turn.user) ? (turn.said?.[lang] ?? translated(turn.user, lang)) : undefined,
     ])
     const gloss = reply ?? (await askModel(turn.reply, lang))
     if (gloss) turn.translations = { ...turn.translations, [lang]: gloss }

@@ -1,12 +1,15 @@
+import { course } from "./courses/chosen"
+import { inLanguage, meaning, t, told } from "./i18n"
+import type { Language } from "./languages"
 import { cheerCard } from "./cheer-view"
 import { letters, letterWords, type Word } from "./learning/alphabet"
 import { goal, localDay, perDay, scoreOf, summary } from "./learning/challenge"
 import { picture } from "./learning/content"
 import { rules, type Example } from "./learning/rules"
 import { sheets, type Sheet, type SheetWord } from "./learning/sheets"
-import type { Native } from "./learning/scene"
-import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, s, t, withButton, type Icon } from "./ui"
+import { btn, esc, floatingKeys, ib, icon, keyMode, micButton, s, withButton, type Icon } from "./ui"
 
+const { language: taught } = course
 const letterWord = (index = s.letter) => letters[index].words[s.picks[index]]
 /** The open table of numbers, times or prices, if it is not the one with the letters. */
 export const openSheet = () => sheets.find((sheet) => sheet.id === s.tab)
@@ -19,19 +22,18 @@ export function tableWord(): Word {
 /** For the page header: words of the open table that were right at least once, all of them, the repetitions of today and what the challenge still needs. */
 export function basicsScore() {
   const words = tableWords()
-  const { started, days, today, since, perDay, steady } = summary(s.scores, words.map((w) => w.ru), localDay())
-  const [en, de] = [days === 1 ? "day" : "days", days === 1 ? "Tag" : "Tage"]
+  const { started, days, today, since, perDay, steady } = summary(s.scores, words.map((w) => w.text), localDay())
   const left = !days
-    ? t("challenge complete", "Challenge komplett")
+    ? t("challenge complete")
     : steady
-      ? t(`about ${days} more ${en}`, `noch etwa ${days} ${de}`)
-      : t(`at least ${days} more ${en}`, `noch mindestens ${days} ${de}`)
+      ? t("about {days} more {days:day|days}", { days })
+      : t("at least {days} more {days:day|days}", { days })
   // The date is a local day. Noon keeps it from slipping to the day before.
   const start = since && new Date(since + "T12:00").toLocaleDateString(s.lang, { day: "numeric", month: "long", year: "numeric" })
   const about = start
-    ? t(`Started on ${start}. You manage about ${perDay} repetitions a day.`, `Angefangen am ${start}. Du schaffst etwa ${perDay} Wiederholungen am Tag.`)
-    : t("Every word needs 21 repetitions, three a day.", "Jedes Wort braucht 21 Wiederholungen, drei am Tag.")
-  return { started, total: words.length, about, standing: [t(`${today} done today`, `heute ${today} geschafft`), left] }
+    ? t("Started on {start}. You manage about {perDay} repetitions a day.", { start, perDay })
+    : t("Every word needs 21 repetitions, three a day.")
+  return { started, total: words.length, about, standing: [t("{today} done today", { today }), left] }
 }
 /** The word before or after the current one, through the whole table. */
 export const wordStep = (step: -1 | 1) => tableWords()[tableWords().indexOf(tableWord()) + step] as Word | undefined
@@ -45,10 +47,10 @@ export function accented(stressed: string, letter = "") {
 }
 
 function points(word: Word) {
-  const { total, today } = scoreOf(s.scores, word.ru, localDay())
+  const { total, today } = scoreOf(s.scores, word.text, localDay())
   const done = total >= goal
   const label =
-    t(`${total} of ${goal} repetitions, ${today} of ${perDay} today`, `${total} von ${goal} Wiederholungen, heute ${today} von ${perDay}`)
+    t("{total} of {goal} repetitions, {today} of {perDay} today", { total, goal, today, perDay })
   return `<div class="abc-points" role="img" aria-label="${label}" title="${label}" data-done="${done}">
     <span class="abc-ring" style="--part:${total / goal}">${done ? icon("Check") : total}</span>
     <span class="abc-today">${Array.from({ length: perDay }, (_, i) => `<i data-on="${i < today}"></i>`).join("")}</span>
@@ -60,12 +62,12 @@ function row(index: number) {
   const speaking = s.playing && !s.hit && s.letter === index
   const hit = s.hit?.words.includes(word) ? `data-hit="${s.hit.serial % 2}"` : ""
   const small = entry.letter.toLowerCase()
-  const listen = t("Read aloud", "Vorlesen") + ": " + word.ru
+  const listen = t("Read aloud") + ": " + word.text
   return `<tr key="abc-${index}" id="abc-row-${index}" data-current="${s.letter === index}" ${hit}>
-    <th scope="row"><span class="abc-letter" lang="ru">${entry.letter}<span>${small}</span></span><small>${esc(entry[s.lang])}</small></th>
-    <td class="abc-word"><div><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="ru">${accented(word.stressed, entry.letter)}</strong><small>${esc(word[s.lang])}</small></span></div></td>
+    <th scope="row"><span class="abc-letter" lang="${taught}">${entry.letter}<span>${small}</span></span><small>${esc(told(entry.hint))}</small></th>
+    <td class="abc-word"><div><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="${taught}">${accented(word.stressed, entry.letter)}</strong><small>${esc(meaning(word))}</small></span></div></td>
     <td class="abc-listen">${ib("abc-say-" + index, speaking ? "AudioLines" : "Volume2", esc(listen), "", "secondary")}</td>
-    <td class="abc-cycle"><div>${ib("abc-prev-" + index, "ChevronLeft", t("Previous word", "Voriges Wort"))}<span>${s.picks[index] + 1}/3</span>${ib("abc-next-" + index, "ChevronRight", t("Next word", "Nächstes Wort"))}</div></td>
+    <td class="abc-cycle"><div>${ib("abc-prev-" + index, "ChevronLeft", t("Previous word"))}<span>${s.picks[index] + 1}/3</span>${ib("abc-next-" + index, "ChevronRight", t("Next word"))}</div></td>
     <td>${points(word)}</td>
   </tr>`
 }
@@ -73,71 +75,67 @@ function cheer() {
   if (!s.hit) return ""
   const { words, counted, serial, praise } = s.hit
   const word = words.at(-1)!
-  const { total } = scoreOf(s.scores, word.ru, localDay())
-  const all = summary(s.scores, tableWords().map((w) => w.ru), localDay())
+  const { total } = scoreOf(s.scores, word.text, localDay())
+  const all = summary(s.scores, tableWords().map((w) => w.text), localDay())
   const won =
     counted > 0 && total >= goal
       ? all.mastered === tableWords().length
-        ? t("Challenge complete!", "Challenge geschafft!")
-        : t("Word mastered!", "Wort gemeistert!")
+        ? t("Challenge complete!")
+        : t("Word mastered!")
       : undefined
   const note = counted
     ? `<b>+${counted}</b> ${total} / ${goal}`
     : total >= goal
-      ? t("Already mastered", "Schon gemeistert")
-      : t("Right! This one is done for today", "Richtig! Für heute ist das geschafft")
+      ? t("Already mastered")
+      : t("Right! This one is done for today")
   return cheerCard({ serial, image: picture(word).slice(1), praise, won, note })
 }
 function hint() {
   if (s.starting) return s.live
-  if (s.checking) return t("Checking…", "Prüfe…")
+  if (s.checking) return t("Checking…")
   if (s.heard) return s.heard
-  if (s.recording) return t("Listening…", "Ich höre zu…")
-  if (s.live) return t("Speak now: any word from the table.", "Jetzt sprechen: ein Wort aus der Tabelle.")
+  if (s.recording) return t("Listening…")
+  if (s.live) return t("Speak now: any word from the table.")
   if (openSheet())
     return t(
-      `Say or type a row in Russian. ${perDay} repetitions count per day, the goal is ${goal}.`,
-      `Sag oder schreib eine Zeile auf Russisch. ${perDay} Wiederholungen zählen pro Tag, Ziel sind ${goal}.`,
-    )
+      "Say or type a row in Russian. {perDay} repetitions count per day, the goal is {goal}.", { perDay, goal })
   return t(
-    `Say or type a word from the table. ${perDay} repetitions count per day, the goal is ${goal}.`,
-    `Sag oder schreib ein Wort aus der Tabelle. ${perDay} Wiederholungen zählen pro Tag, Ziel sind ${goal}.`,
-  )
+    "Say or type a word from the table. {perDay} repetitions count per day, the goal is {goal}.", { perDay, goal })
 }
 function table() {
   const head = [
-    t("Letter", "Buchstabe"),
-    t("Word", "Wort"),
-    t("Listen", "Hören"),
-    t("Examples", "Beispiele"),
-    t("Points", "Punkte"),
+    t("Letter"),
+    t("Word"),
+    t("Listen"),
+    t("Examples"),
+    t("Points"),
   ]
   return practiceTable(head, letters.map((_, i) => row(i)).join(""))
 }
-/** A number, time or price: its sign, the picture, and a speaker behind the Russian text and behind its translation. */
+/** A number, time or price: its sign, the picture, and a speaker behind the text and behind its translation. */
 function sheetRow(word: SheetWord, index: number) {
   const current = tableWord() === word
   const hit = s.hit?.words.includes(word) ? `data-hit="${s.hit.serial % 2}"` : ""
-  const speaker = (lang: Native | "ru", label: string) =>
+  const speaker = (lang: Language, label: string) =>
     ib(
-      `abc-say-${index}${lang === "ru" ? "" : "-native"}`,
+      `abc-say-${index}${lang === taught ? "" : "-native"}`,
       s.playing && !s.hit && current && s.exampleLang === lang ? "AudioLines" : "Volume2",
-      esc(`${label}: ${word[lang]}`),
-      lang === "ru" ? "data-wide" : "",
+      esc(`${label}: ${inLanguage(word, lang)}`),
+      lang === taught ? "data-wide" : "",
     )
   const [, before, last] = /^(.*\s)?(\S+)$/s.exec(word.stressed)!
   return `<tr key="abc-${index}" id="abc-row-${index}" data-current="${current}" ${hit}>
     <th scope="row"><span class="abc-sign">${word.sign}</span></th>
-    <td class="abc-word"><div class="word-row"><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="ru">${accented(before ?? "")}<span class="keep">${accented(last)}${speaker("ru", t("Read aloud", "Vorlesen"))}</span></strong><small lang="${s.lang}">${withButton(word[s.lang], speaker(s.lang, t("Read translation aloud", "Übersetzung vorlesen")))}</small></span></div></td>
+    <td class="abc-word"><div class="word-row"><img key="${word.id}" src="${picture(word).slice(1)}" alt="" loading="lazy" decoding="async" width="84" height="56"><span class="abc-text"><strong lang="${taught}">${accented(before ?? "")}<span class="keep">${accented(last)}${speaker(taught, t("Read aloud"))}</span></strong><small lang="${s.lang}">${withButton(meaning(word), speaker(s.lang, t("Read translation aloud")))}</small></span></div></td>
     <td>${points(word)}</td>
   </tr>`
 }
 function sheetTable({ id, groups, words }: Sheet) {
-  const sign = { numbers: t("Number", "Zahl"), clock: t("Time", "Uhrzeit"), prices: t("Price", "Preis") }[id]
+  const sign = { numbers: t("Number"), clock: t("Time"), prices: t("Price") }[id]
   const rows = groups
-    .map((group, i) => `<tr key="note-${i}" class="abc-note"><td colspan="3">${esc(group[s.lang])}</td></tr>` + group.words.map((word) => sheetRow(word, words.indexOf(word))).join(""))
+    .map((group, i) => `<tr key="note-${i}" class="abc-note"><td colspan="3">${esc(told(group.rule))}</td></tr>` + group.words.map((word) => sheetRow(word, words.indexOf(word))).join(""))
     .join("")
-  return practiceTable([sign, t("In Russian", "Auf Russisch"), t("Points", "Punkte")], rows)
+  return practiceTable([sign, t("In Russian"), t("Points")], rows)
 }
 /** A table of words to repeat, with the microphone and the text field below it. */
 function practiceTable(head: string[], rows: string) {
@@ -147,36 +145,36 @@ function practiceTable(head: string[], rows: string) {
   </div>${cheer()}
   <div class="abc-footer">
     <p id="abc-status" role="status" data-hit="${!!s.hit}">${esc(hint())}</p>
-    ${s.live && !s.starting ? `<progress class="progress" id="level" max="1" value="0" aria-label="${t("Microphone", "Mikrofon")}"></progress>` : ""}
-    <form id="abc-composer" aria-label="${t("Practice a word", "Ein Wort üben")}">
-      ${micButton(t("Speak words", "Wörter sprechen"))}
-      <input id="abc-text" type="text" class="input" lang="ru" autocomplete="off" maxlength="80" aria-label="${t("A Russian word", "Ein russisches Wort")}" aria-describedby="abc-status" placeholder="${openSheet() ? t("Type it in Russian…", "Auf Russisch schreiben…") : t("Type a word…", "Wort schreiben…")}" ${keyMode()}>
+    ${s.live && !s.starting ? `<progress class="progress" id="level" max="1" value="0" aria-label="${t("Microphone")}"></progress>` : ""}
+    <form id="abc-composer" aria-label="${t("Practice a word")}">
+      ${micButton(t("Speak words"))}
+      <input id="abc-text" type="text" class="input" lang="${taught}" autocomplete="off" maxlength="80" aria-label="${t("A Russian word")}" aria-describedby="abc-status" placeholder="${openSheet() ? t("Type it in Russian…") : t("Type a word…")}" ${keyMode()}>
       ${floatingKeys()}
-      <button class="btn" type="submit" data-size="icon" aria-label="${t("Check", "Prüfen")}">${icon("Send")}</button>
+      <button class="btn" type="submit" data-size="icon" aria-label="${t("Check")}">${icon("Send")}</button>
     </form>
   </div>`
 }
 /** An example with a speaker behind the word and one behind its translation. A tap anywhere else reads the word. */
 function exampleRow(example: Example, action: string) {
-  const speaker = (lang: Native | "ru", label: string) => {
+  const speaker = (lang: Language, label: string) => {
     const speaking = s.playing && s.example === example && s.exampleLang === lang
     return ib(
-      action + (lang === "ru" ? "" : "-native"),
+      action + (lang === taught ? "" : "-native"),
       speaking ? "AudioLines" : "Volume2",
-      esc(`${label} · ${example[lang]}`),
-      lang === "ru" ? "data-wide" : "",
+      esc(`${label} · ${inLanguage(example, lang)}`),
+      lang === taught ? "data-wide" : "",
     )
   }
   return `<li class="word-row"><div class="phrasing">
-    <strong lang="ru"><span class="keep">${accented(example.stressed)}${speaker("ru", t("Read aloud", "Vorlesen"))}</span></strong>
-    ${example.sound ? `<span class="abc-sound" lang="ru">[${esc(example.sound)}]</span>` : ""}
-    <small lang="${s.lang}">${withButton(example[s.lang], speaker(s.lang, t("Read translation aloud", "Übersetzung vorlesen")))}</small>
+    <strong lang="${taught}"><span class="keep">${accented(example.stressed)}${speaker(taught, t("Read aloud"))}</span></strong>
+    ${example.sound ? `<span class="abc-sound" lang="${taught}">[${esc(example.sound)}]</span>` : ""}
+    <small lang="${s.lang}">${withButton(meaning(example), speaker(s.lang, t("Read translation aloud")))}</small>
   </div></li>`
 }
 function guide() {
   return `<div id="abc" class="abc-rules" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">${rules
     .map(
-      (rule, i) => `<article key="rule-${i}"><h3><span>${i + 1}</span>${esc(rule.title[s.lang])}</h3><p>${esc(rule.text[s.lang])}</p>
+      (rule, i) => `<article key="rule-${i}"><h3><span>${i + 1}</span>${esc(told(rule.title))}</h3><p>${esc(told(rule.text))}</p>
       <ul>${rule.examples.map((example, j) => exampleRow(example, `rule-${i}-${j}`)).join("")}</ul></article>`,
     )
     .join("")}</div>`
@@ -185,7 +183,7 @@ export function alphabet() {
   const tab = (id: typeof s.tab, sign: Icon, label: string) =>
     btn("tab-" + id, icon(sign) + label, "ghost", `id="tab-${id}" role="tab" aria-selected="${s.tab === id}" aria-controls="abc"`)
   const head = `<div class="card-header abc-head">
-    <div class="tabs" role="tablist" aria-label="${t("Basics", "Grundkurs")}">${tab("letters", "ALargeSmall", t("Alphabet", "Alphabet"))}${tab("rules", "CircleAlert", t("Special rules", "Sonderregeln"))}${tab("numbers", "Hash", t("Numbers", "Zahlen"))}${tab("clock", "Clock", t("Time", "Uhrzeit"))}${tab("prices", "RussianRuble", t("Prices", "Preise"))}</div>
+    <div class="tabs" role="tablist" aria-label="${t("Basics")}">${tab("letters", "ALargeSmall", t("Alphabet"))}${tab("rules", "CircleAlert", t("Special rules"))}${tab("numbers", "Hash", t("Numbers"))}${tab("clock", "Clock", t("Time"))}${tab("prices", "RussianRuble", t("Prices"))}</div>
   </div>`
   const sheet = openSheet()
   return { head, body: sheet ? sheetTable(sheet) : s.tab === "letters" ? table() : guide() }

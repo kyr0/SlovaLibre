@@ -1,12 +1,13 @@
 import { LidModel, type Prediction } from "defuss-lid"
-export const languages = ["de", "en", "ru"] as const
-export type Language = (typeof languages)[number]
+import { isLanguage, languages as known, type Language } from "../languages"
+
+export type { Language }
+const languages = Object.keys(known) as Language[]
 export const lidPack = {
   url: "https://huggingface.co/kyr0/fastText-pq-dno/resolve/0e4d9d937ec3a01ea5e149ad103b9a3d12c19ddb/der_3.dlid",
   sha256: "6119405a387d85683bf33b13403229d5b41759b6ded9c413850f053e0e74ff4d",
   cache: "volna-lid-v1",
 }
-export const isLanguage = (s: string): s is Language => languages.some((l) => l === s)
 export function rank(predictions: Prediction[]) {
   return predictions
     .flatMap(({ language, score }) =>

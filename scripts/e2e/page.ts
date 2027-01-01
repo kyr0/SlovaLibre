@@ -148,6 +148,8 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
   const click = async (action: string) => {
     console.log(new Date().toISOString(), "INFO click", action)
     await find(action).click()
+    // The texts of a language are a file of their own.
+    if (action === "de" || action === "en") await page.waitForSelector(`html[lang=${action}]`, { state: "attached" })
   }
   /** Wait until nothing plays. The app ignores the microphone while the teacher speaks. */
   const quiet = () =>

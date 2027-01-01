@@ -1,11 +1,12 @@
 import { strict as assert } from "node:assert"
+import { meaning } from "../../src/i18n"
 import { firstWords, lessons, sentenceOf } from "../../src/learning/content"
 import { levels } from "../../src/learning/level"
 import { gpu, hasGraphicsChip, run } from "./page"
 
 const inWords = (text: string): string[] => text.toLowerCase().replaceAll("’", "'").match(/[\p{L}']+/gu) ?? []
 /** The English side of the first words and dialogues of the app: what a beginner knows. */
-const easy = new Set([...firstWords.flatMap((p) => [p.en, sentenceOf(p)?.en ?? ""]), ...lessons.slice(0, 24).flatMap((l) => l.lines.map((p) => p.en))].flatMap(inWords))
+const easy = new Set([...firstWords.flatMap((p) => [meaning(p), meaning(sentenceOf(p)!)]), ...lessons.slice(0, 24).flatMap((l) => l.lines.map((p) => meaning(p)))].flatMap(inWords))
 const hardShare = (texts: string[]) => {
   const all = texts.flatMap(inWords)
   return all.filter((word) => !easy.has(word)).length / all.length
@@ -39,7 +40,7 @@ await run("talk", { args: gpu }, async ({ page, url }) => {
   ]
   const words: Record<string, number> = {}
   const hard: Record<string, number> = {}
-  for (const [teacher, level] of [["anya", "A1"], ["maxim", "A2"], ["anya", "B1"], ["maxim", "B2"]] as const) {
+  for (const [teacher, level] of [["f", "A1"], ["m", "A2"], ["f", "B1"], ["m", "B2"]] as const) {
     const talks = await page.evaluate(([talks, teacher, level]) => (window as any).talk(talks, teacher, level), [[...topics.map(([said]) => [said]), ...long], teacher, level] as const)
     const all = talks.flat()
     for (const { user, reply, next } of all) {

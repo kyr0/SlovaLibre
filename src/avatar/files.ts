@@ -14,14 +14,14 @@ async function unpack(name: string) {
   return magic === "glTF" || magic === "RIFF" ? bytes : decompress(bytes)
 }
 
-export const model = (teacher: Teacher) => unpack(teachers[teacher].model + ".glb")
+export const model = (teacher: Teacher) => unpack(teachers[teacher].files + ".glb")
 
 const portraits = new Map<Teacher, Promise<string>>()
 /** URL of the still portrait. It stays valid for the whole session. */
 export function portrait(teacher: Teacher) {
   let url = portraits.get(teacher)
   if (!url) {
-    url = unpack(teachers[teacher].poster + ".webp").then((bytes) =>
+    url = unpack(teachers[teacher].files + ".webp").then((bytes) =>
       URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "image/webp" })),
     )
     url.catch(() => portraits.delete(teacher))

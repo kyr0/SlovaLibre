@@ -42,7 +42,7 @@ for (const [name, work] of [
   ["three", "three"],
   ["dexie", "dexie"],
   ["fake-indexeddb", "fake-indexeddb"],
-  ...["brotli", "dataview", "db", "dbsonl", "dson", "lexicalsearch", "morph", "query", "search", "shadcn", "storage", "vad", "vectorsearch"].map((name) => ["defuss-" + name, "defuss-" + name]),
+  ...["brotli", "dataview", "db", "dbsonl", "dson", "i18n", "lexicalsearch", "morph", "query", "search", "shadcn", "storage", "vad", "vectorsearch"].map((name) => ["defuss-" + name, "defuss-" + name]),
 ])
   await cp("node_modules/" + work + "/LICENSE", dest + "/licenses/" + name + ".txt", { dereference: true })
 const audio = "node_modules/defuss-audio-processors/"
@@ -115,8 +115,9 @@ await bundle({
   outdir: dest + "/kartoffel",
 })
 await bundle({
-  // The second one is also the worker that opens the database.
-  entrypoints: ["src/app.ts", "src/local-data.ts", "src/workbook.ts"],
+  // The pages load start.js. app.js and workbook.js keep their names, so that the pages can fetch them early. local-data.js is the
+  // worker that opens the database.
+  entrypoints: ["src/start.ts", "src/app.ts", "src/workbook.ts", "src/local-data.ts"],
   target: "browser",
   format: "esm",
   outdir: dest,

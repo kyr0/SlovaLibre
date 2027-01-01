@@ -12,12 +12,12 @@ await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say,
   await click("de")
   // Hear a word, type it, say it without another tap, and stop counting after three a day.
   assert.equal(await page.locator("#abc tbody tr").count(), 33)
-  assert.equal(await page.locator("#russian").innerText(), "арбуз")
+  assert.equal(await page.locator("#line-text").innerText(), "арбуз")
   await page.waitForFunction(() => document.querySelector<HTMLImageElement>("#abc-row-0 img")!.naturalWidth > 0)
   // A right word brings recorded praise in the teacher's voice, each time another one.
   const praised: string[] = []
   page.on("request", (r) => {
-    const name = /praise-.+\.mp3$/.exec(r.url())?.[0]
+    const name = /voice\/ru\/female\/.+\.mp3$/.exec(r.url())?.[0]
     if (name) praised.push(name)
   })
   // Record when the page starts a sound, and how long that sound is.
@@ -78,14 +78,14 @@ await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say,
   await page.waitForSelector('#abc-row-0 [data-icon="Volume2"]')
   await click("abc-prev-0")
   await click("abc-prev-0")
-  assert.equal(await page.locator("#russian").innerText(), "ананас")
+  assert.equal(await page.locator("#line-text").innerText(), "ананас")
   await reads("бабушка", () => click("next"))
-  assert.equal(await page.locator("#russian").innerText(), "бабушка")
+  assert.equal(await page.locator("#line-text").innerText(), "бабушка")
   await reads("кот", () => click("abc-say-11"))
   await page.waitForSelector('#transport [data-icon="Pause"]')
   await quiet()
   // The large text on the portrait has its own speaker right behind it.
-  await reads("кот", () => page.locator('#russian [data-action="hear"]').click())
+  await reads("кот", () => page.locator('#line-text [data-action="hear"]').click())
   await page.waitForSelector('#transport [data-icon="Pause"]')
   await quiet()
   await reads("бабушка", () => click("abc-say-1"))
@@ -153,7 +153,7 @@ await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say,
   assert.equal(await page.locator("#abc article").count(), rules.length)
   assert.equal(await page.locator("#abc h3").nth(1).innerText(), "2\nBetonung und о")
   await reads("молоко", () => click("rule-1-0"))
-  assert.equal(await page.locator("#russian").innerText(), "молоко")
+  assert.equal(await page.locator("#line-text").innerText(), "молоко")
   await reads("Milch", () => click("rule-1-0-native"))
   assert.equal(await page.locator("#abc li .btn").count(), 2 * rules.flatMap((rule) => rule.examples).length)
 
@@ -235,7 +235,7 @@ await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say,
   const [download] = await Promise.all([page.waitForEvent("download"), find("progress-save").click()])
   assert.match(download.suggestedFilename(), /^slovalibre-\d{4}-\d\d-\d\d\.json$/)
   const saved = await Bun.file((await download.path())!).json()
-  assert.equal(saved.alphabet["кот"].total, 3)
+  assert.equal(saved.courses.ru.alphabet["кот"].total, 3)
   await page.keyboard.press("Escape")
   await page.evaluate(() => localStorage.setItem("volna:alphabet", "{}"))
   await page.reload()
@@ -244,7 +244,8 @@ await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say,
     setting(() => page.locator("#progress-file").setInputFiles({ name: "progress.json", mimeType: "application/json", buffer: Buffer.from(text) }))
   await load("not a file of the app")
   await page.waitForFunction(() => /keine Lernstand-Datei/.test(document.querySelector("#notice")!.textContent!))
-  await load(JSON.stringify(saved))
+  // A file from the time when Russian was the only course.
+  await load(JSON.stringify({ app: saved.app, version: 1, ...saved.courses.ru }))
   await page.waitForFunction(() => /Lernstand geladen/.test(document.querySelector("#notice")!.textContent!))
   assert.equal(await scored("кот"), 3)
 })
