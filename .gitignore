@@ -34,3 +34,12 @@ __pycache__/
 *.tzf
 *.tzf.gz
 *.onnx.gz
+
+# Intermediate files of the tutor models. tutor_models/make.sh writes them again.
+/tutor_models/work/
+
+# Python tools, used by the scripts in tutor_models/.
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage

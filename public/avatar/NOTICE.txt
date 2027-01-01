@@ -2,10 +2,14 @@ SlovaLibre animated tutors and still portraits
 
 Masha  tutor.glb.br  poster.webp.br
 Maxim  male.glb.br   male.webp.br
+Marie  de/female.glb.br  de/female.webp.br
+Michi  de/male.glb.br    de/male.webp.br
+Mary   en/female.glb.br  en/female.webp.br
+Max    en/male.glb.br    en/male.webp.br
 
 The files are compressed with Brotli.
 
-Both fictional adult tutors derive from the MPFB avatar in the TalkingHead
+All six fictional adult tutors derive from the MPFB avatar in the TalkingHead
 project by Mika Suominen.
 https://github.com/met4citizen/TalkingHead/blob/7dfb8c08d76ade04d399c9f93347d606cfa426f1/avatars/mpfb.glb
 The project explicitly designates mpfb.glb as CC0 1.0.
@@ -14,11 +18,12 @@ https://creativecommons.org/publicdomain/zero/1.0/
 
 The original model was made in Blender with MPFB and MakeHuman assets.
 
-Both portraits retain the 67-joint rig and 24 primary facial morph
+All of them retain the 67-joint rig and 24 primary facial morph
 channels. The app supplies per-frame weights. The embedded skin, eye, hair
 and garment maps include lighting from the portrait references. The still
-portraits show these models rendered with Three.js. These are the "Lite"
-files of portrait edition 3.3, with WebP textures and Meshopt compression.
+portraits show these models rendered with Three.js, with WebP textures and
+Meshopt compression. Masha and Maxim are the "Lite" files of portrait
+edition 3.3.
 
 Masha has a black velvet choker, single pearl, miniature gold teddy drops
 and a rose crewneck sweater. Maxim has a cropped hairstyle and a black
@@ -27,3 +32,8 @@ not cover them.
 
 At load time src/avatar/teeth.ts whitens the teeth of both and raises
 Masha's upper row.
+
+Marie, Michi, Mary and Max were built with the scripts in tutor_models/ of
+the source code. The image tool of OpenAI painted their faces, hair and
+clothes over renders of the base heads. They show no real people and no
+brands.

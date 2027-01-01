@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["scripts", "test", "src"]
+  "include": ["scripts", "test", "src", "tutor_models/*.ts"]
 }

@@ -1,0 +1,26 @@
+{
+  "marie": {
+    "gains": { "mouthSmile": 0.6, "eyeWide": 0.5 },
+    "file": "de/female", "base": "female",
+    "proportions": { "nose": 0.96, "mouth": 1.03, "lips": 0.95, "eyes": 0.993, "length": 1.02, "jaw": 0.96 },
+    "person": "a friendly German woman of about 28 with fair, slightly rosy skin and light natural freckles over the nose and cheeks, hazel green eyes, natural medium brown eyebrows, hardly any make-up. Chestnut brown, softly wavy hair, parted slightly off the centre, ends just above the shoulders, falls behind the face on both sides and covers the ears; the forehead is free. She wears a forest green chunky rib-knit turtleneck sweater whose collar covers the lower half of the neck"
+  },
+  "michi": {
+    "gains": { "mouthSmile": 0.6, "eyeWide": 0.5 },
+    "file": "de/male", "base": "male", "sideburns": 470, "ears": 430,
+    "proportions": { "nose": 1.0, "mouth": 1.06, "lips": 0.95, "eyes": 0.98, "length": 1.03, "jaw": 1.02 },
+    "person": "a friendly German man of about 32 with fair skin with natural redness, grey blue eyes, dark blond eyebrows, a short neatly trimmed dark blond full beard. Dark blond short hair, swept up and slightly to the side, short at the sides; both ears are free. He wears an open navy blue cotton overshirt with a plain collar over a plain off-white crew-neck t-shirt"
+  },
+  "mary": {
+    "gains": { "mouthSmile": 0.6, "eyeWide": 0.5 },
+    "file": "en/female", "base": "female",
+    "proportions": { "nose": 1.243, "mouth": 1.08, "lips": 1.22, "eyes": 1.055, "length": 1.024, "jaw": 0.98, "bridge": 1.05, "depth": 0.887 },
+    "person": "a friendly Black American woman of about 30 with deep brown skin with warm undertones and natural variation, dark brown eyes, natural dark eyebrows, full natural lips, hardly any make-up. Natural dark brown to black curly hair with defined coils, rounded, down to the jaw and chin, behind the face on both sides and covering the ears; the forehead is free. She wears a plain mustard yellow fine-knit crew-neck sweater"
+  },
+  "max": {
+    "gains": { "mouthSmile": 0.6, "eyeWide": 0.5 },
+    "file": "en/male", "base": "male", "sideburns": 500, "ears": 430,
+    "proportions": { "nose": 0.98, "mouth": 1.04, "lips": 1.0, "eyes": 0.98, "length": 1.0, "jaw": 1.05 },
+    "person": "a friendly white American man of about 29 with light, slightly tanned skin, brown eyes, dark brown eyebrows, clean-shaven with a faint natural beard shadow. Dark brown short textured hair, a little longer on top with a loose natural wave, short at the sides; both ears are free. He wears a plain heather grey hooded sweatshirt with two plain white cotton drawstrings, the hood lies on the back of the neck"
+  }
+}

@@ -102,6 +102,8 @@ VERIFIED: `src/avatar/motion.ts` moves the head, the shoulders and the eyelids w
 
 VERIFIED: `public/avatar/` holds only Brotli files. `src/avatar/files.ts` unpacks them with defuss-brotli. This cuts the two models from 5.83 to 4.20 MB on every host. Compression by the server was rejected, because a static host such as GitHub Pages does not send precompressed Brotli files. The portraits are WebP and shrink by less than one percent. They are packed only to keep one format. If a host labels `.br` files with `Content-Encoding`, the browser unpacks them first and the app uses them directly.
 
+VERIFIED: `public/avatar/de/` and `public/avatar/en/` hold four more tutors for courses that do not exist yet. No view loads them. The scripts in `tutor_models/` build them: a portrait over a render of the base head gives the face its shape and its colours. Modelling by hand in Blender was rejected, because nobody could repeat it for the next language. `test/tutors.test.ts` checks that they have the same bones and face shapes as Masha.
+
 VERIFIED: `src/learning/gender.ts` recasts a dialogue for the teacher's and the learner's gender. It lists only the words that change. A test checks that each listed form occurs in the written line.
 
 ## On-device chat

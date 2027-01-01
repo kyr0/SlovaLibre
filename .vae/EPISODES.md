@@ -26,34 +26,10 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T15:36:38Z s=8db47078 FINDING src/local/translate.ts:translator, waiting learn=none: the browser of the test has no translator
 2026-12-31T16:17:46Z s=8db47078 FINDING src/exercises.css learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T17:03:17Z s=8db47078 FINDING src/exercises, src/learning/rules.ts, essentials.ts, praise.ts, family.ts, lexicon, glosses.ts, src/ui.ts learn=none: wording, read by a person's eye, no rule can check it
-2026-12-31T17:03:17Z s=8db47078 FINDING src/exercises/sheet.ts:meaningSpeaker, src/app.ts:sheetAction learn=test: scripts/e2e/exercises.ts
-2026-12-31T17:03:17Z s=8db47078 FINDING src/tests, src/tests-view.ts learn=test: test/tests.test.ts and scripts/e2e/tests.ts
-2026-12-31T17:03:17Z s=8db47078 FINDING src/app.ts:listenForSpeech, ear, answerAloud learn=test: scripts/e2e/tests.ts speaks a sentence
 2026-12-31T17:03:17Z s=8db47078 FINDING src/theme.css:nav learn=none: layout, measured with a script and seen in screenshots
-2026-12-31T17:11:59Z s=8db47078 DONE fp=4bb2a5236fd8 cov=86.9% paths=ARCH.md,ASSETS.md,Makefile,README.md(+50)
-2026-12-31T17:41:26Z s=8db47078 DONE fp=c336ffd231bd cov=86.9% paths=ARCH.md,ASSETS.md,Makefile,README.md(+50)
-2026-12-31T17:41:26Z s=8db47078 FINDING src/local/kartoffel/clear.ts, edges.ts learn=test: test/german-voice.test.ts
-2026-12-31T18:45:41Z s=8db47078 FAIL tests.e2e.1
-2026-12-31T18:52:15Z s=8db47078 DONE fp=13ae7c7f150b cov=87.2% paths=ARCH.md,ASSETS.md,Makefile,README.md(+76)
-2026-12-31T18:52:15Z s=8db47078 FINDING src/local/kartoffel/edges.ts learn=test: test/german-voice.test.ts
-2026-12-31T18:52:15Z s=8db47078 FINDING src/insert.ts, src/app.ts:dictate learn=test: test/insert.test.ts and scripts/e2e.ts
-2026-12-31T18:52:15Z s=8db47078 FINDING src/app.ts:data-dialog-close learn=test: scripts/e2e/lessons.ts chooses a dialogue after a change of the level
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
-2026-12-31T18:52:15Z s=8db47078 FINDING src/learning/stress.ts learn=test: test/stress.test.ts
-2026-12-31T18:52:15Z s=8db47078 FINDING src/workbook.ts:fit, src/exercises.css learn=test: scripts/e2e/workbook.ts counts the printed pages
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
-2026-12-31T18:52:15Z s=8db47078 FINDING src/local/downloads.ts learn=test: scripts/e2e/settings.ts
-2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:coolVoices, src/local/downloads.ts:removePacks learn=test: scripts/e2e/settings.ts checks what is stored after removing
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T19:00:37Z s=8db47078 DONE fp=7de9da764315 cov=87.2% paths=ARCH.md,ASSETS.md,Makefile,README.md(+76)
-2026-12-31T19:00:37Z s=8db47078 FINDING src/learning/token.ts:speechMatches learn=test: test/illustrations.test.ts and test/practice.test.ts
-2026-12-31T19:00:37Z s=8db47078 FINDING src/local/asr.ts:hearings learn=test: test/asr.test.ts
-2026-12-31T19:00:37Z s=8db47078 FINDING src/learning/basics.ts learn=test: test/curriculum.test.ts, test/dialogue.test.ts and test/gender.test.ts
-2026-12-31T19:00:37Z s=8db47078 FINDING scripts/e2e.ts learn=test: scripts/e2e.ts
-2026-12-31T19:00:37Z s=8db47078 FINDING src/alphabet-view.ts, src/theme.css learn=test: scripts/e2e.ts hears both, the color was checked in a screenshot
-2026-12-31T19:00:37Z s=8db47078 FINDING src/local/delivery.ts, src/local/kartoffel/style.ts, vendor/speech learn=test: test/german-voice.test.ts and test/motion.test.ts check bounds and pace, the speech library its own input check
-2026-12-31T19:00:37Z s=8db47078 FINDING src/ui.ts:neighbor, heading, markCard learn=test: scripts/e2e.ts steps through due cards, the list and a search
-2026-12-31T19:00:37Z s=8db47078 FINDING src/theme.css:level-tabs learn=test: scripts/e2e/exercises.ts compares every tab with the panel at three widths
 2026-12-31T19:13:54Z s=8db47078 DONE fp=66388da01f43 cov=87.2% paths=ARCH.md,ASSETS.md,Makefile,README.md(+76)
 2026-12-31T19:13:54Z s=8db47078 FINDING vendor/defuss-backplane, src/voice/link.ts, src/local-data.ts learn=test: test/local-data.test.ts and scripts/e2e/vocab.ts
 2026-12-31T19:13:54Z s=8db47078 FINDING src/learning/backup.ts learn=test: test/backup.test.ts, scripts/e2e/alphabet.ts and scripts/e2e/vocab.ts
@@ -106,3 +82,27 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T23:09:39Z s=8db47078 FINDING src/app.ts:sendQuick, startQuick, endQuick, src/ui.ts:quicksAfter learn=test: scripts/e2e/quick.ts and scripts/e2e/chat.ts
 2026-12-31T23:09:39Z s=8db47078 FINDING src/learning/level.ts, src/local/tutor.ts:instruction, englishReply learn=test: scripts/e2e/talk.ts checks all four levels with the real model, test/local-tutor.test.ts the cut, scripts/e2e/chat.ts the choice
 2026-12-31T23:09:39Z s=8db47078 FINDING scripts/scenery.ts:perm learn=test: the user saw it behind the page
+2026-12-31T23:23:12Z s=8db47078 DONE fp=94ef8e8a7b16 cov=86.5% paths=plans/multilang.md
+2026-12-31T23:23:12Z s=8db47078 FINDING plans/multilang.md:36 B learn=none: a count in a plan, no code depends on it
+2026-12-31T23:23:12Z s=8db47078 FINDING plans/multilang.md:43 P learn=none: a statement about a test run, only a reader can judge it
+2026-12-31T23:45:03Z s=8db47078 DONE fp=cca0ce5ed1c3 cov=86.5% paths=plans/multilang.md
+2026-12-31T23:45:03Z s=8db47078 FINDING plans/multilang.md, Many languages, L learn=none: a design decision, tested by a probe before the code exists
+2026-12-31T23:45:03Z s=8db47078 FINDING plans/multilang.md, What one more language costs, L learn=none: a statement in a plan, only a reader can judge it
+2026-12-31T23:49:05Z s=8db47078 DONE fp=050e67564074 cov=86.5% paths=plans/multilang.md
+2027-01-01T00:41:24Z s=8db47078 FAIL gitignore,env.example
+2027-01-01T00:43:14Z s=8db47078 FAIL env.example
+2027-01-01T00:45:03Z s=8db47078 DONE fp=3ca76fa00ccd cov=86.5% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+26)
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/lids.py:fit_opening learn=none: build.py stops if more than two pixels are left, and only a build with the portraits can check it
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/head.py:teeth learn=none: seen in pictures of open mouths, README.md names the poses to look at
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/head.py:tongue learn=none: a matter of looks, seen in pictures
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/head.py:skin learn=none: ruff finds undefined names, the message needs a texture without room
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/segment.py learn=none: compared by checksum after two builds
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/pack.ts learn=none: tsc covers tutor_models
+2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/README.md, Proportions learn=none: a statement about measurements, only a reader can judge it
+2027-01-01T00:45:03Z s=8db47078 FINDING public/avatar/de, public/avatar/en learn=test: test/tutors.test.ts
+2027-01-01T00:45:03Z s=8db47078 FINDING plans/multilang.md, step 7 learn=none: a plan, no code depends on it
+2027-01-01T01:05:20Z s=8db47078 DONE fp=ae11c502846a cov=86.5% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+27)
+2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/head.py:eyes learn=none: a matter of looks, README.md names the poses to look at
+2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/lips.py:reshape learn=none: a matter of looks, seen in pictures of speech in the app
+2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/lips.py:close learn=none: seen in pictures of closed and open mouths of all four
+2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/head.py:lower_jaw learn=none: seen in pictures of speech in the app
