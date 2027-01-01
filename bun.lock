@@ -4,6 +4,7 @@
   "workspaces": {
     "": {
       "dependencies": {
+        "@browsermt/bergamot-translator": "0.4.9",
         "@fontsource-variable/manrope": "5.2.8",
         "defuss-audio-processors": "0.2.1",
         "defuss-brotli": "0.3.0",
@@ -33,6 +34,8 @@
     },
   },
   "packages": {
+    "@browsermt/bergamot-translator": ["@browsermt/bergamot-translator@0.4.9", "", {}, "sha512-bNuuCwM/JnsIYQCKXcYKFT4Qc5vLMoB8Nbvz8ReIgs7xzebK8Sa+R8iEK8mLvNBe/WaZ6zrPaUQilLsRT/ea8Q=="],
+
     "@dimforge/rapier3d-compat": ["@dimforge/rapier3d-compat@0.12.0", "", {}, "sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow=="],
 
     "@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],

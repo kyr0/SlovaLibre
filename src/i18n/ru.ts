@@ -266,6 +266,7 @@ export default {
   "Detects when you speak": "Замечает, когда ты говоришь",
   "Understands your voice": "Понимает твою речь",
   "Reads aloud": "Читает вслух",
+  "Translates in the chat": "Переводит в чате",
   "Russian": "русский",
   "English": "английский",
   "German": "немецкий",

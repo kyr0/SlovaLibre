@@ -11,6 +11,7 @@ export const licenses: { title: Key; entries: Entry[] }[] = [
     title: "AI models",
     entries: [
       { name: "LFM2.5-350M", use: "Answers in chat#license", license: "LFM Open License 1.0", source: "https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF" },
+      { name: "Firefox Translations", use: "Translates in the chat", license: "MPL-2.0", source: "https://github.com/mozilla/translations" },
       { name: "TinyASR", use: "Speech recognition", license: "Apache-2.0", source: "https://huggingface.co/TelegramMessenger/TinyASR", text: "asr/native/LICENSE" },
       { name: "Silero VAD", use: "Detects when you speak", license: "MIT", source: "https://github.com/snakers4/silero-vad" },
       { name: "Tiny Vanya", use: "Russian voices", license: "Dialogs OpenRAIL", source: "https://huggingface.co/region23/tiny-vanya", text: "tts/licenses/Dialogs-OpenRAIL.txt" },
@@ -36,6 +37,7 @@ export const licenses: { title: Key; entries: Entry[] }[] = [
       { name: "eSpeak NG", use: "Pronunciation of words", license: "GPL-3.0-or-later", source: "https://github.com/espeak-ng/espeak-ng", text: "tts/licenses/README.txt" },
       { name: "defuss-audio-processors", use: "Clean voices and microphone", license: "GPL-3.0-or-later", source: "https://github.com/kyr0/defuss-audio-processors", text: "dsp/LICENSE.txt" },
       { name: "dizione", use: "German pronunciation rules", license: "Apache-2.0", source: "https://github.com/n4ze3m/dizione", text: "kartoffel/LICENSE-dizione.txt" },
+      { name: "Bergamot Translator", use: "Translates in the chat", license: "MPL-2.0", source: "https://github.com/browsermt/bergamot-translator" },
       { name: "ONNX Runtime", use: "Runs the voices and the voice detection", license: "MIT", source: "https://github.com/microsoft/onnxruntime", text: "tts/licenses/ONNX-ThirdPartyNotices.txt" },
       { name: "three.js", use: "Draws the teachers in 3D", license: "MIT", source: "https://threejs.org", text: "licenses/three.txt" },
       { name: "defuss-shadcn", use: "Buttons, dialogs and other controls", license: "MIT", source: "https://github.com/kyr0/defuss-shadcn", text: "licenses/defuss-shadcn.txt" },

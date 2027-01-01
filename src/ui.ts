@@ -15,7 +15,8 @@ import { localDay, tallyOf } from "./learning/challenge"
 import { levels, readLevel, type Level } from "./learning/level"
 import type { Example } from "./learning/rules"
 import type { SheetId } from "./learning/sheets"
-import { packs, type Status } from "./local/packs"
+import { extraBytes } from "./local/bergamot"
+import { inList, packs, speechPacks, type Status } from "./local/packs"
 import { chatModels, type ChatModel } from "./local/lfm"
 import { wordMeanings } from "./local/translate"
 import { annotate } from "./learning/notes"
@@ -796,7 +797,7 @@ export function previewChat(forms: string[]) {
   dialog("collect")
 }
 const megabytes = (bytes: number) => Math.max(1, Math.round(bytes / 1e6)) + "\u00a0MB"
-const missingPacks = () => packs.filter((p) => s.packs[p.id] && !s.packs[p.id].ready)
+const missingPacks = () => speechPacks.filter((p) => s.packs[p.id] && !s.packs[p.id].ready)
 const packSize = () => megabytes(missingPacks().reduce((sum, p) => sum + s.packs[p.id].missing, 0))
 /** What the models take up in this browser. */
 const storedSize = () =>
@@ -806,6 +807,7 @@ function packList() {
     VAD: t("Detects when you speak"),
     ASR: t("Understands your voice"),
     TTS: t("Reads aloud"),
+    MT: t("Translates in the chat"),
   }
   const names = { ru: t("Russian"), en: t("English"), de: t("German") }
   const loading = s.packLoading
@@ -813,7 +815,8 @@ function packList() {
     `<span class="pack-ready">${icon("CheckCircle2")}${t("Ready")}${ib("unpack-" + id, "Trash2", t("Remove") + " " + name.trim(), loading ? "disabled" : "")}</span>`
   const row = (id: string, name: string, facts: string[], state: string, ready: boolean, extra = "") =>
     `<li data-pack="${id}" data-ready="${ready}"><div><strong>${name}</strong><small>${facts.filter(Boolean).join(" · ")}</small></div>${state}${extra}</li>`
-  const rows = packs.map((p) => {
+  const inChat = btn("chat", icon("MessagesSquare") + t("Load in chat"), "outline", 'data-size="sm" data-dialog-close')
+  const rows = packs.filter((p) => inList(p, s.packs[p.id])).map((p) => {
     const status = s.packs[p.id]
     const active = loading?.id === p.id
     const percent = Math.round((loading?.fraction ?? 0) * 100)
@@ -825,9 +828,11 @@ function packList() {
       ? `<span role="status">${percent}%</span>`
       : status?.ready
         ? stored(p.id, label)
-        : status
-          ? btn("pack-" + p.id, icon("Download") + t("Download") + rest, "outline", `data-size="sm" aria-label="${t("Download")} ${label}" ${loading ? "disabled" : ""}`)
-          : badge(t("Unavailable"))
+        : p.kind === "MT"
+          ? inChat
+          : status
+            ? btn("pack-" + p.id, icon("Download") + t("Download") + rest, "outline", `data-size="sm" aria-label="${t("Download")} ${label}" ${loading ? "disabled" : ""}`)
+            : badge(t("Unavailable"))
     return row(
       p.id,
       `${p.kind} · ${p.name}`,
@@ -844,8 +849,7 @@ function packList() {
     // An earlier model appears only while it takes up space.
     if (!ready && !current) continue
     const use = current ? t("Answers in chat") : t("No longer used")
-    const open = btn("chat", icon("MessagesSquare") + t("Load in chat"), "outline", 'data-size="sm" data-dialog-close')
-    rows.push(row(id, "LLM · " + name, [use, megabytes(bytes)], ready ? stored(id, "LLM " + name) : open, ready))
+    rows.push(row(id, "LLM · " + name, [use, megabytes(bytes)], ready ? stored(id, "LLM " + name) : inChat, ready))
   }
   const action = loading
     ? btn("cancel-packs", t("Cancel"), "outline")
@@ -1422,7 +1426,7 @@ function modelSetup() {
     ? t("Try again#load")
     : s.modelCached
       ? t("Load cached model")
-      : t("Load model · 219 MB")
+      : t("Load model · 219 MB").replace("219", String(Math.round((chatModels[0].bytes + extraBytes) / 1e6)))
   const titleText = loading ? t("Loading model…") : title
   return `<div id="intro" class="model-setup">
     ${icon("Cpu")}<h3>${titleText}</h3>

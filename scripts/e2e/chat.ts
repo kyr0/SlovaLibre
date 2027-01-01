@@ -37,8 +37,14 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await click("chat")
   assert.equal(await level.inputValue(), "B2")
   await level.selectOption("A1")
+  // The translator of Firefox comes with the model, because this browser has none.
+  assert.equal(await page.innerText('[data-action="load-model"]'), "Modell laden · 291 MB")
   await click("load-model")
   await page.waitForSelector("#message", { timeout: 60000 })
+  await click("settings")
+  await click("settings-models")
+  for (const id of ["lfm-350m", "mt-ru"]) await page.locator(`[data-pack="${id}"][data-ready="true"]`).waitFor()
+  await page.keyboard.press("Escape")
   const turns = page.locator("#log .exchange")
   const answered = (count: number) =>
     page.waitForFunction(

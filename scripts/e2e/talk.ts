@@ -135,6 +135,40 @@ await run("talk", { args: gpu }, async ({ page, url, click }) => {
   assert(words.A1 < words.A2 && words.A2 < words.B2 && words.B1 < words.B2)
   assert(words.A1 < 7 && hard.A1 < 0.3 && hard.A1 < hard.B2)
 
+  // This browser has no translator, so the Russian course loads the one of Firefox between the model and the learner.
+  const russian: [said: string[], right: RegExp][] = [
+    [["Привет!"], /^(?:привет|здравствуй)/i],
+    [["Доброе утро!"], /^добр/i],
+    [["Как дела?"], /хорошо|порядке|отлично|неплохо|нормально/i],
+    [["У меня есть собака.", "Её зовут Рекс.", "Как зовут мою собаку?"], /Рекс/],
+    [["Я живу в Гамбурге."], /Гамбург/],
+    [["Сколько тебе лет?"], /\d\d/],
+    [["Где ты живёшь?"], /Москв/],
+    // In the Russian course the learner may write English as well.
+    [["I want to eat pizza."], /пицц/i],
+  ]
+  let fitting = 0
+  let asked = 0
+  for (const [teacher, level] of [["f", "A1"], ["m", "B2"]] as const) {
+    const answered: { user: string; reply: string; next: { text: string; own?: { en?: string } }[] }[][] = await page.evaluate(([talks, teacher, level]) => (window as any).speak(talks, teacher, level, "en"), [russian.map(([said]) => said), teacher, level] as const)
+    for (const { user, reply, next } of answered.flat()) {
+      console.log(new Date().toISOString(), "INFO ru", teacher, level, user, "→", reply, "→", next.map(({ text, own }) => `${text} (${own?.en})`).join(" / "))
+      for (const text of [reply, ...next.map(({ text }) => text)]) {
+        assert.match(text, /[а-яё]/i)
+        // The hint for the translator never reaches the learner.
+        assert.doesNotMatch(text, /дорогой друг|\b(?:the|you|is)\b/i)
+      }
+      // The English sentence of the model is the meaning of the line.
+      assert(next.every(({ own }) => own?.en))
+    }
+    fitting += russian.filter(([, right], i) => right.test(answered[i]!.at(-1)!.reply)).length
+    asked += russian.length
+    const offered = answered.flat().filter(({ next }) => next.length).length / answered.flat().length
+    console.log(new Date().toISOString(), "INFO ru fitting", fitting, "of", asked, "suggestions", offered)
+    assert(offered > 0.7, String(offered))
+  }
+  assert(fitting > 0.7 * asked, `${fitting} of ${asked}`)
+
   // German and English are languages of the model, so there it answers without the translator.
   const own = {
     de: [["Ich habe einen Hund.", "Er heißt Rex."], ["Ich habe gestern einen Film gesehen.", "Er war lustig."], ["Ich arbeite zu viel."], ["Ich möchte Pizza essen."], ["Was hast du heute gegessen?"]],
@@ -152,12 +186,14 @@ await run("talk", { args: gpu }, async ({ page, url, click }) => {
     let replies = 0
     for (const [teacher, level] of [["f", "A1"], ["m", "A2"], ["f", "B1"], ["m", "B2"]] as const) {
       const expected = sides[language as "de" | "en"]
-      const answered: { user: string; reply: string }[][] = await page.evaluate(([talks, teacher, level]) => (window as any).speak(talks, teacher, level), [[...talks, ...expected.map(([said]) => said), ...startsOf(language as "de" | "en", teacher)], teacher, level] as const)
+      const answered: { user: string; reply: string; next: unknown[] }[][] = await page.evaluate(([talks, teacher, level]) => (window as any).speak(talks, teacher, level), [[...talks, ...expected.map(([said]) => said), ...startsOf(language as "de" | "en", teacher)], teacher, level] as const)
       const { mixed, share } = keepsSides(answered.slice(talks.length), expected)
       begun[language]!.push(openedWell(answered.slice(talks.length + expected.length), openings[language as "de" | "en"]))
       clear[language]!.push(share)
       if (mixed.length) console.log(new Date().toISOString(), "INFO mixed up", language, teacher, level, mixed.join(" | "))
       const all = answered.flat()
+      // Only the Russian course loads a translator.
+      assert(all.every(({ next }) => !next.length))
       for (const { user, reply } of all) {
         console.log(new Date().toISOString(), "INFO", language, teacher, level, user, "→", reply)
         assert(reply, user)

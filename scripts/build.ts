@@ -45,6 +45,8 @@ for (const [name, work] of [
   ...["brotli", "dataview", "db", "dbsonl", "dson", "i18n", "lexicalsearch", "morph", "query", "search", "shadcn", "storage", "vad", "vectorsearch"].map((name) => ["defuss-" + name, "defuss-" + name]),
 ])
   await cp("node_modules/" + work + "/LICENSE", dest + "/licenses/" + name + ".txt", { dereference: true })
+for (const file of ["translator-worker.js", "bergamot-translator-worker.js", "bergamot-translator-worker.wasm"])
+  await cp("node_modules/@browsermt/bergamot-translator/worker/" + file, dest + "/translator/" + file, { dereference: true })
 const audio = "node_modules/defuss-audio-processors/"
 for (const file of [
   "analysis/loudness_meter",

@@ -1,6 +1,7 @@
 import { course } from "../courses/chosen"
 import { target } from "../learning/token"
 import { languages, natives, type Language, type Native } from "../languages"
+import { ownTranslator } from "./bergamot"
 
 type Translator = { translate(text: string): Promise<string> }
 type Api = { create(options: { sourceLanguage: string; targetLanguage: string }): Promise<Translator> }
@@ -72,7 +73,8 @@ const latin = /^(?:\p{Script=Latin}|\P{L})*$/u
 export async function interpreter(lang: Native): Promise<Interpreter | undefined> {
   // The model speaks the language of the English course. Only a message in other letters needs the translator.
   if (taught === "en") return { english: async (text) => (target.knows(text) ? undefined : await translator(lang, "en")?.catch(() => undefined))?.translate(text) ?? text, taught: async (text) => text }
-  const pair = Promise.all([translator(taught, "en"), translator("en", taught)]).catch(() => [])
+  const loaded = ownTranslator()
+  const pair = loaded ? Promise.resolve([loaded.english, loaded.taught]) : Promise.all([translator(taught, "en"), translator("en", taught)]).catch(() => [])
   // The first use may still download the language packs. Then the model answers without a translator, and only one message waits.
   const late = new Promise<[]>((resolve) => setTimeout(resolve, patience, []))
   const [en, own] = await Promise.race([pair, late])

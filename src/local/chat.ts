@@ -1,5 +1,6 @@
 import { cachedLfm, clearLfmCache, loadLfm, type LoadProgress } from "./lfm"
 import { knownTranslation, Tutor, type Turn } from "./tutor"
+import { startTranslator, stopTranslator } from "./bergamot"
 import { fromCourse, interpreter, translateWords } from "./translate"
 import { loadTexts, t } from "../i18n"
 import type { Native } from "../languages"
@@ -87,6 +88,12 @@ export async function loadModel(stop: () => void) {
         refresh()
       },
     })
+    // Without it the model answers in the language of the course itself, so the chat starts in any case.
+    await startTranslator((fraction, fromCache) => {
+      if (owner.signal.aborted) return
+      progress = { status: "translator", kind: "bytes", fraction, fromCache }
+      paintProgress()
+    }, owner.signal).catch(() => {})
     if (owner.signal.aborted) {
       engine.dispose()
       return
@@ -122,6 +129,7 @@ export function unloadModel() {
   const current = model
   model = undefined
   if (current) void current.dispose()
+  stopTranslator()
   s.model = "idle"
   s.modelError = ""
   refresh()

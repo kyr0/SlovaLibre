@@ -1,7 +1,10 @@
 import { loadLfm, type Message } from "../../src/local/lfm"
 import { context, englishReply, instruction, learnerPart, replyTokens, Tutor, type Cut, type Turn } from "../../src/local/tutor"
+import { ownTranslator, startTranslator } from "../../src/local/bergamot"
 import { interpreter } from "../../src/local/translate"
 import { loadTexts, told } from "../../src/i18n"
+import type { Native } from "../../src/languages"
+import type { Phrase } from "../../src/learning/scene"
 import { alike, usableAnswer } from "../../src/learning/followup"
 import { teachers, type Teacher } from "../../src/learning/dialogue"
 import { rules, type Level } from "../../src/learning/level"
@@ -40,21 +43,22 @@ export async function talk(talks: string[][], teacher: Teacher, level: Level) {
   engine.dispose()
   return results
 }
-/** The whole tutor of a course whose language the model speaks itself. This browser has no translator. */
-export async function speak(talks: string[][], teacher: Teacher, level: Level) {
+/** The whole tutor of a course. This browser has no translator, so the Russian course loads one. */
+export async function speak(talks: string[][], teacher: Teacher, level: Level, native: Native = "ru") {
   const { signal } = new AbortController()
   // The names of the tutors, as the app loads them before the model.
   await loadTexts("en")
   const tutor = new Tutor(await loadLfm({ signal, onProgress() {}, onDeviceLost() {} }))
-  const help = await interpreter("ru")
-  const results: { user: string; reply: string }[][] = []
+  await startTranslator(() => {}, signal)
+  const help = await interpreter(native)
+  const results: { user: string; reply: string; next: Phrase[] }[][] = []
   for (const lines of talks) {
     const history: Turn[] = []
     const result = []
     for (const user of lines) {
-      const { reply } = await tutor.reply(history, user, teacher, undefined, signal, () => {}, help, "m", level)
-      history.push({ user, reply, teacher, complete: true })
-      result.push({ user, reply })
+      const { reply, translations } = await tutor.reply(history, user, teacher, undefined, signal, () => {}, help, "m", level)
+      history.push({ user, reply, teacher, translations, complete: true })
+      result.push({ user, reply, next: ownTranslator() ? await tutor.suggest(history, signal, help!, level) : [] })
     }
     results.push(result)
   }

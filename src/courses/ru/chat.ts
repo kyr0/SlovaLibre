@@ -8,7 +8,7 @@ const good = "(?:хорошо|отлично|нормально|неплохо|�
 const yours: Record<string, string> = { "": "твой", а: "твоя", е: "твоё", и: "твои", у: "твою", его: "твоего", ему: "твоему", ей: "твоей", им: "твоим", ем: "твоём", их: "твоих", ими: "твоими" }
 /** "Ваше" may remain, although the sentence says "ты". */
 export const informal = (text: string) =>
-  text.replace(/(?<![а-яё])(в)аш(его|ему|ими|ей|им|ем|их|а|е|и|у|)(?![а-яё])/giu, (_, first: string, end: string) => (first === "В" ? yours[end.toLowerCase()].replace("т", "Т") : yours[end.toLowerCase()]))
+  text.replace(/(з)дравствуйте/giu, (_, first: string) => (first === "З" ? "Привет" : "привет")).replace(/(?<![а-яё])(в)аш(его|ему|ими|ей|им|ем|их|а|е|и|у|)(?![а-яё])/giu, (_, first: string, end: string) => (first === "В" ? yours[end.toLowerCase()].replace("т", "Т") : yours[end.toLowerCase()]))
 
 /** Any letter that is not Latin. */
 const foreign = /(?=\p{L})\P{Script=Latin}/u

@@ -32,14 +32,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
 2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:heading learn=none: measured on all sceneries with a script, and the pictures only change with the generator
 2026-12-31T21:53:17Z s=8db47078 FINDING scripts/scenery.ts learn=none: seen on a sheet with all sceneries
-2026-12-31T23:09:39Z s=8db47078 FINDING src/local/asr.ts:corrected learn=test: test/asr.test.ts
-2026-12-31T23:09:39Z s=8db47078 FINDING src/app.ts:sendQuick, startQuick, endQuick, src/ui.ts:quicksAfter learn=test: scripts/e2e/quick.ts and scripts/e2e/chat.ts
-2026-12-31T23:09:39Z s=8db47078 FINDING src/learning/level.ts, src/local/tutor.ts:instruction, englishReply learn=test: scripts/e2e/talk.ts checks all four levels with the real model, test/local-tutor.test.ts the cut, scripts/e2e/chat.ts the choice
-2026-12-31T23:09:39Z s=8db47078 FINDING scripts/scenery.ts:perm learn=test: the user saw it behind the page
-2026-12-31T23:23:12Z s=8db47078 DONE fp=94ef8e8a7b16 cov=86.5% paths=plans/multilang.md
 2026-12-31T23:23:12Z s=8db47078 FINDING plans/multilang.md:36 B learn=none: a count in a plan, no code depends on it
 2026-12-31T23:23:12Z s=8db47078 FINDING plans/multilang.md:43 P learn=none: a statement about a test run, only a reader can judge it
-2026-12-31T23:45:03Z s=8db47078 DONE fp=cca0ce5ed1c3 cov=86.5% paths=plans/multilang.md
 2026-12-31T23:45:03Z s=8db47078 FINDING plans/multilang.md, Many languages, L learn=none: a design decision, tested by a probe before the code exists
 2026-12-31T23:45:03Z s=8db47078 FINDING plans/multilang.md, What one more language costs, L learn=none: a statement in a plan, only a reader can judge it
 2026-12-31T23:49:05Z s=8db47078 DONE fp=050e67564074 cov=86.5% paths=plans/multilang.md
@@ -106,3 +100,9 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T06:33:44Z s=8db47078 DONE fp=7a0e4931e42d cov=89.1% paths=ARCH.md,scripts/e2e/talk.ts,src/courses/de/chat.ts
 2027-01-01T06:46:26Z s=8db47078 DONE fp=4a6372273cb1 cov=89.1% paths=ARCH.md,scripts/e2e/talk.ts,src/courses/de/chat.ts,src/courses/ru/chat.ts(+1)
 2027-01-01T06:46:26Z s=8db47078 FINDING src/courses/ru/chat.ts, friendly.lead learn=test: test/local-tutor.test.ts removes both forms
+2027-01-01T06:59:09Z s=8db47078 DONE fp=cb2106854694 cov=89.7% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+20)
+2027-01-01T06:59:09Z s=8db47078 FINDING src/local/bergamot.ts, src/local/chat.ts learn=test: scripts/e2e/talk.ts lets both Russian tutors answer through it and checks answers and suggestions
+2027-01-01T06:59:09Z s=8db47078 FINDING src/local/bergamot.ts, stop learn=none: seen in the review, a crash of the worker cannot be caused from outside
+2027-01-01T06:59:09Z s=8db47078 FINDING src/local/files.ts learn=test: test/files.test.ts loads right, changed, long and missing files from a server
+2027-01-01T06:59:09Z s=8db47078 FINDING src/courses/ru/chat.ts, informal learn=test: test/local-tutor.test.ts
+2027-01-01T06:59:15Z s=8db47078 DONE fp=cb2106854694 cov=89.7% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+20)

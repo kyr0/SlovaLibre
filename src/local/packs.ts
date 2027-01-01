@@ -1,4 +1,5 @@
 import { forgetSilero, sileroUrl, SILERO } from "../voice/silero"
+import { extraBytes, stopTranslator, translators } from "./bergamot"
 import { allBytes, loadFiles, missingBytes, removeFiles } from "./kartoffel/files"
 import { detector, forgetDetector, lidPack, type Language } from "./language"
 import { chatModels, clearLfmCache } from "./lfm"
@@ -10,7 +11,8 @@ export type Status = { ready: boolean; bytes: number; missing: number }
 const status = (bytes: number, missing: number): Status => ({ ready: !missing, bytes, missing })
 export type Pack = {
   id: string
-  kind: "VAD" | "ASR" | "TTS"
+  /** MT loads with the chat model, and only in a browser without a translator. */
+  kind: "VAD" | "ASR" | "TTS" | "MT"
   name: string
   languages: Language[]
   status(): Promise<Status>
@@ -145,6 +147,23 @@ const voice = (pack: Pack): Pack => ({
     ),
 })
 
+const translator = (language: Language): Pack => {
+  const store = translators[language]!
+  return {
+    id: "mt-" + language,
+    kind: "MT",
+    name: "Bergamot",
+    languages: [language],
+    status: async () => status(store.bytes, await store.missing()),
+    download: async (signal, report) => void (await store.load((loaded, total) => report(loaded / total), signal)),
+    async remove() {
+      // In use it would survive in memory and look downloaded.
+      stopTranslator()
+      await store.remove()
+    },
+  }
+}
+
 /** Everything lessons, cards and voice chat need besides the chat model itself, and which language each model speaks. */
 export const packs: Pack[] = [
   {
@@ -173,7 +192,12 @@ export const packs: Pack[] = [
   voice(tts("ru", "Tiny Vanya")),
   voice(german),
   voice(tts("en", "Kitten TTS")),
+  translator("ru"),
 ]
+/** Packs for speech. Every view uses them, so they load without the chat. */
+export const speechPacks = packs.filter((p) => p.kind !== "MT")
+/** What to list: the translator only where the chat uses it or while it takes up space. */
+export const inList = (pack: Pack, found?: Status) => pack.kind !== "MT" || !!extraBytes || (!!found && found.missing < found.bytes)
 
 /** Remove every downloaded model, the chat models included. */
 export async function clearPacks() {

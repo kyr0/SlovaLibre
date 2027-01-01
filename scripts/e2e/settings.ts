@@ -50,6 +50,7 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
     "Russian · Reads aloud · 102 MB",
     "German · Reads aloud · 30 MB",
     "English · Reads aloud · 23 MB",
+    "Russian · Translates in the chat · 72 MB",
     "Answers in chat · 219 MB",
   ])
   for (const id of ["vad", "asr-ru", "tts-ru", "tts-en"]) await list.locator(`[data-pack="${id}"][data-ready="true"]`).waitFor()
@@ -95,7 +96,7 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
   await list.locator('[data-pack="vad"][data-ready="false"]').waitFor()
   assert.deepEqual(await stored(), [])
   // The chat model loads in the chat. This browser cannot run it and says so.
-  await list.locator('[data-action="chat"]').click()
+  await list.locator('[data-pack="lfm-350m"] [data-action="chat"]').click()
   await click("load-model")
   await page.waitForSelector("#intro [role=alert]")
   assert.match(await page.innerText("#intro [role=alert]"), /WebGPU/)

@@ -15,6 +15,7 @@
     "lint": "tsc --noEmit && oxlint --deny-warnings src scripts test tutor_models"
   },
   "dependencies": {
+    "@browsermt/bergamot-translator": "0.4.9",
     "@fontsource-variable/manrope": "5.2.8",
     "defuss-audio-processors": "0.2.1",
     "defuss-brotli": "0.3.0",

@@ -43,7 +43,7 @@ Then open <http://127.0.0.1:4318>. Stop it with Ctrl+C. To update later, run `gi
 
 ## Good to know
 
-- The first visit downloads the voices and the speech recognition, about 160 MB for Russian. The chat asks before it loads another 219 MB.
+- The first visit downloads the voices and the speech recognition, about 160 MB for Russian. The chat asks before it loads another 219 MB. On a computer whose browser has no translator of its own, such as Firefox, the Russian chat loads 77 MB more.
 - The chat needs a browser with WebGPU, such as a current Chrome or Edge. Chrome also translates the chat.
 - Your progress is stored in your browser only. **Settings** saves it to a file and loads it again.
 
