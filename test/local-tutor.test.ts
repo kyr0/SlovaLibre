@@ -21,11 +21,11 @@ import {
 
 await loadTexts("de")
 const rule: Message[] = [{ role: "system", content: "rule" }]
-test("the model hears who it is, how to write and the line on the screen, and no word more", () => {
+test("the model hears who it is, how to write and one exchange that is no greeting", () => {
   expect(instruction("f", undefined, true)).toEqual([
-    { role: "system", content: 'Your name is Masha. You are a teacher and live in Moscow. You are chatting with your friend. Say "I" about yourself and "you" about your friend. Answer questions, and ask about what your friend tells you. Write one short sentence with very easy words.' },
-    { role: "user", content: "Hi!" },
-    { role: "assistant", content: "Hi! Let’s talk!" },
+    { role: "system", content: 'Your name is Masha. You are a teacher and live in Moscow. You are chatting with me. Say "I" about yourself and "you" about me. Answer my questions, and ask about what I tell you. When I say hello, say hello and ask how I am. Write one short sentence with very easy words.' },
+    { role: "user", content: "Do you have time?" },
+    { role: "assistant", content: "Yes, I have time. Let’s talk!" },
   ])
   expect(instruction("m", undefined, true, "B2")[0].content).toContain("Your name is Maxim. You are a young man and live in Moscow.")
   expect(instruction("m", undefined, true, "B2")[0].content).toContain("two or three sentences")
@@ -75,21 +75,24 @@ test("stream only short Russian text, even across token boundaries and language 
 })
 
 test("an English reply is what the model said, up to the number of sentences of the level", () => {
-  expect(englishReply("Masha: Hi! I'm doing well, thanks for asking. How about you?")).toBe("Hi! I'm doing well, thanks for asking.")
-  expect(englishReply("It has 3.7 million people. It is big. It is old. Do you like it?", 3)).toBe("It has 3.7 million people. It is big. It is old.")
+  expect(englishReply("Masha: Hi! I'm doing well, thanks for asking. How about you?", { most: 1 })).toBe("Hi! I'm doing well, thanks for asking.")
+  expect(englishReply("It has 3.7 million people. It is big. It is old. Do you like it?", { most: 3 })).toBe("It has 3.7 million people. It is big. It is old.")
+  // "Hey!" takes no place from the answer.
+  expect(englishReply("Hey! I'm good, thanks. How about you? It is late.")).toBe("Hey! I'm good, thanks. How about you?")
   expect(englishReply("Good night! \n\nWhat's up?")).toBe("Good night!")
   // A text that stops at the limit of tokens loses its last words. A short answer without a full stop is complete.
   expect(englishReply("I like the")).toBe("")
-  expect(englishReply("Masha", 2, false, true)).toBe("Masha.")
+  expect(englishReply("Masha", { ended: true })).toBe("Masha.")
   expect(englishReply("Max\n\nYou're welcome!")).toBe("Max.")
 })
 
 test("a greeting is not said twice, so it cannot replace the answer", () => {
+  const before = ["Hello! How are you?"]
   // The reply to "Well, okay, how about you?" in a chat that had begun with a greeting. At A1 only "Hello!" was left of it.
-  expect(englishReply("Hello! I'm just going to sleep.", 1, true)).toBe("I'm just going to sleep.")
-  expect(englishReply("Hi there! Hello! What do you do today?", 1, true)).toBe("What do you do today?")
-  expect(englishReply("Hello! I'm fine.", 2)).toBe("Hello! I'm fine.")
-  expect(englishReply("I like tea. Is there anything else I can help you with?", 2, true)).toBe("I like tea.")
+  expect(englishReply("Hello! I'm just going to sleep.", { most: 1, before })).toBe("I'm just going to sleep.")
+  expect(englishReply("Hi there! Hello! What do you do today?", { most: 1, before })).toBe("What do you do today?")
+  expect(englishReply("Hello! I'm fine.")).toBe("Hello! I'm fine.")
+  expect(englishReply("I like tea. Is there anything else I can help you with?", { before })).toBe("I like tea.")
 })
 
 test("the answer to how are you gets an answer, only right after the question", () => {
@@ -100,11 +103,31 @@ test("the answer to how are you gets an answer, only right after the question", 
   expect(smallTalk("Хорошо", "Ты любишь чай?")).toBeUndefined()
 })
 
-test("for a suggestion the model plays the learner", () => {
-  expect(learnerPart("I have a dog.", "What is his name?", "B1").map((m) => [m.role, m.content]).slice(1)).toEqual([["assistant", "I have a dog."], ["user", "What is his name?"]])
-  expect(learnerPart("", "Hi!", "B1")).toHaveLength(2)
-  // At A1 the suggested answers are as easy as the replies.
-  expect(learnerPart("", "Hi!", "A1").map((m) => m.content)).toContain("I am at home.")
+test("the tutor neither repeats itself nor calls the learner by its own name", () => {
+  const before = ["Hi! What’s on your mind?", "I like tea."]
+  expect(englishReply("That's nice! What's on your mind?", { before: ["What's on your mind?"] })).toBe("That's nice!")
+  // After a greeting the question makes sense, after an answer it changes the topic.
+  expect(englishReply("Hi! What's on your mind?")).toBe("Hi! What's on your mind?")
+  expect(englishReply("Hamburg sounds nice! What's on your mind?")).toBe("Hamburg sounds nice!")
+  // Better twice than nothing.
+  expect(englishReply("I like tea.", { before })).toBe("I like tea.")
+  expect(englishReply("Hi Mary! I'm good, thanks.", { name: "Mary" })).toBe("Hi! I'm good, thanks.")
+  expect(englishReply("You're good, Mary. I'm here to help.", { name: "Mary" })).toBe("You're good.")
+  expect(englishReply("I'm Mary, a teacher in Boston.", { name: "Mary" })).toBe("I'm Mary, a teacher in Boston.")
+})
+
+test("for a suggestion the model plays the learner and hears the whole chat", () => {
+  const chat = [{ user: "", reply: "Hi!" }, { user: "I have a dog.", reply: "Nice!" }, { user: "His name is Rex.", reply: "How old is he?" }]
+  for (const move of ["answer", "ask"] as const)
+    expect(learnerPart(chat, move, "B1").slice(7)).toEqual([
+      { role: "user", content: "Hi!" },
+      { role: "assistant", content: "I have a dog." },
+      { role: "user", content: "Nice!" },
+      { role: "assistant", content: "His name is Rex." },
+      { role: "user", content: "How old is he?" },
+    ])
+  expect(learnerPart(chat, "answer", "A1")[0].content).toBe("You are chatting with me. Answer my questions. Write one very short and easy sentence.")
+  expect(learnerPart(chat, "ask", "B2")[0].content).toBe("You are chatting with me. Say what you think, and ask me a question. Write one or two natural sentences.")
   expect(usableAnswer("It has about 3.7 million people.", "How big is Berlin?")).toBe("It has about 3.7 million people.")
 })
 
@@ -132,6 +155,7 @@ test("practice phrases have both translations, model translation failures stay v
   }
   expect(translatedText("Übersetzung: „Ich mag Tee.“", "de")).toBe("Ich mag Tee.")
   expect(translatedText("I like tea.", "de")).toBe("I like tea.")
+  expect(() => translatedText("What's your dog's name?", "de", "What’s your dog’s name?")).toThrow()
   for (const raw of ["", "Я люблю чай.", "I love чай", "<tag>", "I'm sorry."]) {
     expect(() => translatedText(raw, "de")).toThrow()
   }

@@ -79,7 +79,7 @@ import {
   learnerVoice,
   learnerGender,
   here,
-  followUp,
+  followUps,
   offers,
   openers,
   engaged,
@@ -1498,7 +1498,7 @@ function chatSpeech(a: string) {
     case "mine":
       return says(turn?.said?.[s.lang], s.lang, true)
     case "cue":
-      return offered(followUp())
+      return offered(followUps()[Number(index)])
     case "topic":
       return offered(openers[Number(index)])
     case "welcome":
@@ -1804,8 +1804,9 @@ async function action(button: HTMLButtonElement) {
     case "roleplay":
       await openScene()
       break
-    case "cue":
-      take(followUp()?.text)
+    case "cue-0":
+    case "cue-1":
+      take(followUps()[Number(a.slice(4))]?.text)
       break
     case "lesson-words":
       clearPractice()

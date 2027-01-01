@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test"
-import { quickReply, usableAnswer } from "../src/learning/followup"
+import { alike, quickReply, reaction, usableAnswer } from "../src/learning/followup"
 import { target } from "../src/learning/token"
 
 test("the next line answers the last message of the tutor", () => {
-  const answer = (reply: string) => quickReply(reply, 0)?.text
+  const answer = (reply: string) => quickReply(reply)?.text
   expect(answer("Хорошо, спасибо! А у тебя?")).toBe("У меня тоже всё хорошо.")
   expect(answer("Привет! Как дела?")).toBe("Хорошо, спасибо! А у тебя?")
   expect(answer("Как ты себя чувствуешь?")).toBe("Хорошо, спасибо! А у тебя?")
@@ -12,22 +12,33 @@ test("the next line answers the last message of the tutor", () => {
   expect(answer("Конечно, я могу тебе помочь.")).toBe("Большое спасибо!")
   expect(answer("Хорошо, пока!")).toBe("До встречи!")
   expect(answer("Пока-пока!")).toBe("До встречи!")
-  expect(answer("Пока нет.")).toBe("Интересно! Расскажи ещё.")
-  expect(answer("Нет, я не могу помочь.")).toBe("Интересно! Расскажи ещё.")
-  expect(answer("Я пью чай.")).toBe("Интересно! Расскажи ещё.")
-  expect(quickReply("Я пью чай.", 1)).not.toEqual(quickReply("Я пью чай.", 0))
-  // Every other question is for the chat model.
-  for (const question of ["Я люблю чай. А ты?", "Отлично! Я люблю джаз. А ты?", "Я хорошо готовлю. А ты?", "Как зовут твою собаку?", "Тебе нужна помощь?", "Где ты живёшь?"]) expect(answer(question)).toBeUndefined()
+  // Everything else is for the chat model.
+  for (const question of ["Пока нет.", "Нет, я не могу помочь.", "Я пью чай.", "Я люблю чай. А ты?", "Отлично! Я люблю джаз. А ты?", "Я хорошо готовлю. А ты?", "Как зовут твою собаку?", "Тебе нужна помощь?", "Где ты живёшь?"]) expect(answer(question)).toBeUndefined()
 })
 
 test("answers of the model are short, new and in the learner's name", () => {
-  expect(usableAnswer("I love jazz. It is great. Yes.", "What music do you like?")).toBe("I love jazz.")
-  expect(usableAnswer("Alex: Yes, please! With milk.", "Do you want coffee?")).toBe("Yes, please! With milk.")
+  expect(usableAnswer("I love jazz. It is great. Yes.", "What music do you like?")).toBe("I love jazz. It is great.")
+  expect(usableAnswer("Yes, please! With milk.", "Do you want coffee?")).toBe("Yes, please! With milk.")
+  const long = "I don’t play an instrument, but I enjoy listening to music."
+  expect([usableAnswer(long, "Do you play?", "A1"), usableAnswer(long, "Do you play?", "B1")]).toEqual([undefined, long])
+  expect(usableAnswer("I work in a small office in Hamburg. Where do you work?", "What do you do?", "A1")).toBe("I work in a small office in Hamburg.")
+  expect(usableAnswer("That’s great! You’re 22 years old.", "I’m 22 years old.")).toBe("That’s great!")
+  // The question of the tutor is no answer to it.
+  expect(usableAnswer("That’s a great question! What’s on your mind?", "Hi! What’s on your mind?")).toBeUndefined()
+  expect(usableAnswer("Nice! What is your cat’s name?", "I’m at home with my cat.")).toBe("Nice! What is your cat’s name?")
   expect(usableAnswer("I am drinking tea.", "I am drinking tea. And you?")).toBeUndefined()
   expect(usableAnswer("The capital is Moscow.", "I live in Moscow. What is the capital of Russia?")).toBe("The capital is Moscow.")
   expect(usableAnswer("Your dog is small.", "Nice! What does your dog look like?")).toBe("My dog is small.")
   expect(usableAnswer("Masha is nice.", "Who is nice?")).toBeUndefined()
   expect(usableAnswer("", "Who is nice?")).toBeUndefined()
+})
+
+test("two suggestions are a choice, and without a model one of the prepared lines fits", () => {
+  expect(alike("He played music.", "He played loud music.")).toBe(true)
+  expect(alike("I’m a writer.", "I'm a doctor.")).toBe(false)
+  expect(reaction("Я пью чай.", 0).text).toBe("Интересно! Расскажи ещё.")
+  expect(reaction("Я пью чай.", 1)).not.toEqual(reaction("Я пью чай.", 0))
+  expect(reaction("Где ты живёшь?", 0).text).toBe("Хороший вопрос! А ты как думаешь?")
 })
 
 test("a woman speaks of herself in the feminine", () => {

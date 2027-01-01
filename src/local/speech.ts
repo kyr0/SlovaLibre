@@ -58,7 +58,8 @@ const speakerOf = (teacher: Teacher) => (teacher === "f" ? ("F" as const) : ("M"
 export function voiceOf(lib: Library, teacher: Teacher, language: Language) {
   const speaker = speakerOf(teacher)
   const voice = localStorage.getItem(stored(`volna:voice:${teachers[teacher].id}:${language}`))
-  return voice && lib.speakers[language][speaker].includes(voice) ? { voice } : { speaker }
+  const all = lib.speakers[language][speaker]
+  return { voice: voice && all.includes(voice) ? voice : (habits[language]?.voices?.[speaker] ?? all[0]!) }
 }
 type Watcher = (fraction: number) => void
 const arrivals = new Map<Language, { done: Promise<unknown>; watchers: Set<Watcher> }>()
@@ -83,7 +84,7 @@ async function awaitVoice(language: Language, signal: AbortSignal, onProgress: R
 export async function voiceStored(teacher: Teacher, language: Language) {
   if (language === "de") return !(await missingBytes())
   const lib = await speechLibrary()
-  const { voice = lib.speakers[language][speakerOf(teacher)][0] } = voiceOf(lib, teacher, language)
+  const { voice } = voiceOf(lib, teacher, language)
   const probe = new lib.BrowserTTS()
   try {
     // The English voices share their files, so their entry names no voice.

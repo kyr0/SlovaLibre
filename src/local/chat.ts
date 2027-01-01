@@ -4,7 +4,7 @@ import { fromCourse, interpreter, translateWords } from "./translate"
 import { loadTexts, t } from "../i18n"
 import type { Native } from "../languages"
 import { annotate } from "../learning/notes"
-import { quickReply, undecided } from "../learning/followup"
+import { quickReply, reaction } from "../learning/followup"
 import { nextLine } from "../learning/rehearsal"
 import { target } from "../learning/token"
 import { learnerGender, s, panel, render, stage, transcript, notify } from "../ui"
@@ -173,17 +173,22 @@ export async function answer(turn: Turn, signal: AbortSignal, speak: (text: stri
   }
 }
 
-/** Let the model write the learner's next line, unless the scene or common small talk already has one. */
+/** Let the model write what the learner could say next, unless the scene or common small talk already has a line. */
 export async function suggestNext(turn: Turn) {
   suggestion?.abort()
   const { signal } = (suggestion = new AbortController())
-  if (!model || (s.scenario && nextLine(s.scenario, s.messages)) || quickReply(turn.reply, 0)) return
+  if (!model || (s.scenario && nextLine(s.scenario, s.messages)) || quickReply(turn.reply)) return
   const help = await interpreter(s.lang)
-  const line = help && (await model?.suggest(turn, signal, help, s.level).catch(() => undefined))
+  const lines = (help && (await model?.suggest(s.messages, signal, help, s.level).catch(() => undefined))) || []
   const { lang } = s
-  const own = line && lang !== "en" ? await fromCourse(line.text, lang).catch(() => undefined) : undefined
+  const next = await Promise.all(
+    lines.map(async (line) => {
+      const own = lang !== "en" ? await fromCourse(line.text, lang).catch(() => undefined) : undefined
+      return { ...line, own: { ...(line.own as Partial<Record<Native, string>>), ...(own ? { [lang]: own } : {}) } }
+    }),
+  )
   if (signal.aborted) return
-  turn.next = line ? { ...line, own: { ...(line.own as Partial<Record<Native, string>>), ...(own ? { [lang]: own } : {}) } } : undecided
+  turn.next = next.length ? next : [reaction(turn.reply, s.messages.length)]
   if (s.page === "chat" && turn === s.messages.at(-1)) transcript()
 }
 

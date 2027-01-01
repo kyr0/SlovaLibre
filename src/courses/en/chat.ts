@@ -39,5 +39,4 @@ export const chat: Chat = {
   announcement: /here(?:'s| is) (?:an example|the answer|an answer|the translation)|answer to the question/iu,
   foreign: /[^ a-zàâçéèêñ\d!?.,—–'’‘"“”…$-]/iu,
   unreadable: foreign,
-  learner: "a student from Moscow",
 }

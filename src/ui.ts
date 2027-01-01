@@ -1496,26 +1496,27 @@ function exchange(m: Turn, i: number) {
 /** The teacher did not understand. Then there is nothing to answer. */
 const [notUnderstood] = saying(course.chat.again).text.split(",")
 /** What the learner could say next in chat. It answers the tutor's last message, not the topic of the scene. */
-export function followUp(): Phrase | undefined {
+export function followUps(): Phrase[] {
   const last = s.messages.at(-1)
-  if (!last?.complete || last.reply === done.text || last.reply.startsWith(notUnderstood)) return undefined
+  if (!last?.complete || last.reply === done.text || last.reply.startsWith(notUnderstood)) return []
   const scripted = s.scenario && nextLine(s.scenario, s.messages)
-  if (scripted) return scripted
-  const line = quickReply(last.reply, s.messages.length) ?? last.next
-  return line && learnerGender() === "f" ? { ...line, text: target.byWoman(line.text) } : line
+  if (scripted) return [scripted]
+  const known = quickReply(last.reply)
+  const lines = known ? [known] : (last.next ?? [])
+  return learnerGender() === "f" ? lines.map((line) => ({ ...line, text: target.byWoman(line.text) })) : lines
 }
 /** The sentences that the chat suggests now. */
-export const offers = () => (s.messages.length ? [followUp()] : openers).filter((line) => !!line)
+export const offers = () => (s.messages.length ? followUps() : openers)
 function log() {
   if (s.model !== "ready") return modelSetup()
   // The teacher speaks first, as in a dialogue.
-  const cue = s.replying ? undefined : followUp()
+  const next = s.replying ? [] : followUps()
   const first = quicksAfter(undefined).join("")
   const html =
     first +
     s.messages.map((m, i) => exchange(m, i) + quicksAfter(m).join("")).join("") +
-    (cue
-      ? `<div key="cue">${chatSuggestion([[cue, "cue"]])}</div>`
+    (next.length
+      ? `<div key="cue">${chatSuggestion(next.map((line, i) => [line, "cue-" + i]))}</div>`
       : "")
   if (s.messages.length) return html
   return `<div id="intro"><h3>${t("Talk to ") + tutorName(s.teacher)}</h3>

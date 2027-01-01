@@ -1,32 +1,39 @@
 import { loadLfm, type Message } from "../../src/local/lfm"
-import { context, englishReply, instruction, learnerPart, replyTokens, Tutor, type Turn } from "../../src/local/tutor"
+import { context, englishReply, instruction, learnerPart, replyTokens, Tutor, type Cut, type Turn } from "../../src/local/tutor"
 import { interpreter } from "../../src/local/translate"
-import { loadTexts } from "../../src/i18n"
-import { usableAnswer } from "../../src/learning/followup"
-import type { Teacher } from "../../src/learning/dialogue"
+import { loadTexts, told } from "../../src/i18n"
+import { alike, usableAnswer } from "../../src/learning/followup"
+import { teachers, type Teacher } from "../../src/learning/dialogue"
 import { rules, type Level } from "../../src/learning/level"
 
 /** Runs in the browser: the learner's lines in English, as the translator hands them over, with the real model. */
 export async function talk(talks: string[][], teacher: Teacher, level: Level) {
   const { signal } = new AbortController()
   const engine = await loadLfm({ signal, onProgress() {}, onDeviceLost() {} })
-  const ask = async (messages: Message[], most?: number, greeted = false) => {
+  const ask = async (messages: Message[], cut: Cut) => {
     let raw = ""
     let tokens = 0
     for await (const chunk of engine.generate(messages, { maxNewTokens: replyTokens, signal })) {
       raw = chunk.text
       tokens++
     }
-    return englishReply(raw, most, greeted, tokens < replyTokens)
+    return englishReply(raw, { ...cut, ended: tokens < replyTokens })
   }
-  const results: { user: string; reply: string; next?: string }[][] = []
+  const results: { user: string; reply: string; next: string[] }[][] = []
+  await loadTexts("en")
+  const name = told(teachers[teacher].name, "en")
   for (const lines of talks) {
     const history: Turn[] = []
     const result = []
     for (const user of lines) {
-      const reply = await ask(context(instruction(teacher, undefined, true, level), history, user, (m) => engine.encodePrompt(m).length), rules(level).sentences, history.length > 0)
+      const reply = await ask(context(instruction(teacher, undefined, true, level), history, user, (m) => engine.encodePrompt(m).length), { most: rules(level).sentences, before: history.map((turn) => turn.reply), name })
       history.push({ user, reply, teacher, complete: true })
-      result.push({ user, reply, next: usableAnswer(await ask(learnerPart(user, reply, level)), reply) })
+      const next: string[] = []
+      for (const move of ["answer", "ask"] as const) {
+        const answer = usableAnswer(await ask(learnerPart(history, move, level), { before: history.map((turn) => turn.user) }), reply, level)
+        if (answer && !next.some((other) => alike(other, answer))) next.push(answer)
+      }
+      result.push({ user, reply, next })
     }
     results.push(result)
   }

@@ -2,6 +2,8 @@ import { withStress } from "../courses/ru/stress"
 import type { Language } from "../languages"
 
 type Habits = {
+  /** The speaker of the voice model, where it is not the first one. */
+  voices?: Partial<Record<"F" | "M", string>>
   /** The pace of the voice model that the player shows as 1×. */
   pace?: number
   /** The text as the voice needs it. */
@@ -11,6 +13,7 @@ type Habits = {
 }
 /** What the voices and the recognizer need in single languages. They count for every course, because a voice also reads translations. */
 export const habits: Partial<Record<Language, Habits>> = {
+  en: { voices: { F: "Martha" } },
   ru: {
     // The voices speak too fast for learners.
     pace: 0.85,

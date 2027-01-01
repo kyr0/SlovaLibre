@@ -90,8 +90,6 @@ export type Chat = {
   unreadable: RegExp
   /** The translator of the browser mixes "ты" and "вы". The hint tells it that friends talk. `lead` is what it makes of the hint. */
   friendly?: { hint: string; lead: RegExp; informal(text: string): string }
-  /** Who the model plays when it writes an answer for the learner, in English. */
-  learner: string
 }
 
 export type SheetId = "numbers" | "clock" | "prices"

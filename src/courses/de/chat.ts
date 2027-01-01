@@ -30,14 +30,14 @@ const write: Record<Level, string> = {
   A1: "einen kurzen Satz mit sehr einfachen Wörtern",
   A2: "ein oder zwei kurze Sätze mit einfachen Wörtern",
   B1: "zwei kurze Sätze wie in einer Textnachricht",
-  B2: "zwei oder drei Sätze wie in einer Textnachricht an einen Freund",
+  B2: "zwei oder drei Sätze wie in einer Textnachricht",
 }
 
 export const chat: Chat = {
   system: ({ name }, gender, level, scene) =>
-    `Dein Name ist ${name}. Du bist ${gender === "f" ? "Lehrerin und wohnst in Berlin" : "ein junger Mann und wohnst in München"}. Du chattest mit einem Freund. Sag „ich“ über dich und „du“ über deinen Freund. Beantworte Fragen und frag nach dem, was dein Freund erzählt.${scene ? ` Die Szene ist: ${scene}.` : ""} Schreib ${write[level]}.`,
-  // The chat starts with the line on the screen. With the greeting in front the model mixes up "ich" and "du" less often.
-  examples: [["Hallo!", "Hallo! Lass uns reden!"]],
+    `Dein Name ist ${name}. Du bist ${gender === "f" ? "Lehrerin und wohnst in Berlin" : "ein junger Mann und wohnst in München"}. Wir sind Freunde und schreiben uns. Sag „ich“ über dich und „du“ zu mir. Beantworte meine Fragen und frag nach dem, was ich erzähle.${scene ? ` Die Szene ist: ${scene}.` : ""} Schreib ${write[level]}.`,
+  // VERIFIED: With this exchange in front the model answered all of 80 openings such as "Wie geht's?", and 64 with "Hallo! Lass uns reden!" alone.
+  examples: [["Hallo! Wie geht’s?", "Mir geht es gut, danke! Lass uns reden!"]],
   hello: /^\s*(?:Hallo|Hi|Hey|Guten (?:Morgen|Tag|Abend))(?:,? \p{Lu}\p{L}+)?(?:[!.,]+\s*|$)/u,
   fluent: true,
   translate: {
@@ -72,5 +72,4 @@ export const chat: Chat = {
   foreign: /[^ a-zäöüßàâçéèê\d!?.,—–«»'’‘"„“”…-]/iu,
   unreadable: foreign,
   friendly: { hint: "My dear friend, ", lead: /^Mein(?:e)? liebe[rs]? Freund(?:in)?[,!.]?\s*/iu, informal },
-  learner: "a student from Moscow",
 }

@@ -145,7 +145,7 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await click("choose-" + piano)
   await click("chat")
   await click("roleplay")
-  await page.waitForSelector('[data-action="cue"]:enabled')
+  await page.waitForSelector('[data-action="cue-0"]:enabled')
   assert.equal(await turns.count(), 1)
   assert.match((await saidText(page.locator('#log [data-variant="secondary"] p[lang="ru"]')))!, /сыграем вместе на пианино/)
   assert.equal(await page.locator('#log .exchange [data-variant="tinted"]').count(), 0)
@@ -157,14 +157,14 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   assert.equal(await page.locator("#log .exchange .message:not([data-align]) > .message-avatar img").count(), 1)
   await quiet()
   // A suggestion has a speaker right behind the Russian text and one behind its translation. Neither sends it.
-  const offer = (await saidText(page.locator('[data-action="cue"] strong')))!
-  await reads(offer, () => page.locator("#log .offer-line > [data-action=hear-cue]").click())
-  await page.locator("#log .offer-line > [data-action=listen-cue]").click()
+  const offer = (await saidText(page.locator('[data-action="cue-0"] strong')))!
+  await reads(offer, () => page.locator("#log .offer-line > [data-action=hear-cue-0]").click())
+  await page.locator("#log .offer-line > [data-action=listen-cue-0]").click()
   assert.equal(await turns.count(), 1)
   // A tap writes the suggestion into the message field. It stays there until the learner sends the text, and then it goes at once.
   await page.locator("#message").focus()
   assert.equal(await page.locator("#floating-keys").isVisible(), true)
-  await click("cue")
+  await click("cue-0")
   assert.equal(await page.inputValue("#message"), offer)
   assert.equal(await page.locator("#floating-keys").count(), 0)
   assert.deepEqual([await turns.count(), await hint.count()], [1, 1])

@@ -30,12 +30,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T21:53:17Z s=8db47078 FINDING src/app.ts:take, src/ui.ts:log learn=test: scripts/e2e/chat.ts and scripts/e2e/lessons.ts
-2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/dialogue.ts:succeeded, src/app.ts:completed learn=test: test/dialogue.test.ts, test/backup.test.ts and scripts/e2e/lessons.ts
-2026-12-31T21:53:17Z s=8db47078 FINDING src/ui.ts:highscore, src/theme.css learn=test: scripts/e2e/alphabet.ts, scripts/e2e/vocab.ts, test/reviews.test.ts and screenshots at eight widths
-2026-12-31T21:53:17Z s=8db47078 FINDING src/local/translate.ts:interpreter learn=test: test/local-tutor.test.ts for the forms, the translator itself was tried in Chrome 159
-2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/gender.ts:about learn=test: test/local-tutor.test.ts
-2026-12-31T21:53:17Z s=8db47078 FINDING src/learning/followup.ts:usableAnswer learn=test: test/local-tutor.test.ts
 2026-12-31T21:53:17Z s=8db47078 FINDING src/ui.ts, src/theme.css:word-pictures learn=test: the browser parts read them there
 2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:word-pictures learn=test: the browser part redraw found it
 2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:heading learn=none: measured on all sceneries with a script, and the pictures only change with the generator
@@ -106,3 +100,9 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T05:07:59Z s=8db47078 FINDING scripts/dictionary/through-russian.ts, cards learn=none: counted once in both built files: none left
 2027-01-01T05:07:59Z s=8db47078 FINDING src/theme.css, #teacher learn=none: a color, looked at once
 2027-01-01T05:08:13Z s=8db47078 DONE fp=fd2e63f0e1ed cov=89.1% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+41)
+2027-01-01T06:10:07Z s=8db47078 DONE fp=0f82588934cb cov=89.1% paths=ARCH.md,scripts/e2e/chat.ts,scripts/e2e/talk-page.ts,scripts/e2e/talk.ts(+15)
+2027-01-01T06:10:07Z s=8db47078 FINDING src/courses/levels.ts, src/local/tutor.ts learn=test: scripts/e2e/talk.ts demands a fitting answer to greetings in three languages and no answer about your friend, test/local-tutor.test.ts compares what the model h
+2027-01-01T06:10:07Z s=8db47078 FINDING src/learning/followup.ts, src/local/tutor.ts learn=test: test/followup.test.ts checks what is left out, scripts/e2e/talk.ts counts the suggestions and taps one in the page
+2027-01-01T06:10:07Z s=8db47078 FINDING src/local/tutor.ts, translatedText learn=test: test/local-tutor.test.ts passes the same sentence
+2027-01-01T06:10:07Z s=8db47078 FINDING src/local/speech.ts, voiceOf learn=none: both voices measured once in the browser
+2027-01-01T06:10:13Z s=8db47078 DONE fp=0f82588934cb cov=89.1% paths=ARCH.md,scripts/e2e/chat.ts,scripts/e2e/talk-page.ts,scripts/e2e/talk.ts(+15)
