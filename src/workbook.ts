@@ -3,6 +3,7 @@ import "defuss-shadcn/dist/components/core.js"
 import "defuss-shadcn/dist/components/ws-practice/ws-practice.js"
 import { exercises, frontPage, onPaper, parts, type Mode } from "./exercises"
 import { onSpeaker, piecesOf } from "./exercises/aloud"
+import { followAnswers } from "./exercises/answers"
 import { addResults } from "./exercises/results"
 import { language, t, told } from "./i18n"
 import { readTeacher } from "./learning/dialogue"
@@ -123,6 +124,7 @@ async function read(button: HTMLButtonElement) {
 }
 onSpeaker((button) => void read(button))
 document.getElementById("book-print")!.addEventListener("click", () => print())
+followAnswers()
 // A checked sheet counts in the app as well.
 document.addEventListener("ws-practice-check", (event) => {
   const { sheet } = (event.target as HTMLElement).dataset

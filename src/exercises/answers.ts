@@ -28,3 +28,23 @@ export function storeAnswers(answers: Answers, language?: Language) {
   const own = readAnswers(language)
   for (const [id, value] of Object.entries(answers)) if (!own[id]) localStorage.setItem(answersKey(id, language), JSON.stringify(value))
 }
+
+type Practice = HTMLElement & { api: { getState(): { name: string; config: { answers: Record<string, string> } }; setState(name: string, config: object): void } }
+/**
+ * The same sheet can be open in two windows, such as the app and the workbook. Each one stores all of its answers, so an old copy
+ * would overwrite what the learner wrote in the other window. New answers therefore go to every open copy at once.
+ */
+export function followAnswers() {
+  window.addEventListener("storage", ({ key, newValue }) => {
+    const sheet = key && newValue && document.querySelector<Practice>(`.ws-practice[data-persist-key="${CSS.escape(key)}"]`)
+    if (!sheet) return
+    const { answers } = JSON.parse(newValue).value.config
+    const { name, config } = sheet.api.getState()
+    // Both windows store what they show. Without this line they would answer each other forever.
+    if (JSON.stringify(Object.entries(answers).sort()) === JSON.stringify(Object.entries(config.answers).sort())) return
+    sheet.api.setState(name === "solution" ? name : "default", { answers })
+    sheet.dispatchEvent(new CustomEvent("ws-practice-change", { bubbles: true }))
+  })
+}
+/** Whether the browser still has room for an answer. The component keeps quiet if not. */
+export const isKept = (sheet: HTMLElement, answer: string) => !answer || !!localStorage.getItem(sheet.dataset.persistKey!)?.includes(JSON.stringify(answer))

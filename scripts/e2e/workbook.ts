@@ -36,6 +36,23 @@ await run("workbook", { microphone: false, size: { width: 1400, height: 900 } },
   assert.equal(await second.locator(".ws-practice-score").getAttribute("data-result"), "right")
   await page.locator('[data-action="sheet-open-abc-02"] .sheet-score[data-done="true"]').waitFor()
 
+  // The same sheet is open in both windows. What was drawn in one of them survives the solution and a check in the other.
+  await click("sheet-open-abc-01")
+  const open = page.locator("#sheet-area .worksheet")
+  await open.locator(".ws-practice-bar").waitFor()
+  const first = book.locator('[data-sheet="abc-01"]')
+  await traceOver(page, open.locator(".ws-trace").nth(0))
+  await first.locator(".ws-practice-ink[d^=M]").waitFor({ state: "attached" })
+  await traceOver(book, first.locator(".ws-trace").nth(1))
+  await first.locator(".ws-choice[data-correct]").first().click()
+  await open.locator(".ws-choice input:checked").waitFor({ state: "attached" })
+  for (const button of ["Show solution", "Check"]) {
+    await open.getByRole("button", { name: button }).click()
+    for (const sheet of [open, first]) assert.deepEqual([await sheet.locator(".ws-practice-ink[d^=M]").count(), await sheet.locator(".ws-choice input:checked").count()], [2, 1], button)
+    assert.equal(await open.locator(".ws-practice-ink[d^=M]").first().evaluate((ink) => getComputedStyle(ink).visibility), "visible")
+  }
+  await click("sheet-list")
+
   // The window has a voice of its own. Each language has its reader, and a second tap stops it.
   const speaker = book.locator('[data-sheet="b1-04"] .ws-say[data-meaning="Connect the halves of the sentences."]')
   const heard = () => book.evaluate(() => (window as any).spoken.splice(0) as string[])

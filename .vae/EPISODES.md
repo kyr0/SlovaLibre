@@ -30,10 +30,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T19:44:05Z s=8db47078 DONE fp=e2e57502765d cov=86.6% paths=ARCH.md,ASSETS.md,Makefile,README.md(+85)
-2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:mode learn=test: scripts/e2e/redraw.ts and scripts/e2e/vocab.ts
-2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/essentials.ts learn=test: test/essentials.test.ts, the listening check ran outside the project
-2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/glosses.ts learn=test: test/essentials.test.ts and test/glosses.test.ts
 2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/token.ts:inDigits learn=test: test/essentials.test.ts
 2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:selectLine, src/ui.ts:lines learn=test: scripts/e2e/lessons.ts
 2026-12-31T19:44:05Z s=8db47078 FINDING src/voice/note.ts:speechOnly learn=test: test/note.test.ts and test/mic.test.ts
@@ -106,3 +102,7 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T01:54:04Z s=8db47078 FINDING src/local/chat.ts, src/local/tutor.ts learn=none: a comparison with the version before, which only makes sense once
 2027-01-01T01:54:04Z s=8db47078 FINDING src learn=none: a comparison with the version before
 2027-01-01T01:54:04Z s=8db47078 FINDING .vae/checks/languages.py learn=none: it is the rule itself
+2027-01-01T02:22:33Z s=8db47078 DONE fp=2f032f462299 cov=89.2% paths=ARCH.md,scripts/e2e/exercises.ts,scripts/e2e/workbook.ts,src/app.ts(+5)
+2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/answers.ts:followAnswers learn=test: scripts/e2e/workbook.ts draws in both windows, then shows the solution and checks
+2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises.css, solution learn=test: scripts/e2e/workbook.ts
+2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/results.ts:addResults learn=test: scripts/e2e/exercises.ts fills the storage

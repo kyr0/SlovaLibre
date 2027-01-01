@@ -113,6 +113,21 @@ await run("exercises", { microphone: false }, async ({ page, url, click, find, q
   assert.notEqual(await bar.innerText(), total)
   assert.match(await sheet.locator(".ws-practice-bar").innerText(), /Prüfen/)
 
+  // A full storage cannot keep an answer, and the app says so.
+  await page.evaluate(() => {
+    for (let size = 1e5, i = 0; size > 9; i++)
+      try {
+        localStorage.setItem("full" + i, "x".repeat(size))
+      } catch {
+        size = Math.floor(size / 2)
+      }
+  })
+  await traceOver(page, drawings.nth(0))
+  await page.waitForFunction(() => document.querySelector("#notice")?.textContent?.startsWith("Der Browser hat keinen Platz"))
+  await check.click()
+  assert.notEqual(await drawings.nth(0).getAttribute("data-result"), null)
+  await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("full")).forEach((key) => localStorage.removeItem(key)))
+
   // Words are there to tap. The next sheet follows, and the menu leads back to the overview.
   await click("sheet-next")
   await click("sheet-next")

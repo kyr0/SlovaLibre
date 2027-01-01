@@ -35,6 +35,10 @@ export function readResults(language?: Language): Results {
 /** Add results to the ones that another tab may have stored in the meantime. */
 export function addResults(results: Results, language?: Language): Results {
   const merged = mergeResults(readResults(language), results)
-  localStorage.setItem(resultsKey(language), JSON.stringify(merged))
+  try {
+    localStorage.setItem(resultsKey(language), JSON.stringify(merged))
+  } catch {
+    // A full storage must not stop the check. The result counts until the page closes.
+  }
   return merged
 }

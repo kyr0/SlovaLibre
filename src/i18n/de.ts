@@ -73,6 +73,7 @@ export default {
   "Could not save the progress.": "Der Lernstand ließ sich nicht speichern.",
   "Could not load the exercises.": "Übungen konnten nicht geladen werden.",
   "Allow pop-ups to open the workbook.": "Erlaube Pop-ups, um das Arbeitsheft zu öffnen.",
+  "The browser has no room for more answers. They are gone when you leave this sheet.": "Der Browser hat keinen Platz für weitere Antworten. Sie sind weg, wenn du dieses Blatt verlässt.",
   "Already in vocabulary": "Bereits gespeichert",
   "Could not read this reply.": "Vorlesen fehlgeschlagen.",
   "Finish this turn first.": "Bitte erst den Satz beenden.",

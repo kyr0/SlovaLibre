@@ -4,6 +4,7 @@ import { isNative, type Language, type Native } from "./languages"
 import { Recognizer, reread, transcriber } from "./local/asr"
 import { openSheet, tableWord, wordStep } from "./alphabet-view"
 import { blank, onSpeaker, piecesOf, type Piece } from "./exercises/aloud"
+import { followAnswers, isKept } from "./exercises/answers"
 import { choosePart, coverWord, keepResult, loadSheets, openSheet as openWorksheet, stepSheet, unsolve } from "./exercises-view"
 import { answerQuestion, currentAnswer, isTesting, leaveTest, openTest, opening, spokenRight, tapTile, understood, wantsSpeech, winner, writeInstead } from "./tests-view"
 import { isPassed, readTests, testsKey, type LevelId } from "./tests/results"
@@ -1606,7 +1607,11 @@ document.addEventListener("ws-practice-check", (event) => {
   }
   render()
 })
-document.addEventListener("ws-practice-change", unsolve)
+document.addEventListener("ws-practice-change", ({ target, detail }: CustomEventInit<{ value: string }> & Event) => {
+  unsolve()
+  if (detail && !isKept(target as HTMLElement, detail.value)) notify(t("The browser has no room for more answers. They are gone when you leave this sheet."))
+})
+followAnswers()
 // "Start over" and "Solution" send no event of their own.
 document.addEventListener("click", ({ target }) => {
   const bar = (target as Element).closest?.("#sheet-area .ws-practice-bar")

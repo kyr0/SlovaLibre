@@ -96,6 +96,11 @@
 .ws-draw-grid[data-size="sm"] {
   --_ws-cell: 31mm;
 }
+/* The component hides every drawing behind the solution, which looks as if it was lost. Pale, it shows how close it came. */
+.worksheet.ws-practice[data-answers="shown"] .ws-practice-ink {
+  visibility: visible;
+  opacity: 0.35;
+}
 /* The start of each stroke, and the line that letters stand on. */
 .ws-trace text {
   fill: var(--primary);

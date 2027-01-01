@@ -182,6 +182,8 @@ flowchart LR
 
 VERIFIED: One description of a sheet serves the screen and the paper. `src/exercises/sheet.ts` turns it into the worksheet markup of defuss-shadcn, and the Practice component of the library lays fields over it, compares the answers and stores them. Own exercise components were rejected, because they would need a second layout for printing. The solutions stand in the markup, so a learner who looks for them finds them.
 
+VERIFIED: The app and the workbook can show the same sheet at once, and the component stores all answers of a sheet together. An old copy therefore overwrote what the learner had drawn in the other window, as soon as they asked for the solution or a check. `src/exercises/answers.ts` now passes new answers on to every open copy. Another way would be to store each answer on its own, but the component of the library does not offer that. If the browser has no more room, the app says so.
+
 VERIFIED: npm offers defuss-shadcn up to 0.10.2, and the worksheets came later. A dependency on the GitHub repository downloads 200 MB. The project therefore contains the parts in use, about 750 KB.
 
 - The Practice component adds its fields to the sheet. defuss-morph would remove them, so the app builds a sheet once per visit and leaves it alone until the learner opens another one or changes the language.
