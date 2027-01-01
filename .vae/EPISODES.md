@@ -50,13 +50,10 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/head.py:lower_jaw learn=none: seen in pictures of speech in the app
 2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts:explainIn learn=none: tried in Chromium, WebKit and Firefox with a slow file
 2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts:keydown learn=none: one condition, no French keyboard to test with
-2027-01-01T01:54:04Z s=8db47078 FINDING src/exercises/sheet.ts:hunt learn=test: test/languages.test.ts
-2027-01-01T01:54:04Z s=8db47078 FINDING src/stored.ts, src/progress.ts learn=test: test/languages.test.ts with test/fixtures/ru-ids.txt, test/backup.test.ts
 2027-01-01T01:54:04Z s=8db47078 FINDING src/start.ts learn=none: 16 starts in WebKit and 16 in Firefox, CI has Chromium only
 2027-01-01T01:54:04Z s=8db47078 FINDING src/local/chat.ts, src/local/tutor.ts learn=none: a comparison with the version before, which only makes sense once
 2027-01-01T01:54:04Z s=8db47078 FINDING src learn=none: a comparison with the version before
 2027-01-01T01:54:04Z s=8db47078 FINDING .vae/checks/languages.py learn=none: it is the rule itself
-2027-01-01T02:22:33Z s=8db47078 DONE fp=2f032f462299 cov=89.2% paths=ARCH.md,scripts/e2e/exercises.ts,scripts/e2e/workbook.ts,src/app.ts(+5)
 2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/answers.ts:followAnswers learn=test: scripts/e2e/workbook.ts draws in both windows, then shows the solution and checks
 2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises.css, solution learn=test: scripts/e2e/workbook.ts
 2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/results.ts:addResults learn=test: scripts/e2e/exercises.ts fills the storage
@@ -106,3 +103,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T17:41:41Z s=8db47078 FINDING src/local/kartoffel/normalize.ts learn=test: test/names.test.ts
 2027-01-01T17:57:37Z s=8db47078 DONE fp=1851e9818ac8 cov=88.5% paths=ARCH.md,scripts/build.ts,scripts/e2e/alphabet.ts,src/local/habits.ts(+3)
 2027-01-01T17:57:37Z s=8db47078 FINDING scripts/build.ts learn=test: scripts/e2e/alphabet.ts compares the borders of all visible buttons with and without that request
+2027-01-01T19:01:14Z s=8db47078 DONE fp=874f2213ba0e cov=88.5% paths=ARCH.md,scripts/e2e/lessons.ts,scripts/e2e/quick.ts,src/app.ts(+3)
+2027-01-01T19:01:14Z s=8db47078 FINDING src/ui.ts, src/app.ts, src/theme.css learn=test: scripts/e2e/lessons.ts checks what lies on top, the animation, blocked keys and both ways to give up
+2027-01-01T19:01:14Z s=8db47078 FINDING src/app.ts, dictate learn=none: seen in the review, a change of the view stops the recognition first

@@ -197,6 +197,48 @@ await run("lessons", {}, async ({ page, url, click, choose, quiet, rehearse, say
   await say(nice)
   await heard(nice)
   assert.equal(await replies.count(), 0)
+  // While a recording becomes text, a veil with an animation covers the page, and keys do nothing. Escape or its button gives up the sentence.
+  await page.evaluate(() => {
+    const w = window as any
+    w.veils = []
+    const veil = document.querySelector("#veil")!
+    new MutationObserver(() => {
+      if (!veil.hasAttribute("data-on")) return
+      const box = document.querySelector('nav [data-action="chat"]')!.getBoundingClientRect()
+      const key = (name: string) => !document.querySelector("#lesson-text")!.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }))
+      w.veils.push({
+        covers: document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === veil,
+        text: veil.querySelector(".interpreting")!.textContent,
+        bars: veil.querySelector("i")!.getAnimations().length,
+        blocked: key("a"),
+        exit: getComputedStyle(veil.querySelector(".btn")!).visibility,
+      })
+      if (w.gives === "key") key("Escape")
+      if (w.gives === "button") veil.querySelector<HTMLElement>(".btn")!.click()
+    }).observe(veil, { attributes: true })
+  })
+  await field.fill("")
+  await field.blur()
+  await say(nice)
+  await heard(nice)
+  const veiled = { covers: true, text: "Deine Worte werden erkannt…", bars: 1, blocked: true, exit: "hidden" }
+  assert.deepEqual(await page.evaluate(() => (window as any).veils), [veiled])
+  await page.waitForSelector("#veil", { state: "hidden" })
+  for (const [i, way] of ["key", "button"].entries()) {
+    await page.evaluate((way) => ((window as any).gives = way), way)
+    await say(nice)
+    await page.waitForFunction((count) => (window as any).veils.length === count, i + 2)
+    await page.waitForSelector("#veil", { state: "hidden" })
+    await page.waitForTimeout(1500)
+  }
+  // The earlier sentence still waits, and the microphone goes on listening.
+  assert.equal(plain(await field.inputValue()), plain(nice))
+  await page.evaluate(() => ((window as any).gives = ""))
+  await field.evaluate((e) => (e as HTMLInputElement).setSelectionRange(5, 5))
+  await field.focus()
+  await say(nice)
+  await heard("Очень Очень приятно приятно")
+  await page.evaluate(() => ((window as any).veils = []))
   // The microphone switched off in the middle of a sentence ends it. Its text still arrives.
   await field.blur()
   const speaking = say(nice)
@@ -275,7 +317,7 @@ await run("lessons", {}, async ({ page, url, click, choose, quiet, rehearse, say
   await field.press("Enter")
   await page.waitForSelector('[data-action="take-0"]')
   assert.equal(plain((await said(0))!), plain(nice))
-  assert.equal(await page.locator(".interpreting").count(), 0)
+  assert.equal(await page.locator("#panel .interpreting").count(), 0)
   // It is also there below a suggestion that the learner reads from the field. A tap into the field does not interrupt the sentence.
   await page.waitForSelector(".suggestion .offer-take:not([disabled])")
   await page.locator(".suggestion .offer-take").click()

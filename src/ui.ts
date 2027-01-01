@@ -378,6 +378,13 @@ function placeholder(idle: string) {
     : t("Speak. Your sentence appears here…")
 }
 /** From the first spoken sound until the text is final. */
+/** Covers the page while the finished recording becomes text. Nothing else can be pressed then, and the learner sees that the app is at work. */
+export function veil() {
+  const cover = document.getElementById("veil")!
+  if (cover.hasAttribute("data-on") === s.checking) return
+  if (s.checking) set("#veil", `<div>${interpreting()}</div>${btn("give-up", icon("X") + t("Cancel"), "outline")}`)
+  cover.toggleAttribute("data-on", s.checking)
+}
 const interpreting = () =>
   `<span class="interpreting"><span class="interpreting-bars" aria-hidden="true">${"<i></i>".repeat(5)}</span>${t("Interpreting your words…")}</span>`
 /** The message field. The animation stands in it while it is empty, and below it otherwise: the learner may read a suggestion from it. */
@@ -621,6 +628,7 @@ function volumeControl() {
   return `<div id="volume-control">${button}${slider}</div>`
 }
 export function stage() {
+  veil()
   const name = tutorName(s.teacher)
   const place = document.getElementById("stage")!
   place.setAttribute("aria-label", name + t(", teacher"))
@@ -1610,6 +1618,7 @@ export function afterChange(run: () => void) {
 }
 export function panel() {
   queueMicrotask(drawn)
+  veil()
   const views: Record<Page, () => View> = { alphabet, lessons: lines, chat, vocab, exercises, tests }
   // The tabs of the alphabet and the list of all cards have a body of their own below the same head.
   const part = s.page === "alphabet" ? s.tab : s.page === "exercises" ? (s.sheet ? "sheet" : s.part) : s.page === "tests" ? (s.test ? (s.test.result ? "result" : "test") : "") : s.page === "vocab" && s.all ? "list" : ""

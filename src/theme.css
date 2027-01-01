@@ -2283,6 +2283,65 @@ form:has(#message:focus, #lesson-text:focus, #abc-text:focus, .keys-float :focus
     }
   }
 }
+/* Over the whole page while a recording becomes text. It blocks at once, but only shows after a moment, so that quick results do not flash. */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  background: rgb(247 248 252 / 0.8);
+  cursor: progress;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    visibility 0s 0.2s;
+}
+#veil:not([data-on]) {
+  pointer-events: none;
+}
+#veil[data-on] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.2s 0.12s;
+}
+#veil > div {
+  background: var(--card);
+  border-radius: 28px;
+  box-shadow: 0 18px 50px rgb(40 32 67 / 0.18);
+  padding: 30px 38px 26px;
+}
+#veil .interpreting {
+  flex-direction: column;
+  gap: 18px;
+  font-size: 16px;
+}
+#veil .interpreting-bars {
+  height: 64px;
+  gap: 8px;
+}
+#veil .interpreting-bars i {
+  width: 9px;
+  border-radius: 5px;
+}
+/* A way out if it takes long. */
+#veil .btn {
+  position: absolute;
+  top: calc(50% + 105px);
+  justify-self: center;
+  visibility: hidden;
+}
+#veil[data-on] .btn {
+  visibility: visible;
+  animation: veil-exit 0.3s 4s backwards;
+}
+@keyframes veil-exit {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
 #draft-hint {
   color: var(--muted-foreground);
   font-size: 13px;

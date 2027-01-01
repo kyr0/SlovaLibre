@@ -47,6 +47,7 @@ import { df$ } from "defuss-query"
 import {
   s,
   stage,
+  veil,
   render,
   heading,
   panel,
@@ -213,6 +214,7 @@ function stop() {
   }
   asked = undefined
   sendsHeard = s.checking = false
+  veil()
   job.abort()
   spoken = undefined
   queued = Promise.resolve()
@@ -412,8 +414,9 @@ let before: Draft & { dictated: boolean; recording?: Int16Array[] } = { text: ""
  * It appears at the cursor. If the learner is not in the field, a new sentence replaces the one that waits there.
  */
 function dictate(text: string) {
+  s.checking = false
   const field = messageField()
-  if (!field) return
+  if (!field) return veil()
   text = text.trim()
   // Text that the learner typed stays theirs, also with spoken words in it.
   const typed = !before.dictated && !!before.text.trim()
@@ -439,7 +442,6 @@ function dictate(text: string) {
     stopListening()
     nav()
   }
-  s.checking = false
   stage()
   panel()
   if (text) field.setSelectionRange(next.cursor, next.cursor)
@@ -794,8 +796,10 @@ async function listenForWord() {
           s.checking = true
           panel()
           const text = await listener.run(frames, signal, (text) => spokenWords(text).length > 0)
+          // The learner gave up on this word.
+          if (signal.aborted || !s.checking) return
           s.checking = false
-          if (!signal.aborted) score(text, true)
+          score(text, true)
         },
         onError: fail,
       },
@@ -1083,6 +1087,25 @@ function sendWhenHeard() {
   sendsHeard = true
   if (s.recording) endSentence?.()
 }
+/** The learner does not want to wait for the text any longer. The microphone stays as it is. */
+function giveUp() {
+  clearPractice()
+  showMic()
+}
+// The veil stops the pointer only. Enter in a message field still sends the text as soon as it is there.
+for (const type of ["keydown", "beforeinput"])
+  window.addEventListener(
+    type,
+    (event) => {
+      const { key, metaKey, ctrlKey, altKey } = event as KeyboardEvent
+      if (!s.checking || metaKey || ctrlKey || altKey) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      if (key === "Escape") giveUp()
+      else if (key === "Enter" && messageField()) sendWhenHeard()
+    },
+    true,
+  )
 /** Listen for replies in chat and lessons, and for the answer of a card. */
 async function listenForSpeech() {
   const inTest = s.page === "tests"
@@ -1873,6 +1896,9 @@ async function action(button: HTMLButtonElement) {
       break
     case "mic":
       toggleMic()
+      break
+    case "give-up":
+      giveUp()
       break
     case "speak-again":
       clearPractice()
