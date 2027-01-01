@@ -92,8 +92,9 @@ const styles = [
   "session",
   "form",
 ]
+// Where the system asks for more contrast, as on some Android phones, the library draws thick dark borders around every button. The app looks the same everywhere instead.
 const css = async (names: string[]) =>
-  (await Promise.all(names.map((name) => Bun.file(base + (name === "core" ? "" : name + "/") + name + ".min.css").text()))).join("\n")
+  (await Promise.all(names.map((name) => Bun.file(base + (name === "core" ? "" : name + "/") + name + ".min.css").text()))).join("\n").replaceAll(/\(prefers-contrast:\s*more\)/g, "not all")
 await Bun.write(dest + "/components.css", await css(styles))
 const sheetStyles = (await readdir(base)).filter((name) => /^(?:worksheet|workbook|ws-.+)$/.test(name)).sort()
 await Bun.write(dest + "/worksheets.css", (await css(sheetStyles)) + "\n" + (await Bun.file("src/exercises.css").text()))

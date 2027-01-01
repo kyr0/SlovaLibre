@@ -43,18 +43,13 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/segment.py learn=none: compared by checksum after two builds
 2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/pack.ts learn=none: tsc covers tutor_models
 2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/README.md, Proportions learn=none: a statement about measurements, only a reader can judge it
-2027-01-01T00:45:03Z s=8db47078 FINDING public/avatar/de, public/avatar/en learn=test: test/tutors.test.ts
 2027-01-01T00:45:03Z s=8db47078 FINDING plans/multilang.md, step 7 learn=none: a plan, no code depends on it
-2027-01-01T01:05:20Z s=8db47078 DONE fp=ae11c502846a cov=86.5% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+27)
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/head.py:eyes learn=none: a matter of looks, README.md names the poses to look at
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/lips.py:reshape learn=none: a matter of looks, seen in pictures of speech in the app
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/lips.py:close learn=none: seen in pictures of closed and open mouths of all four
 2027-01-01T01:05:20Z s=8db47078 FINDING tutor_models/head.py:lower_jaw learn=none: seen in pictures of speech in the app
-2027-01-01T01:54:04Z s=8db47078 DONE fp=a5b72343615c cov=89.3% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+160)
 2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts:explainIn learn=none: tried in Chromium, WebKit and Firefox with a slow file
-2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts, last lines learn=test: scripts/e2e/lessons.ts searches for an English word
 2027-01-01T01:54:04Z s=8db47078 FINDING src/app.ts:keydown learn=none: one condition, no French keyboard to test with
-2027-01-01T01:54:04Z s=8db47078 FINDING src/courses/ru/told/de.ts learn=test: test/languages.test.ts looks up every explanation
 2027-01-01T01:54:04Z s=8db47078 FINDING src/exercises/sheet.ts:hunt learn=test: test/languages.test.ts
 2027-01-01T01:54:04Z s=8db47078 FINDING src/stored.ts, src/progress.ts learn=test: test/languages.test.ts with test/fixtures/ru-ids.txt, test/backup.test.ts
 2027-01-01T01:54:04Z s=8db47078 FINDING src/start.ts learn=none: 16 starts in WebKit and 16 in Firefox, CI has Chromium only
@@ -106,3 +101,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T08:20:04Z s=8db47078 FINDING src/local/translate.ts, src/learning/idioms.ts learn=test: test/idioms.test.ts checks the parts, scripts/e2e/talk.ts looks for the literal form in Russian
 2027-01-01T08:20:04Z s=8db47078 FINDING src/courses/de/chat.ts, informal learn=test: test/idioms.test.ts, with questions such as Möchten Sie Kaffee haben? that must keep their last verb
 2027-01-01T08:20:04Z s=8db47078 FINDING src/courses/de/target.ts, byWoman learn=test: test/idioms.test.ts
+2027-01-01T17:41:41Z s=8db47078 DONE fp=fb16016f38fa cov=88.5% paths=ARCH.md,src/local/habits.ts,src/local/kartoffel/normalize.ts,src/local/names.ts(+1)
+2027-01-01T17:41:41Z s=8db47078 FINDING src/local/habits.ts, src/local/names.ts learn=test: test/names.test.ts runs the text rules of the voice library itself
+2027-01-01T17:41:41Z s=8db47078 FINDING src/local/kartoffel/normalize.ts learn=test: test/names.test.ts
+2027-01-01T17:57:37Z s=8db47078 DONE fp=1851e9818ac8 cov=88.5% paths=ARCH.md,scripts/build.ts,scripts/e2e/alphabet.ts,src/local/habits.ts(+3)
+2027-01-01T17:57:37Z s=8db47078 FINDING scripts/build.ts learn=test: scripts/e2e/alphabet.ts compares the borders of all visible buttons with and without that request

@@ -3,6 +3,7 @@ import abbreviationTable from "../../../vendor/kartoffel/tables/abbreviations.tx
 import chatTable from "../../../vendor/kartoffel/tables/chat.txt" with { type: "text" }
 import endingTable from "../../../vendor/kartoffel/tables/endings.txt" with { type: "text" }
 import unitTable from "../../../vendor/kartoffel/tables/units.txt" with { type: "text" }
+import { endingIn } from "../names"
 import { cardinal, decimal, ordinal, whole, year } from "./numbers"
 import { marks } from "./phones"
 import { rows } from "./tables"
@@ -162,7 +163,8 @@ const rules: Rule[] = [
       return unit ? measured(g, unit.one, unit.many) : match
     },
   ],
-  [exact`\b(?<short>[A-Za-zÄÖÜäöüß]{2,5})\.(?=\s+[A-Za-zÄÖÜäöüß0-9]|\s*[,;:!?\)]|$)`, ({ short }, match) => abbreviations.get(short.toLowerCase()) ?? match],
+  // "Ihr Hund heißt Max." is no "maximal".
+  [exact`\b(?!${endingIn("Max|Min|Jan")})(?<short>[A-Za-zÄÖÜäöüß]{2,5})\.(?=\s+[A-Za-zÄÖÜäöüß0-9]|\s*[,;:!?\)]|$)`, ({ short }, match) => abbreviations.get(short.toLowerCase()) ?? match],
   // Ranges, ordinals and years
   [exact`\b(?<a>\d{1,4})\s*[\-—]\s*(?<b>\d{1,4})\b`, ({ a, b }) => `${near(a, 2099)} bis ${near(b, 2099)}`],
   [

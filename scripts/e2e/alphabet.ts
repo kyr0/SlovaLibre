@@ -8,6 +8,13 @@ await run("alphabet", {}, async ({ page, url, find, click, choose, quiet, rehear
   // The app starts with the basics.
   await page.waitForSelector("#abc")
   assert.equal(await page.locator("nav [aria-current=page]").innerText(), "Basics")
+  // A phone with more contrast in its settings shows the same buttons, without thick dark borders.
+  const borders = () => page.locator(".btn:visible").evaluateAll((buttons) => buttons.map((button) => getComputedStyle(button).border))
+  const usual = await borders()
+  assert.ok(usual.length > 20)
+  await page.emulateMedia({ contrast: "more" })
+  assert.deepEqual(await borders(), usual)
+  await page.emulateMedia({ contrast: null })
   await choose("de")
   // Hear a word, type it, say it without another tap, and stop counting after three a day.
   assert.equal(await page.locator("#abc tbody tr").count(), 33)
