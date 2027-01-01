@@ -1,5 +1,7 @@
 import { loadLfm, type Message } from "../../src/local/lfm"
-import { briefing, englishReply, knownTranslation, learnerPart, replyTokens, type Turn } from "../../src/local/tutor"
+import { briefing, englishReply, knownTranslation, learnerPart, replyTokens, Tutor, type Turn } from "../../src/local/tutor"
+import { interpreter } from "../../src/local/translate"
+import { loadTexts } from "../../src/i18n"
 import { usableAnswer } from "../../src/learning/followup"
 import type { Teacher } from "../../src/learning/dialogue"
 import { rules, type Level } from "../../src/learning/level"
@@ -27,4 +29,23 @@ export async function talk(talks: string[][], teacher: Teacher, level: Level) {
   engine.dispose()
   return results
 }
-;(globalThis as any).talk = talk
+/** The whole tutor of a course whose language the model speaks itself. This browser has no translator. */
+export async function speak(talks: string[][], teacher: Teacher, level: Level) {
+  const { signal } = new AbortController()
+  // The names of the tutors, as the app loads them before the model.
+  await loadTexts("en")
+  const tutor = new Tutor(await loadLfm({ signal, onProgress() {}, onDeviceLost() {} }))
+  const help = await interpreter("ru")
+  const results: { user: string; reply: string }[] = []
+  for (const lines of talks) {
+    const history: Turn[] = []
+    for (const user of lines) {
+      const { reply } = await tutor.reply(history, user, teacher, undefined, signal, () => {}, help, "m", level)
+      history.push({ user, reply, teacher, complete: true })
+      results.push({ user, reply })
+    }
+  }
+  await tutor.dispose()
+  return results
+}
+Object.assign(globalThis, { talk, speak })

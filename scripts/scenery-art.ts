@@ -28,8 +28,8 @@ export const oval = (x: number, y: number, rx: number, ry: number, fill: string,
 export const at = (x: number, y: number, size: number, body: string, flip = false) =>
   `<g transform="translate(${n(x)} ${n(y)}) scale(${flip ? -size : size} ${size})">${body}</g>`
 export const faded = (opacity: number, body: string) => `<g opacity="${opacity}">${body}</g>`
-const times = (count: number, make: (i: number) => string) => Array.from({ length: count }, (_, i) => make(i)).join("")
-const dark = (body: string, opacity = 0.13) => `<g fill="#1a1440" opacity="${opacity}">${body}</g>`
+export const times = (count: number, make: (i: number) => string) => Array.from({ length: count }, (_, i) => make(i)).join("")
+export const dark = (body: string, opacity = 0.13) => `<g fill="#1a1440" opacity="${opacity}">${body}</g>`
 
 let defs: string[] = []
 /** The gradients and clips that the parts asked for since the last call. */
@@ -47,7 +47,7 @@ export const fade = (stops: [number, string, number?][], across = false) =>
   `url(#${define("linearGradient", across ? "" : 'x2="0" y2="1"', stops.map(([at, color, alpha]) => `<stop offset="${at}" stop-color="${color}"${alpha === undefined ? "" : ` stop-opacity="${alpha}"`}/>`).join(""))})`
 export const shine = (color: string, alpha = 1) =>
   `url(#${define("radialGradient", "", `<stop stop-color="${color}" stop-opacity="${alpha}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/>`)})`
-const clipped = (shape: string, body: string) => `<g clip-path="url(#${define("clipPath", "", `<path d="${shape}"/>`)})">${body}</g>`
+export const clipped = (shape: string, body: string) => `<g clip-path="url(#${define("clipPath", "", `<path d="${shape}"/>`)})">${body}</g>`
 
 // ---- Sky
 
@@ -149,15 +149,15 @@ export function onion(w: number, { color, second = "#fff", pattern, top = 0.42 }
     + path(d`M${-w * 0.36} ${-w * 0.26}C${-w * 0.46} ${-w * 0.46} ${-w * 0.38} ${-w * 0.66} ${-w * 0.22} ${-w * 0.78}C${-w * 0.32} ${-w * 0.6} ${-w * 0.34} ${-w * 0.42} ${-w * 0.27} ${-w * 0.24}Z`, "#fff", 'opacity=".5"')
 }
 export const star = (r: number, color: string) => path("M" + times(10, (i) => { const a = (i * Math.PI) / 5 - Math.PI / 2, q = i % 2 ? r * 0.42 : r; return `${i ? "L" : ""}${n(Math.cos(a) * q)} ${n(Math.sin(a) * q)}` }) + "Z", color)
-const arch = (x: number, y: number, w: number, h: number) => d`M${x - w / 2} ${y}V${y - h + w / 2}A${w / 2} ${w / 2} 0 0 1 ${x + w / 2} ${y - h + w / 2}V${y}Z`
-const arches = (count: number, w: number, y: number, width: number, h: number, color: string) => path(times(count, (i) => arch(-w / 2 + ((i + 0.5) * w) / count, y, width, h)), color)
+export const arch = (x: number, y: number, w: number, h: number) => d`M${x - w / 2} ${y}V${y - h + w / 2}A${w / 2} ${w / 2} 0 0 1 ${x + w / 2} ${y - h + w / 2}V${y}Z`
+export const arches = (count: number, w: number, y: number, width: number, h: number, color: string) => path(times(count, (i) => arch(-w / 2 + ((i + 0.5) * w) / count, y, width, h)), color)
 /** A round or square tower body with a shaded side, a cornice and windows. */
-const body = (w: number, h: number, color: string, trim = "#fff", windows = 0) =>
+export const body = (w: number, h: number, color: string, trim = "#fff", windows = 0) =>
   box(-w / 2, -h, w, h, color) + dark(box(w * 0.14, -h, w * 0.36, h, "").replace(' fill=""', "")) + (windows ? arches(windows, w * 0.94, -h * 0.28, (w / windows) * 0.34, h * 0.44, "#3a3560") : "") + box(-w * 0.55, -h - w * 0.05, w * 1.1, w * 0.09, trim, 2)
-const lift = (y: number, content: string) => at(0, y, 1, content)
+export const lift = (y: number, content: string) => at(0, y, 1, content)
 const drum = (x: number, w: number, h: number, wall: string, dome: Dome & { size?: number }, trim = "#fff") => at(x, 0, 1, body(w, h, wall, trim, w > 44 ? 2 : 1) + lift(-h - w * 0.06, onion(w * (dome.size ?? 1.12), dome)))
 const kokoshniks = (w: number, y: number, count: number, color: string, edge: string) => times(count, (i) => { const s = w / count, x = -w / 2 + i * s; return path(d`M${x} ${y}Q${x} ${y - s * 0.6} ${x + s / 2} ${y - s * 0.95}Q${x + s} ${y - s * 0.6} ${x + s} ${y}Z`, color, `stroke="${edge}" stroke-width="${n(s * 0.1)}"`) })
-const tent = (w: number, h: number, color: string, top = 0.12) => path(d`M${-w / 2} 0L${(-w / 2) * top} ${-h}H${(w / 2) * top}L${w / 2} 0Z`, color) + dark(`<path d="${d`M${w * 0.1} 0L${w * 0.01} ${-h}H${(w / 2) * top}L${w / 2} 0Z`}"/>`, 0.18)
+export const tent = (w: number, h: number, color: string, top = 0.12) => path(d`M${-w / 2} 0L${(-w / 2) * top} ${-h}H${(w / 2) * top}L${w / 2} 0Z`, color) + dark(`<path d="${d`M${w * 0.1} 0L${w * 0.01} ${-h}H${(w / 2) * top}L${w / 2} 0Z`}"/>`, 0.18)
 
 export function basil() {
   const brick = "#c8523e", trim = "#fff4e2"
@@ -183,7 +183,7 @@ export const university = () => {
   const spire = (x: number, y: number, s: number) => at(x, y, s, box(-15, -26, 30, 26, stone) + path("M-13-26L0-120L13-26Z", "#d9b45c") + lift(-128, star(9, "#e8b838")))
   return block(-215, 90, 150) + block(215, 90, 150) + spire(-215, -154, 0.7) + spire(215, -154, 0.7) + block(-120, 110, 250) + block(120, 110, 250) + spire(-132, -256, 0.8) + spire(132, -256, 0.8) + block(0, 150, 390) + lift(-396, body(112, 66, stone, trim) + lift(-68, body(74, 58, stone, trim) + lift(-60, body(44, 36, stone, trim) + path("M-17-38L0-190L17-38Z", "#d9b45c") + lift(-200, star(16, "#e8b838"))))) + box(-280, -26, 560, 26, trim)
 }
-const glass = (w: number, h: number, color: string, top = 0) => {
+export const glass = (w: number, h: number, color: string, top = 0) => {
   const shape = d`M${-w / 2} 0V${-h + top}L${w / 2} ${-h}V0Z`
   return path(shape, color) + clipped(shape, faded(0.4, times(Math.floor(h / 17), (i) => line(d`M${-w / 2} ${-i * 17}H${w / 2}`, "#fff", 2.4)) + times(Math.floor(w / 19), (i) => line(d`M${-w / 2 + i * 19} 0V${-h}`, "#fff", 1.6)))) + dark(`<path d="${d`M${w * 0.16} 0V${-h + top * 0.34}L${w / 2} ${-h}V0Z`}"/>`, 0.17)
 }
@@ -332,3 +332,18 @@ export const balalaika = () => path("M0-250L104 0Q0 26-104 0Z", "#d98a3d") + pat
 export const sleigh = () => path("M-120-40Q-150-130-110-150Q-100-90-40-84H70Q110-84 120-120L132-110Q126-40 70-34H-70Z", "#c23f3a") + line("M-112-128Q-96-72-34-68H76", "#f0c25c", 6) + line("M-130 0H110Q160 0 164-46M-70-34V0M50-34V0", "#6b3a24", 9)
 export const sputnik = () => line("M-20 10L-190 80M-16 20L-160 130M-20-6L-196 10M-18 4L-190 44", "#8f9ab8", 5) + oval(0, 0, 40, 40, "#dfe5f2") + dark('<path d="M10-38A40 40 0 0 1-20 34A44 44 0 0 0 10-38Z"/>', 0.2) + oval(-14, -14, 10, 8, "#fff")
 export const bee = () => `<g transform="rotate(-12)">` + oval(-6, -20, 15, 22, "#fff", 'opacity=".75"') + oval(12, -20, 12, 19, "#fff", 'opacity=".75"') + oval(0, 0, 28, 18, "#ffc933") + path("M-10-17Q-16 0-10 17L-2 18Q-8 0-2-18ZM8-17Q2 0 8 17L15 15Q10 0 15-15Z", "#3a2f3a") + oval(25, -2, 9, 9, "#3a2f3a") + "</g>"
+const twemoji: Record<string, string> = {}
+for (const code of "1f405 1f9ad 1f9a2 1f40e 1f42b 1f43f 1f42c 1f994 1f407 1f411 1facf 1f415 1f408 1f413 1f404 1f40f 1f986 1f968 2615 1f370 1f337 1f9ac 1f9a9 1f422 1f985 1f99d 1fad6 1f388 1f335 1f40b".split(" "))
+  twemoji[code] = (await Bun.file(`node_modules/@twemoji/svg/${code}.svg`).text()).replace(/^[\s\S]*?<svg[^>]*>|<\/svg>\s*$/g, "")
+/** An animal or thing of Twemoji, `width` wide, standing on its baseline. */
+export const emoji = (x: number, y: number, width: number, code: string, flip = false) => at(x, y, width / 36, `<g transform="translate(-18 -34.5)">${twemoji[code]!}</g>`, flip)
+
+/** The colors of trees and far houses. */
+export const green = ["#4f9a72", "#3f8a68", "#5fab7c"], pine = ["#3f7d6e", "#4d8d78", "#35705f"], cold = ["#6f9fb4", "#5d8fa8", "#82afc0"]
+export const blocks = ["#c3cdec", "#b4c0e6", "#d3d6ee", "#e3d5e4"]
+export const birches = (roll: Dice, list: [number, number, number][], leaf?: string) => list.map(([x, y, h]) => at(x, y, 1, birch(h, leaf, roll))).join("")
+export const firs = (list: [number, number, number][], colors: string[], snow = false) => list.map(([x, y, h], i) => at(x, y, 1, fir(h, colors[i % colors.length]!, snow))).join("")
+
+export type Sky = "day" | "dawn" | "sunset" | "white" | "winter" | "autumn" | "polar"
+/** A scenery: what its file says to screen readers, the sky and the drawing. */
+export type Scenes = Record<string, [name: string, sky: Sky, draw: (roll: Dice) => string]>

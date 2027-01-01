@@ -1,13 +1,15 @@
 /**
  * Look for mistakes in a course: words without a card, missing meanings and pictures, worksheets and tests that reject their own answer.
- * Usage: bun scripts/check-course.ts <language>
+ * Usage: bun scripts/check-course.ts <language> [part…]
+ * A part is words, files, letters, a1, a2, b1, b2 or tests. Without one it checks everything.
  * Each problem is one line. Without any the program ends with 0.
  */
 import "./bun-version"
 import { existsSync } from "node:fs"
 import { choose } from "./course"
 
-const language = Bun.argv[2] ?? "ru"
+const [language = "ru", ...only] = Bun.argv.slice(2)
+const wanted = (part: string) => !only.length || only.includes(part)
 choose(language)
 const { course, from, script } = await import("../src/courses/chosen")
 if (course.language !== language) throw Error("No such course: " + language)
@@ -27,6 +29,7 @@ const { praises } = await import("../src/learning/praise")
 const { target, tokens, spokenForm } = await import("../src/learning/token")
 const { annotate } = await import("../src/learning/notes")
 
+if (wanted("words")) {
 // Words
 check(lessons.length === 136 && highlights.length === 6 * 136, `words: ${highlights.length} words to learn with the dialogues`)
 const spelled = new Map<string, string>()
@@ -69,12 +72,37 @@ function cardOfWinner() {
   return words.some((word) => word.text === course.winner)
 }
 
+}
+
+if (wanted("files")) {
+  const { praiseClip } = await import("../src/learning/praise")
+  const { meaning: looked, readDictionary } = await import("../src/learning/dictionary")
+  const { sceneries } = await import("../src/sceneries")
+  const files = [
+    `dictionary/${language}.dict`,
+    ...(["f", "m"] as const).flatMap((teacher) => [`avatar/${course.tutors[teacher].files}.glb.br`, `avatar/${course.tutors[teacher].files}.webp.br`, ...praises.map((praise) => praiseClip(praise, teacher))]),
+    ...(sceneries[language] ?? []).map((name) => `scenery/${name}.svg`),
+  ]
+  check((sceneries[language]?.length ?? 0) >= 20, `files: only ${sceneries[language]?.length ?? 0} sceneries`)
+  const missing = files.filter((file) => !existsSync("public/" + file))
+  for (const file of missing) check(false, `files: public/${file} is missing`)
+  if (!missing.includes(files[0]!)) {
+    // The dialogues contain everyday words in many forms, so they show whether the dictionary fits.
+    const source = readDictionary(new TextDecoder().decode(Bun.gunzipSync(await Bun.file("public/" + files[0]).bytes())))
+    const used = [...new Set(phrases.flatMap(({ text }) => tokens(text)))].filter((word) => target.knows(word))
+    for (const lang of from) {
+      const unknown = used.filter((word) => !looked(word, lang, source))
+      check(unknown.length < used.length / 10, `files: the dictionary lacks ${unknown.length} of ${used.length} words in ${lang}, such as ${unknown.slice(0, 20).join(", ")}`)
+    }
+  }
+}
+
 // Worksheets
 const { exercises, frontPage, onScreen, parts } = await import("../src/exercises")
 check(parts.map(({ level }) => level).join() === "A0,A1,A2,B1,B2", "worksheets: the levels are not A0 to B2")
-for (const { level, sheets } of parts) check(sheets.length >= 25, `worksheets: ${level} has only ${sheets.length} sheets`)
+for (const { id, level, sheets } of parts) if (wanted(id)) check(sheets.length >= 25, `worksheets: ${level} has only ${sheets.length} sheets`)
 check(new Set(exercises.map(({ id }) => id)).size === exercises.length, "worksheets: two sheets have the same ID")
-for (const sheet of exercises)
+for (const sheet of parts.flatMap(({ id, sheets }) => (wanted(id) ? sheets : [])))
   for (const lang of from) {
     let html: string
     try {
@@ -99,13 +127,13 @@ for (const sheet of exercises)
     }
     for (const [, file] of html.matchAll(/(?:src|href)="(pictures[^"]+)"/g)) check(existsSync("public/" + file), `worksheets: ${sheet.id}: no picture ${file}`)
   }
-for (const lang of from) check(!frontPage(exercises, lang).includes("undefined"), "worksheets: the title page shows undefined")
+if (!only.length) for (const lang of from) check(!frontPage(exercises, lang).includes("undefined"), "worksheets: the title page shows undefined")
 
 // Tests
 const { questionsOf } = await import("../src/tests/questions")
 const { levelIds } = await import("../src/tests/results")
 const fields = { words: 3, listen: 4, reply: 4, say: 4, gap: 2, form: 3, order: 2, text: 5 }
-for (const [level, kinds] of Object.entries(course.bank.levels))
+for (const [level, kinds] of wanted("tests") ? Object.entries(course.bank.levels) : [])
   for (const [kind, text] of Object.entries(kinds))
     for (const row of text.trim().split("\n")) {
       const parts = row.split("|")
@@ -114,7 +142,7 @@ for (const [level, kinds] of Object.entries(course.bank.levels))
       if (kind === "gap" || kind === "form") check(parts[0].match(/\{[^{}]+\}/g)?.length === 1, `tests: ${level} ${kind} needs one gap: ${row}`)
     }
 const seen = new Set<string>()
-for (const level of levelIds)
+for (const level of wanted("tests") ? levelIds : [])
   for (let seed = 0; seed < 60; seed++) {
     const asked = questionsOf(level, seed * 7919)
     check(asked.length === 20 && new Set(asked.map(({ id }) => id)).size === 20, `tests: ${level} has ${asked.length} different questions instead of 20`)
@@ -129,5 +157,5 @@ for (const level of levelIds)
       if (shown) check(new Set(shown).size === shown.length, `tests: ${question.id} has two equal options: ${shown.join(" / ")}`)
     }
   }
-console.log(problems.slice(0, 200).join("\n") || `The course in ${t(languages[course.language].english, undefined, "en")} is complete.`)
+console.log(problems.slice(0, 200).join("\n") || `The course in ${t(languages[course.language].english, undefined, "en")} ${only.length ? `has no problems in ${only.join(", ")}` : "is complete"}.`)
 process.exit(problems.length ? 1 : 0)

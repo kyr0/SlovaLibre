@@ -46,7 +46,7 @@ export function instruction(teacher: Teacher, scene?: Lesson, english = false, l
       },
       ...exchanges(asked ? examples?.asked : examples?.said),
     ]
-  return [{ role: "system", content: chat.system(tutor, teacher, instruction, scene?.title) }, ...exchanges(chat.examples)]
+  return [{ role: "system", content: chat.system(tutor, teacher, instruction, scene?.title) }, ...exchanges(chat.examples(asked, level))]
 }
 
 // Never add translations, abandoned turns or learner-supplied template delimiters.
@@ -81,17 +81,24 @@ export function context(
   return messages
 }
 
+/** Stands before the first message in the English course. */
+const hello: Turn = { user: "Hi, how are you?", reply: "Fine, thanks! What are you doing today?", teacher: "f", complete: true }
+
 /**
  * What the English-speaking model gets: the instruction, the chat as far as it fits, and the new message.
  * The small model mixes up what it was told with its examples. Before a question about the learner it therefore hears the facts again.
  */
-export function briefing(past: Turn[], said: string, teacher: Teacher, scene: Lesson | undefined, level: Level, count: (messages: Message[]) => number) {
+export function briefing(earlier: Turn[], said: string, teacher: Teacher, scene: Lesson | undefined, level: Level, count: (messages: Message[]) => number) {
+  // VERIFIED: After an exchange of greetings 43 of 44 English answers ended with a question. Without one it was 4 of 7 at A1, with this prepared one 5 of 7.
+  const past = earlier.length || !chat.fluent ? earlier : [hello]
   const asked = said.includes("?")
   const facts = asked && /\b(?:I|me|my|mine|we|us|our)\b/iu.test(said) ? past.map(({ user }) => user).filter((text) => text && !text.includes("?") && !greeting.test(text)).slice(-6) : []
-  const nudge = asked ? undefined : rules(level).nudge
-  // The examples carry it too, so the model answers in their easy words.
-  const opening = instruction(teacher, scene, true, level, asked).map((message) => (nudge && message.role === "user" ? { ...message, content: `${message.content} ${nudge}` } : message))
-  return context(opening, past, [...facts, said, ...(nudge ? [nudge] : [])].join(" "), count)
+  return nudged(instruction(teacher, scene, true, level, asked), past, [...facts, said].join(" "), asked ? undefined : rules(level).nudge, count)
+}
+/** Ask for a question after each statement. The examples carry the request too, so the model answers in their easy words. */
+function nudged(opening: Message[], past: Turn[], said: string, nudge: string | undefined, count: (messages: Message[]) => number) {
+  const add = (text: string) => (nudge ? `${text} ${nudge}` : text)
+  return context(opening.map((message) => (message.role === "user" ? { ...message, content: add(message.content) } : message)), past, add(said), count)
 }
 
 /** The same chat from the other side. */
@@ -153,8 +160,11 @@ export function practiceReply(input: string, teacher: Teacher, scene?: Lesson) {
 
 const nameTag = (names: string[]) => new RegExp(`^\\s*(?:${names.join("|")}):\\s*`, "iu")
 const ownNames = nameTag(Object.values(teachers).map(({ name }) => name))
-/** What the voice can read of a text that the model is still writing. It revises all of it when a token splits a UTF-8 character. */
-export function speakable(raw: string) {
+/**
+ * What the voice can read of a text that the model is still writing. It revises all of it when a token splits a UTF-8 character.
+ * `most` is the number of sentences, `longest` the number of words. A sentence that makes the answer too long stays away.
+ */
+export function speakable(raw: string, most = 2, longest = 16) {
   const text = raw
     .normalize("NFC")
     .replaceAll("\u0301", "")
@@ -163,14 +173,12 @@ export function speakable(raw: string) {
     .replace(ownNames, "")
     .trimStart()
   const valid = text.split(chat.foreign, 1)[0]
-  const finished = valid.match(/^[^.!?]+[.!?]+(?:[^.!?]+[.!?]+)?/u)?.[0] ?? ""
-  const end =
-    valid !== text ||
-    text.trim().split(/\s+/).length > 16 ||
-    text.length > 150 ||
-    /[.!?].+[.!?]/u.test(finished)
-  const line = end ? finished : valid
-  return { text: target.knows(line) && line.trim().split(/\s+/).length <= 16 ? line.trim() : "", end }
+  const count = (text: string) => text.trim().split(/\s+/).length
+  const finished = /^(?:[^.!?]+[.!?]+)*/u.exec(valid)![0].match(/[^.!?]+[.!?]+/gu)?.slice(0, most) ?? []
+  const end = valid !== text || count(text) > longest || text.length > longest * 9.4 || finished.length === most
+  while (finished.length > 1 && count(finished.join("")) > longest) finished.pop()
+  const line = end ? finished.join("") : valid
+  return { text: target.knows(line) && count(line) <= longest ? line.trim() : "", end }
 }
 
 const greeting = /^\s*(?:(?:hi|hey|hello|good (?:morning|afternoon|evening|day))(?: there| again|,? my friend)?[!.,]+\s*)+/iu
@@ -273,17 +281,14 @@ export class Tutor {
           return reply
         }
       }
-      const messages = context(
-        instruction(teacher, scene, false, level),
-        history,
-        input,
-        (m) => this.engine.encodePrompt(m).length,
-      )
+      const asked = input.includes("?")
+      const messages = nudged(instruction(teacher, scene, false, level, asked), history, input, asked || !chat.fluent ? undefined : rules(level).nudge, (m) => this.engine.encodePrompt(m).length)
       let reply = ""
       let interrupted = false
-      for await (const chunk of this.engine.generate(messages, { maxNewTokens: 64, signal })) {
+      const most = Math.max(2, rules(level).sentences)
+      for await (const chunk of this.engine.generate(messages, { maxNewTokens: chat.fluent ? replyTokens : 64, signal })) {
         signal.throwIfAborted()
-        const next = speakable(chunk.text)
+        const next = chat.fluent ? speakable(chunk.text, most, 12 * most) : speakable(chunk.text)
         const kept = beforeAnnouncement(next.text)
         if (kept !== undefined) {
           reply = kept

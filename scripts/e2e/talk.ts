@@ -20,10 +20,13 @@ await run("talk", { args: gpu }, async ({ page, url }) => {
     return { talk: false }
   }
   const built = await Bun.build({ entrypoints: ["scripts/e2e/talk-page.ts"], target: "browser" })
+  const script = await built.outputs[0].text()
   // The page allows scripts from a blob only.
-  await page.evaluate(async (script) => {
-    await import(URL.createObjectURL(new Blob([script], { type: "text/javascript" })))
-  }, await built.outputs[0].text())
+  const load = () =>
+    page.evaluate(async (script) => {
+      await import(URL.createObjectURL(new Blob([script], { type: "text/javascript" })))
+    }, script)
+  await load()
 
   // Every talk starts after the prepared greeting.
   const topics: [string, RegExp][] = [
@@ -62,4 +65,28 @@ await run("talk", { args: gpu }, async ({ page, url }) => {
   console.log(new Date().toISOString(), "INFO words per answer", JSON.stringify(words), "share of hard words", JSON.stringify(hard))
   assert(words.A1 < words.A2 && words.A2 < words.B2 && words.B1 < words.B2)
   assert(words.A1 < 7 && hard.A1 < 0.25 && hard.A1 < hard.B2)
+
+  // German and English are languages of the model, so there it answers without the translator.
+  const own = {
+    de: [["Ich habe einen Hund.", "Er heißt Rex."], ["Ich habe gestern einen Film gesehen.", "Er war lustig."], ["Ich arbeite zu viel."], ["Ich möchte Pizza essen."], ["Was hast du heute gegessen?"]],
+    en: [["I have a dog.", "His name is Rex."], ["I watched a movie yesterday.", "It was funny."], ["I work too much."], ["I want to eat pizza."], ["What did you eat today?"]],
+  }
+  for (const [language, talks] of Object.entries(own)) {
+    await page.evaluate((language) => localStorage.setItem("learning", language), language)
+    await page.reload()
+    await load()
+    const length: Record<string, number> = {}
+    for (const [teacher, level] of [["f", "A1"], ["m", "A2"], ["f", "B1"], ["m", "B2"]] as const) {
+      const all: { user: string; reply: string }[] = await page.evaluate(([talks, teacher, level]) => (window as any).speak(talks, teacher, level), [talks, teacher, level] as const)
+      for (const { user, reply } of all) {
+        console.log(new Date().toISOString(), "INFO", language, teacher, level, user, "→", reply)
+        assert(reply, user)
+        assert.doesNotMatch(reply, /[а-яё]/i)
+      }
+      assert(all.filter(({ reply }) => reply.endsWith("?")).length > all.length * 0.6, `${language} ${level}`)
+      length[level] = all.reduce((sum, { reply }) => sum + reply.split(" ").length, 0) / all.length
+    }
+    console.log(new Date().toISOString(), "INFO words per answer", language, JSON.stringify(length))
+    assert(length.A1 < length.B2 && length.A1 < 10)
+  }
 })

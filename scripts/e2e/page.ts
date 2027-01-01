@@ -23,6 +23,8 @@ type Options = {
   base?: string
   /** Chrome's own test microphone plays its file. Otherwise the test speaks with say(). */
   microphone?: boolean
+  /** The language of the browser. */
+  locale?: string
 }
 /** Check the words whose pictures are on view, from left to right: beside the level, on a phone above the conversation. The search needs a moment. */
 export async function shows(page: Page, ...words: string[]) {
@@ -73,7 +75,7 @@ export const solve = (sheet: Locator) =>
     for (const choice of root.querySelectorAll<HTMLElement>(".ws-choice[data-correct]")) choice.querySelector("input")!.click()
   })
 /** The built site in a new browser, with the real models and a microphone that the test speaks into. */
-export async function openSite({ args = ["--disable-webgl"], size = { width: 920, height: 730 }, base = "/", microphone = true }: Options = {}) {
+export async function openSite({ args = ["--disable-webgl"], size = { width: 920, height: 730 }, base = "/", microphone = true, locale = "en-US" }: Options = {}) {
   const site = serveSite({
     root: "dist",
     port: 0,
@@ -88,7 +90,7 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
     // Chrome's translator would first download its language packs.
     args: ["--use-fake-ui-for-media-stream", "--disable-features=TranslationAPI", ...args],
   })
-  const page = await browser.newPage({ viewport: size })
+  const page = await browser.newPage({ viewport: size, locale })
   page.setDefaultTimeout(30000)
   const faults: string[] = []
   page.on("pageerror", (error) => faults.push(error.message))

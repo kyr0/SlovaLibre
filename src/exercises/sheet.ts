@@ -178,7 +178,7 @@ const pickFor = (rows: string[], how: Text, variant: "syllable" | "words", colum
     const items = rows.map((row, i) => {
       const [word, list] = row.split(": ")
       const options = list.split(" ")
-      const right = options.find((option) => option === word) ?? options.find((option) => word.startsWith(option.toLowerCase()))
+      const right = options.find((option) => option === word) ?? options.find((option) => word.toLowerCase().startsWith(option.toLowerCase()))
       if (!right) throw Error("No right option in " + row)
       const choice = (option: string) =>
         `<label class="ws-choice" ${option === right ? "data-correct" : ""} ${variant === "syllable" ? 'data-variant="syllable"' : ""}><input type="radio" name="${place.id}-${i}"> ${own(option)} ${speaker(option, lang)}</label>`

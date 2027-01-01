@@ -1,4 +1,5 @@
-import type { Chat } from "../types"
+import { levels } from "../levels"
+import type { Chat, Exchange } from "../types"
 
 const good = "(?:gut|sehr gut|super|prima|toll|ganz gut|bestens|alles gut|alles klar|alles bestens|nicht schlecht|okay|ok)"
 const lead = "(?:(?:na|ja|danke|mir geht es|mir geht's|es geht mir|mir|also|auch|heute) )*"
@@ -29,20 +30,30 @@ export const informal = (text: string) =>
 /** Any letter that is not Latin. */
 const foreign = /(?=\p{L})\P{Script=Latin}/u
 
+/** A beginner hears short answers. Only A1 needs these: at B1 they made the answers shorter, and 5 of 11 lost their question. */
+const answers: Exchange[] = [
+  ["Was trinkst du?", "Ich trinke Tee, und du?"],
+  ["Hast du ein Auto?", "Nein, und du?"],
+  ["Was machst du jetzt?", "Ich lese ein Buch, und du?"],
+  ["Wo ist deine Katze?", "Sie ist zu Hause, und deine?"],
+]
+const questions: Exchange[] = [
+  ["Ich mag Suppe.", "Lecker, welche Suppe magst du?"],
+  ["Ich wohne in Rom.", "Schön, ist Rom groß?"],
+  ["Mir ist kalt.", "Oh nein, wo bist du?"],
+  ["Ich lerne Englisch.", "Gut, ist Englisch schwer?"],
+  ["Ich habe eine Schwester.", "Toll, wie alt ist sie?"],
+  ["Ich habe viel gearbeitet.", "Oh, bist du jetzt müde?"],
+  ["Ich habe eine Katze.", "Schön, ist die Katze groß?"],
+]
+/** Without a greeting before it, the model greets in every answer and repeats the learner. */
+const start: Exchange = ["Hallo, wie geht's?", "Gut, danke! Was machst du heute?"]
+
 export const chat: Chat = {
-  levels: {
-    A1: "Er lernt erst seit drei Tagen Deutsch. Schreib nur einen kurzen Satz mit einfachen Wörtern in der Gegenwart.",
-    A2: "Er lernt seit zwei Wochen Deutsch. Schreib höchstens zwei kurze Sätze mit ganz einfachen Wörtern. Einfache Vergangenheit und Zukunft sind erlaubt.",
-    B1: "Er lernt seit einem Monat Deutsch. Schreib höchstens zwei Sätze und nimm manchmal etwas schwerere Wörter.",
-    B2: "Er lernt seit drei Monaten Deutsch. Schreib lebendig und ausführlich, bis zu drei Sätze, mit interessanten Wörtern.",
-  },
-  system: ({ name }, gender, level, scene) =>
-    `Du bist ${name}, ${gender === "f" ? "eine Freundin" : "ein Freund"} aus Berlin. Antworte nur auf Deutsch und sag du. ${level}${scene ? ` Szene: ${scene}.` : ""}`,
-  examples: [
-    ["Magst du Musik?", "Ja, ich mag Musik. Und du?"],
-    ["Ich arbeite heute viel.", "Oh je! Ist es schwer?"],
-    ["Was trinkst du?", "Ich trinke Tee."],
-  ],
+  levels,
+  system: ({ name, about }, _, level, scene) => `You are ${name}, ${about}. You are having a normal chat with a friend.${scene ? ` The scene is: ${scene}.` : ""} ${level} Answer in German, then always end with a new question.`,
+  examples: (asked, level) => [...(level === "A1" ? (asked ? answers : questions) : []), start],
+  fluent: true,
   translate: {
     en: { instruction: "Translate German to English. Output only the translation.", example: ["Ich mag Tee.", "I like tea."], foreign },
   },

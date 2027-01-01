@@ -1076,7 +1076,7 @@ Morgen sammeln wir Unterschriften, machen Sie mit!
 Auf jeden Fall, mit so einer Entscheidung darf man sich nicht abfinden.
 
 view-quit | Kündigen oder bleiben?
-Ich denke immer öfter daran zu kündigen.
+Ich denke immer öfter daran, zu kündigen.
 Womit bist du am wenigsten zufrieden?
 Meine Arbeit wird nicht geschätzt, so sehr ich mich auch bemühe.
 Bevor du gehst, wäge das Für und Wider ab.
@@ -1087,7 +1087,7 @@ view-film | Ist das Buch besser?
 Findest du nicht, dass der Film das Buch verdorben hat?
 Das würde ich nicht sagen, es ist einfach ein anderer Blick darauf.
 Aber die Hauptfigur wurde doch völlig verändert!
-Dafür versteht das Publikum besser, warum er so handelt.
+Dafür versteht das Publikum besser, warum sie so handelt.
 Der Schluss hat mich trotzdem enttäuscht.
 Lies das letzte Kapitel noch einmal, dort gibt es einen Hinweis.
 

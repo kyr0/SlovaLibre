@@ -1,4 +1,7 @@
-/** Lines about the language, the country and the money of the course: in English, in Russian and in German. */
+/**
+ * Lines about the language, the country and the money of the course, and words that differ in American English:
+ * in English, in Russian and in German.
+ */
 const rows = `
 basic-speak | Do you speak English? | Ты говоришь по-английски? | Sprichst du Englisch?
 basic-speak-l0 | Do you speak English? | Ты говоришь по-английски? | Sprichst du Englisch?
@@ -27,6 +30,28 @@ trip-checkin-l1 | To London. Here’s my passport. | В Лондон. Вот м�
 trip-gate-l0 | Is this where we board the flight to London? | Здесь посадка на рейс в Лондон? | Geht es hier zum Flug nach London?
 view-climate-l5 | All right, you’ve convinced me: we’ll go to Boston by train! | Ладно, убедил: в Бостон поедем поездом! | Gut, du hast mich überzeugt: Nach Boston fahren wir mit dem Zug!
 view-languages-l5 | A few years, but now I can joke in English! | Несколько лет, зато теперь я шучу по-английски! | Ein paar Jahre, aber dafür mache ich jetzt Witze auf Englisch!
+kid-toilet | I need the bathroom | Мне нужно в туалет | Ich muss aufs Klo
+kid-toilet-l0 | Dad, I need the bathroom. | Пап, мне нужно в туалет. | Papa, ich muss aufs Klo.
+kid-toilet-l3 | There’s a bathroom over there. | Вон там туалет. | Da drüben ist eine Toilette.
+home-clean | Cleaning the apartment | Уборка квартиры | Die Wohnung putzen
+home-clean-l0 | Let’s clean the apartment. | Давай уберём квартиру. | Lass uns die Wohnung putzen.
+home-rubbish | Taking out the trash | Выносим мусор | Den Müll rausbringen
+home-rubbish-l0 | Will you take out the trash on your way out? | Вынесешь мусор по дороге? | Bringst du auf dem Weg nach draußen den Müll raus?
+food-lunch-l2 | How about the cafeteria? | Может, в столовую? | Wie wäre es mit der Kantine?
+food-checkout-l3 | Here’s a hundred. | Вот сто. | Hier sind hundert.
+food-bill | Asking for the check | Просим счёт | Nach der Rechnung fragen
+food-bill-l0 | Could we have the check, please? | Можно счёт, пожалуйста? | Die Rechnung, bitte.
+food-pizza-l4 | Five Peace Street, apartment three. | Улица Мира, дом пять, квартира три. | Friedensstraße fünf, Wohnung drei.
+food-courier-l5 | The third, we have an elevator. | На третий, у нас есть лифт. | In den dritten, wir haben einen Aufzug.
+town-work-l0 | Do you have a minute? | У тебя есть минутка? | Hast du kurz Zeit?
+life-flat | Renting an apartment | Аренда квартиры | Eine Wohnung mieten
+life-flat-l0 | The apartment is bright, but it’s on the first floor. | Квартира светлая, но на первом этаже. | Die Wohnung ist hell, liegt aber im Erdgeschoss.
+life-flat-l2 | Two thousand a month, plus a deposit. | Две тысячи в месяц, плюс залог. | Zweitausend im Monat, dazu kommt die Kaution.
+life-stress-l2 | Do you find time to rest on the weekend? | Вы успеваете отдыхать в выходные? | Haben Sie am Wochenende Zeit, sich zu erholen?
+view-mistake-l5 | In the future, tell me right away if something has hurt you. | Впредь говори сразу, если тебя что-то задело. | Sag es in Zukunft gleich, wenn dich etwas verletzt hat.
+view-park | Park or parking lot? | Парк или парковка? | Park oder Parkplatz?
+view-park-l0 | They’re going to build a parking lot in place of our park! | На месте нашего парка собираются строить парковку! | Anstelle unseres Parks soll ein Parkplatz gebaut werden!
+praise-marvellous | Marvelous! | Замечательно! | Hervorragend!
 `
 export const changes = Object.fromEntries(
   rows

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><desc>Adapted Twemoji graphics by Twitter and contributors, https://github.com/jdecked/twemoji, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/</desc>
+ <defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffcddc"/><stop offset="1" stop-color="#fff6ef"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity=".28"/></radialGradient>
+ <clipPath id="frame"><rect width="240" height="160" rx="22"/></clipPath>
+ </defs>
+ <g clip-path="url(#frame)">
+ <rect width="240" height="160" fill="url(#sky)"/>
+ <g transform="translate(240 0) scale(-1 1)">
+ <circle cx="198" cy="42" r="16" fill="#fffbdf" opacity=".8"/>
+ <path fill="#fff" opacity=".65" d="M-9 42Q-3 32 10 34C17 17 39 22 40 34Q54 31 58 42ZM184 56q3-9 13-7c3-14 21-14 24 0q7-2 12 7z"/>
+ <path fill="#edb5d7" opacity=".57" d="M-5 92Q31 56 79 102T196 99Q231 77 248 81V160H-5Z"/>
+ <path fill="#edb5d7" d="M-4 114Q37 92 116 119Q205 145 242 95V160H-4Z"/>
+ <path fill="#fff6ef" d="M-5 145Q107 91 250 137V163H-5Z"/>
+ <path fill="#c38abc" d="M-3 84Q20 91 29 136Q31 106 54 100Q54 129 36 144Q54 135 69 148L58 162H-3ZM240 102Q215 105 208 145Q201 125 183 130Q186 150 194 160H244Z"/>
+ <path fill="none" stroke="#fff" opacity=".53" stroke-width="2" stroke-linecap="round" d="M6 105Q17 121 23 162M44 118L26 158M231 117Q217 134 214 159M197 143L212 159"/>
+ <circle cx="31" cy="83" r="3" fill="#b96683" opacity=".65"/>
+ <path fill="white" transform="translate(42 60) scale(1.05)" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/><path fill="white" transform="translate(58 49) scale(0.56)" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/><path fill="white" transform="translate(185 87) scale(0.75)" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/>
+ </g>
+ <circle cx="120" cy="75" r="63" fill="url(#glow)"/>
+ <ellipse cx="120" cy="135" rx="49" ry="6" fill="#b96683" opacity=".24"/>
+ <g transform="translate(65 21) scale(3.05556)"><path fill="#3E721D" d="M28 27c-8 0-8 6-8 6V22h-4v11s0-6-8-6c-4 0-7-2-7-2s0 9 9 9h6s0 2 2 2 2-2 2-2h6c9 0 9-9 9-9s-3 2-7 2z"/><path fill="#FFAC33" d="M21.125 27.662c-.328 0-.651-.097-.927-.283l-2.323-1.575-2.322 1.575a1.667 1.667 0 0 1-1.358.226 1.647 1.647 0 0 1-1.06-.874l-1.225-2.527-2.797.204c-.04.002-.079.004-.119.004a1.656 1.656 0 0 1-1.651-1.772l.201-2.8-2.523-1.225a1.658 1.658 0 0 1-.648-2.418l1.573-2.323-1.573-2.322a1.65 1.65 0 0 1-.228-1.357 1.66 1.66 0 0 1 .876-1.06L7.544 7.91l-.201-2.797a1.656 1.656 0 0 1 1.77-1.771l2.797.201 1.225-2.523a1.66 1.66 0 0 1 2.418-.648l2.322 1.573L20.198.372a1.642 1.642 0 0 1 1.355-.228c.465.125.854.444 1.062.876l1.225 2.523 2.8-.201c.037-.003.078-.003.116-.003a1.655 1.655 0 0 1 1.652 1.774l-.204 2.797 2.527 1.225c.433.209.751.598.874 1.06.124.465.043.96-.227 1.357l-1.575 2.322 1.575 2.323c.269.398.351.892.227 1.356a1.649 1.649 0 0 1-.874 1.062l-2.527 1.225.204 2.8c.034.478-.143.946-.48 1.288a1.662 1.662 0 0 1-1.288.48l-2.8-.204-1.225 2.527a1.646 1.646 0 0 1-1.062.874 1.55 1.55 0 0 1-.428.057z"/><circle cx="18" cy="14" r="7" fill="#732700"/></g>
+ </g></svg>

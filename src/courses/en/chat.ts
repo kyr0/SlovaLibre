@@ -1,3 +1,4 @@
+import { levels } from "../levels"
 import type { Chat } from "../types"
 
 const good = "(?:good|fine|great|very well|well|okay|ok|not bad|all right|alright|very good|pretty good|super)"
@@ -8,15 +9,10 @@ const back = "(?:(?:and )?(?:you|how are you|how about you|what about you|yourse
 const foreign = /(?=\p{L})\P{Script=Latin}/u
 
 export const chat: Chat = {
-  // The model speaks the language of the course itself, so these rules stand in the same language as its instruction.
-  levels: {
-    A1: "Your friend has been learning English for three days. Write only one short sentence with easy words in the present tense.",
-    A2: "Your friend has been learning English for two weeks. Write at most two short sentences with very easy words. Simple past and future are fine.",
-    B1: "Your friend has been learning English for a month. Write at most two sentences and sometimes use harder words.",
-    B2: "Your friend has been learning English for three months. Write lively and in detail, up to three sentences, with interesting words.",
-  },
+  levels,
   system: ({ name, about }, _, level, scene) => `You are ${name}, ${about}. You are having a normal chat with a friend.${scene ? ` The scene is: ${scene}.` : ""} ${level} Answer in English.`,
-  examples: [
+  fluent: true,
+  examples: () => [
     ["Do you like music?", "Yes, I like music. And you?"],
     ["I worked a lot today.", "I see! Was it hard?"],
     ["What do you drink?", "I drink tea."],

@@ -204,6 +204,8 @@ export const btn = (a: string, html: string, variant = "ghost", attrs = "") =>
   `<button type="button" key="action-${a}" class="btn" data-action="${a}" data-variant="${variant}" ${attrs}>${html}</button>`
 export const ib = (a: string, i: Icon, label: string, attrs = "", variant = "ghost") =>
   btn(a, icon(i), variant, `data-size="icon" aria-label="${label}" title="${label}" ${attrs}`)
+/** The blocks on the cover show the first letters of the alphabet. */
+const latin = /^a/i.test(letters[0].letter)
 const scene = (i = s.lesson) => `scenes/${lessons[i].id}.svg`
 const ahead = new Map<string, HTMLImageElement>()
 /** Fetch the pictures that one tap would show next, so that they do not appear after their text. */
@@ -547,7 +549,7 @@ export function heading() {
   }
   set(
     "#heading",
-    `<div id="heading-title">${s.page === "lessons" ? btn("scene", `<img src="${scene()}" decoding="sync" alt="" key="scene-${lesson().id}">`, "ghost", trigger("scene") + ` aria-label="${t("View scene")}"`) : `<span key="view-${s.page}"><img src="scenes/view-${s.page}.svg" decoding="sync" alt=""></span>`}<div><div class="overline">${eyebrow}</div><h1>${title}</h1><small id="heading-note" ${s.page === "lessons" ? `lang="${taught}"` : ""}>${note}</small></div></div><div class="flex gap-2 items-center">${controls}</div>`,
+    `<div id="heading-title">${s.page === "lessons" ? btn("scene", `<img src="${scene()}" decoding="sync" alt="" key="scene-${lesson().id}">`, "ghost", trigger("scene") + ` aria-label="${t("View scene")}"`) : `<span key="view-${s.page}"><img src="scenes/view-${s.page === "alphabet" && latin ? "alphabet-latin" : s.page}.svg" decoding="sync" alt=""></span>`}<div><div class="overline">${eyebrow}</div><h1>${title}</h1><small id="heading-note" ${s.page === "lessons" ? `lang="${taught}"` : ""}>${note}</small></div></div><div class="flex gap-2 items-center">${controls}</div>`,
   )
 }
 /** The phrase that the avatar shows and reads. Chat has its own. */
@@ -904,7 +906,7 @@ export function dialogs() {
  <label class="label"><input class="switch" type="checkbox" id="auto-speak" ${s.autoSpeak ? "checked" : ""}>${t("Read chat replies automatically")}</label>
  <label class="label"><input class="switch" type="checkbox" id="keys-switch" ${s.floatingKeys ? "checked" : ""}>${t("Show the on-screen keyboard while typing")}</label>
  <label class="label" for="silence">${t("Pause that ends a sentence")}</label>
- <select id="silence" class="select">${pauses.map((n, i) => `<option value="${n}" ${s.silence === n ? "selected" : ""}>${[t("Fast"), t("Balanced"), t("Extra time")][i]} · ${((n * 32) / 1000).toLocaleString(s.lang, { maximumFractionDigits: 1 })} s</option>`).join("")}</select>
+ <select id="silence" class="select">${pauses.map((n, i) => `<option value="${n}" ${s.silence === n ? "selected" : ""}>${[t("Fast"), t("Balanced"), t("Extra time")][i]} · ${((n * 32) / 1000).toLocaleString(s.lang, { style: "unit", unit: "second", unitDisplay: "short", maximumFractionDigits: 1 })}</option>`).join("")}</select>
  <label class="label"><input class="switch" type="checkbox" id="auto-send" ${s.autoSend ? "checked" : ""}>${t("Send spoken messages automatically")}</label>
  <p>${t("In chat and dialogues. If this is off, your words wait in the text field until you press Enter.")}</p>
  <h3>${t("Progress")}</h3>
@@ -1244,7 +1246,7 @@ function keyboard() {
   const key = (sign: string) =>
     sign === "⌫"
       ? btn("key-erase", sign, "outline", `aria-label="${t("Backspace")}"`)
-      : btn("key-" + sign, sign.toUpperCase(), "outline")
+      : btn("key-" + sign, sign === "ß" ? sign : sign.toUpperCase(), "outline")
   const rows = course.keyboard.map((row) => Array.from(row, key).join(""))
   return [...rows, key(",") + btn("key-space", t("Space"), "outline") + key("?")].map((row) => `<div class="key-row">${row}</div>`).join("")
 }

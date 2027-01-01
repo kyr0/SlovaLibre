@@ -70,6 +70,8 @@ export type Interpreter = { english(text: string): Promise<string>; taught(text:
 const latin = /^(?:\p{Script=Latin}|\P{L})*$/u
 /** `lang` is the language in which the learner may write as well. */
 export async function interpreter(lang: Native): Promise<Interpreter | undefined> {
+  // The model speaks the language of the English course. Only a message in other letters needs the translator.
+  if (taught === "en") return { english: async (text) => (target.knows(text) ? undefined : await translator(lang, "en")?.catch(() => undefined))?.translate(text) ?? text, taught: async (text) => text }
   const pair = Promise.all([translator(taught, "en"), translator("en", taught)]).catch(() => [])
   // The first use may still download the language packs. Then the model answers without a translator, and only one message waits.
   const late = new Promise<[]>((resolve) => setTimeout(resolve, patience, []))

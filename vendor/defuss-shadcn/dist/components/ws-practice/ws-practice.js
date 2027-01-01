@@ -90,8 +90,36 @@ const WORDS = {
         draw: 'Drawing area. Arrow keys move the pen, Space puts it down and lifts it.',
         cross: 'Picture to mark. Arrow keys move the pointer, Enter sets a cross.',
     },
+    // Added for SlovaLibre, see ASSETS.md.
+    ru: {
+        bar: 'Упражнение',
+        check: 'Проверить',
+        solve: 'Показать ответы',
+        hide: 'Скрыть ответы',
+        reset: 'Начать заново',
+        sure: 'Всё стереть?',
+        score: 'Верно: {a} из {b}',
+        done: 'Всё верно!',
+        solved: 'Решено: {a} из {b}',
+        right: 'верно',
+        close: 'почти верно',
+        wrong: 'неверно',
+        missing: 'не хватает',
+        gap: 'Пропуск',
+        box: 'Клетка',
+        line: 'Строка',
+        text: 'Твой текст',
+        word: '1 слово',
+        words: 'Слов: {a}',
+        list: 'На выбор',
+        linked: 'соединено с {a}',
+        undo: 'Убрать последнюю линию',
+        clear: 'Стереть рисунок',
+        draw: 'Поле для рисования. Стрелки двигают ручку, пробел опускает и поднимает её.',
+        cross: 'Картинка для отметок. Стрелки двигают указатель, Enter ставит крестик.',
+    },
 };
-const wordsOf = (el) => (textLocale(el).startsWith('de') ? WORDS.de : WORDS.en);
+const wordsOf = (el) => WORDS[textLocale(el).slice(0, 2)] ?? WORDS.en;
 const fill = (s, a, b = '') => s.replace('{a}', () => String(a)).replace('{b}', () => String(b));
 // -- comparing text ----------------------------------------------------------------------------------------------------
 const plain = (s) => s

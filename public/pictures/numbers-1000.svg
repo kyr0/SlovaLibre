@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><desc>Drawn for SlovaLibre</desc>
+ <defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#bde6ff"/><stop offset="1" stop-color="#fff4d7"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity=".28"/></radialGradient>
+ <clipPath id="frame"><rect width="240" height="160" rx="22"/></clipPath>
+ </defs>
+ <g clip-path="url(#frame)">
+ <rect width="240" height="160" fill="url(#sky)"/>
+ <g transform="translate(240 0) scale(-1 1)">
+ <circle cx="198" cy="54" r="20" fill="#fffbdf" opacity=".8"/>
+ <path fill="#fff" opacity=".65" d="M-9 42Q-3 32 10 34C17 17 39 22 40 34Q54 31 58 42ZM184 68q3-9 13-7c3-14 21-14 24 0q7-2 12 7z"/>
+ <path fill="#a5ded1" opacity=".57" d="M-5 92Q31 61 79 102T196 99Q231 77 248 81V160H-5Z"/>
+ <path fill="#a5ded1" d="M-4 114Q37 92 116 119Q205 145 242 95V160H-4Z"/>
+ <path fill="#fff4d7" d="M-5 145Q107 91 250 137V163H-5Z"/>
+ <path fill="#62b0ad" d="M-3 84Q20 91 29 136Q31 106 54 100Q54 129 36 144Q54 135 69 148L58 162H-3ZM240 102Q215 105 208 145Q201 125 183 130Q186 150 194 160H244Z"/>
+ <path fill="none" stroke="#fff" opacity=".53" stroke-width="2" stroke-linecap="round" d="M6 105Q17 121 23 162M44 118L26 158M231 117Q217 134 214 159M197 143L212 159"/>
+ <circle cx="31" cy="83" r="3" fill="#4185ac" opacity=".65"/>
+ <path fill="white" transform="translate(42 72) scale(1.05)" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/><path fill="white" transform="translate(58 61) scale(0.56)" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/><path fill="white" transform="translate(185 92) scale(0.75)" d="M0 -9Q1 -1 8 0Q1 1 0 9Q-1 1 -8 0Q-1 -1 0 -9Z"/>
+ </g>
+ <circle cx="120" cy="75" r="63" fill="url(#glow)"/>
+ <ellipse cx="120" cy="135" rx="49" ry="6" fill="#4185ac" opacity=".24"/>
+ <rect x="44" y="11" width="152" height="138" rx="17" fill="#fff" opacity="0.86"/><path fill="#5a86e8" d="M66 54H146V134H66Z"/><path fill="#8fb1ff" d="M66 54 94 28H174L146 54Z"/><path fill="#3e63bd" d="M146 54 174 28V108L146 134Z"/>
+  <path fill="none" stroke="#fff" stroke-width="1" opacity=".7" d="M66 54V134M66 54l28-26M74 54V134M74 54l28-26M82 54V134M82 54l28-26M90 54V134M90 54l28-26M98 54V134M98 54l28-26M106 54V134M106 54l28-26M114 54V134M114 54l28-26M122 54V134M122 54l28-26M130 54V134M130 54l28-26M138 54V134M138 54l28-26M146 54V134M146 54l28-26M66 54H146l28-26M66 62H146l28-26M66 70H146l28-26M66 78H146l28-26M66 86H146l28-26M66 94H146l28-26M66 102H146l28-26M66 110H146l28-26M66 118H146l28-26M66 126H146l28-26M66 134H146l28-26M66 54.0h80M146 54.0v80M68.8 51.4h80M148.8 51.4v80M71.6 48.8h80M151.6 48.8v80M74.4 46.2h80M154.4 46.2v80M77.2 43.6h80M157.2 43.6v80M80 41.0h80M160 41.0v80M82.8 38.4h80M162.8 38.4v80M85.6 35.8h80M165.6 35.8v80M88.4 33.2h80M168.4 33.2v80M91.2 30.6h80M171.2 30.6v80M94 28.0h80M174 28.0v80"/>
+ </g></svg>

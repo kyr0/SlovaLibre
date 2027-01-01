@@ -66,9 +66,11 @@ export type Replies = [pattern: RegExp, line: string][]
 export type Chat = {
   /** What a level means for the model, said about the learner. */
   levels: Record<Level, string>
-  /** For a browser without a translator: the instruction and a few examples. */
+  /** For a browser without a translator: the instruction, and examples of replies to a statement or to a question. */
   system(tutor: Tutor, gender: Gender, level: string, scene?: string): string
-  examples: Exchange[]
+  examples(asked: boolean, level: Level): Exchange[]
+  /** The model speaks this language itself, so long answers make sense without a translator too. */
+  fluent?: boolean
   /** How the model is asked to translate, with an example and letters that no translation has. */
   translate: Partial<Record<Native, { instruction: string; example: Exchange; foreign: RegExp }>>
   /** What the teacher answers to greetings and thanks. */

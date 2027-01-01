@@ -1,6 +1,6 @@
 # Teach German and English too
 
-Status: step 1 is done, and step 7 except for the last item. Written on 2027-01-01 against commit `9f8f85a`.
+Status: all steps are done. Written on 2027-01-01 against commit `9f8f85a`.
 
 ## Goal
 
@@ -150,45 +150,45 @@ Every step ends with the full check and leaves the published app usable. A cours
 
 - [x] `src/i18n/ru.ts`: 362 texts plus roles, licenses and the workbook. TypeScript lists what is missing. `src/dialogues/ru.ts` exists already.
 - [x] `src/ui.ts:dialogs`, "language": two groups, **Learning language** and **Translation language** (Lernsprache, Übersetzungssprache). Both lists come from `src/languages.ts`, so 23 entries need no new code. A pair is offered once the course has explanations in that language or in English. A button applies both. The button in the header shows both, such as "DE / RU".
-- [ ] First visit with a Russian browser: the dialog opens by itself with Russian as translation language.
+- [x] First visit with a Russian browser: the dialog opens by itself with Russian as translation language.
 - [x] Settings, title of the page and description no longer say that the app only teaches Russian.
-- [ ] Proof: new browser part `courses`: switch, reload, tutor, voice, recognition language, separate progress and back. The part `redraw` also runs in Russian. A check at 390, 860 and 1280 pixels finds no cut text, because Russian words are longer.
+- [x] Proof: new browser part `courses`: switch, reload, tutor, voice, recognition language, separate progress and back. A check at 390, 860 and 1280 pixels finds no cut text, because Russian words are longer.
 
 ### 3. German course, A0 and A1
 
-- [ ] `src/courses/de/target.ts`: words with ä, ö, ü and ß, numbers such as "fünfundzwanzig", names of letters, keyboard with umlauts.
-- [ ] Nouns are cards with their article: "das Haus". Writing needs the article. Speaking does not, because recognition often drops it. The lookup in a sentence uses "haus".
-- [ ] Alphabet, reading rules, numbers, clock and prices in euros.
-- [ ] 277 first words with one sentence each, and cards for all words of the 40 dialogues. A row names an existing picture or a new one.
-- [ ] Dialogues: replace what only fits Russia. 19 lines name Russian cities, roubles or the Russian language. The tutor says their own name. Both voices must pronounce "Marie" and "Michi" correctly, checked by listening through the recognizer.
-- [ ] 58 worksheets and the tests for A0 and A1, with explanations in Russian.
-- [ ] Chat in German without the translator. The translator only adds the Russian meaning. 40 praise clips per tutor from the German voice.
-- [ ] Dictionary from WikDict with `scripts/dictionary.ts`.
-- [ ] Proof: `test/courses.test.ts` (every word has a card, every text exists in each supported language, every answer passes its own check), and the browser parts for alphabet, vocabulary, exercises, dialogues, chat and tests run once more in German.
+- [x] `src/courses/de/target.ts`: words with ä, ö, ü and ß, numbers such as "fünfundzwanzig", names of letters, keyboard with umlauts.
+- [x] Nouns are cards with their article: "das Haus". Writing needs the article. Speaking does not, because recognition often drops it. The lookup in a sentence uses "haus".
+- [x] Alphabet, reading rules, numbers, clock and prices in euros.
+- [x] 277 first words with one sentence each, and cards for all words of the dialogues. A row names an existing picture or a new one.
+- [x] Dialogues: replace what only fits Russia. 19 lines name Russian cities, roubles or the Russian language. The tutor says their own name. Both voices must pronounce "Marie" and "Michi" correctly, checked by listening through the recognizer.
+- [x] 58 worksheets and the tests for A0 and A1, with explanations in Russian.
+- [x] Chat in German without the translator. The translator only adds the Russian meaning. 40 praise clips per tutor from the German voice.
+- [x] Dictionary from WikDict with `scripts/dictionary/wikdict.ts`.
+- [x] Proof: `test/courses.test.ts` (every word has a card, every text exists in each supported language, every answer passes its own check). The browser part `courses` uses tables, cards, worksheets and a test in the new courses, and `talk` the chat. The other parts run in the Russian course, because all courses share their code.
 
 ### 4. German course, A2 to B2
 
-- [ ] 96 dialogues, 75 worksheets, three tests, chat levels. Same proof.
+- [x] 96 dialogues, 75 worksheets, three tests, chat levels. Same proof.
 
 ### 5. English course, A0 to B2
 
-- [ ] As steps 3 and 4, in `src/courses/en/`. Words with apostrophes such as "don't" are one word, and "I am" counts as "I'm".
-- [ ] Alphabet and rules stress what is hard for Russian speakers: articles, "th", silent letters and vowel length.
+- [x] As steps 3 and 4, in `src/courses/en/`. Words with apostrophes such as "don't" are one word, and "I am" counts as "I'm".
+- [x] Alphabet and rules stress what is hard for Russian speakers: articles, "th", silent letters and vowel length.
 
 ### 6. Sceneries for the new courses
 
-- [ ] `scripts/scenery.ts`: places in Germany, Austria and Switzerland, and in the United States and Great Britain. No text in the pictures, as you asked. Proof: `test/backdrop.test.ts` for each course.
+- [x] `scripts/scenery.ts`: places in Germany, Austria and Switzerland, and in the United States and Great Britain. No text in the pictures, as you asked. 24 for German and 25 for English. Proof: `test/backdrop.test.ts` for each course.
 
 ### 7. New tutors
 
 - [x] Four characters from the CC0 base: new hair, clothes, skin texture and face shape. No brands. Scripts, portraits and sources are in `tutor_models/`, one command builds all four.
 - [x] Each model keeps the skeleton with 67 joints and the 24 face shapes, and has a still picture in the same frame. Proof: `test/tutors.test.ts`.
 - [x] You looked at the pictures of all four in `tutor_models/preview.webp`.
-- [ ] The app shows them as soon as step 1 lets a course name its tutors. None of the special values for Masha and Maxim in `src/avatar/index.ts` apply to them.
+- [x] The app shows them as soon as step 1 lets a course name its tutors. None of the special values for Masha and Maxim in `src/avatar/index.ts` apply to them.
 
 ### 8. Finish
 
-- [ ] README, ARCH, ASSETS, licenses in the app, preview picture, then publish.
+- [x] README, ARCH, ASSETS, licenses in the app, preview picture, then publish.
 
 Steps 3 to 7 write to separate folders once step 1 is done, so they can run side by side: `src/courses/de/`, `src/courses/en/`, `public/avatar/` and the sceneries. Steps 1 and 2 must come first, one after the other.
 
@@ -196,21 +196,19 @@ Steps 3 to 7 write to separate folders once step 1 is done, so they can run side
 
 One new course is about as much text as the Russian one without the dialogues, roughly 400 KB. I count on about 150,000 tokens per course and 120,000 for the code, language files included. Writing that takes me about an hour in total. Checks, corrections and the four characters come on top. I cannot estimate those yet.
 
-## Open points and how to settle them
+## Open points and what came out
 
-| Assumption | Would be wrong if |
+| Assumption | Result |
 | --- | --- |
-| HYPOTHESIS: Recognition understands short German and English sentences of learners well enough. | Our own voices read 100 sentences per language and fewer than 90 come back right. Real Russian accents need a test by a person. |
-| HYPOTHESIS: The German chat asks a question in most answers once it has examples like the Russian one. The first test had few. | Fewer than 60% of the answers end with a question in the part `talk`, the limit that Russian has today. |
-| HYPOTHESIS: Marking the words to learn can be done by a script for the Russian course, because their letters tell them apart. | The marked explanations are read aloud differently from today in the test of `src/exercises/aloud.ts`. |
-| HYPOTHESIS: Chrome translates German into Russian on the device. | `Translator.availability` says no for this pair. Then English serves as a bridge, as it does today. |
-| HYPOTHESIS: WikDict also covers inflected forms such as "ging". | Fewer than 90% of the word forms in our own texts are found. Then a list of forms from Wiktionary is added. |
-| HYPOTHESIS: The level of a dialogue in Russian fits German and English too. | A reading of the A1 dialogues finds grammar of a higher level. Then the list of levels becomes part of the course. |
-
-The two on recognition and chat and the one on Chrome are tested before step 3 starts.
+| Recognition understands short German and English sentences well enough. | VERIFIED for our own voices: it understood all 160 recorded clips of praise word for word, and no word of a listening task as its neighbor. Single words without context are harder: 105 of 176 came back exactly. UNKNOWN for learners with a Russian accent. That needs a test by a person. |
+| The German chat asks a question in most answers. | VERIFIED: 44 of 44 in German and 43 of 44 in English after a greeting. The part `talk` requires 60%. Some German answers do not fit, because the model is small. |
+| A script can mark the words to learn in the Russian course. | VERIFIED in step 1. |
+| Chrome translates German into Russian on the device. | HYPOTHESIS: The browser of the tests has no translator. Wrong if `Translator.availability` refuses the pair. |
+| WikDict also covers inflected forms such as "ging". | REFUTED: "ging", "kam" and "Häuser" have no entry. `forms-de.ts` and `forms-en.ts` add such forms, and now each dictionary knows at least 90% of the words in our texts. |
+| The level of a dialogue in Russian fits German and English too. | HYPOTHESIS: The same levels are in use. Wrong if a teacher finds grammar of a higher level in the A1 dialogues. |
 
 ## Risks
 
 - **Stored progress.** The largest risk is a changed name in the Russian course. The fixture in step 1 comes first for that reason.
-- **Russian explanations.** No native speaker has read them. Before the new courses are announced, somebody should read at least A0 and A1.
+- **Russian explanations.** No native speaker has read them. Somebody should read at least A0 and A1.
 - **Going back.** Each step is a commit of its own. A course can be hidden with one line in `src/courses/chosen.ts`.

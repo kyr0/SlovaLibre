@@ -27,6 +27,7 @@ const letters = {
   А: "M0 38 15 0 30 38M6 26H24",
   Б: "M26 0H3V38H16a11.500 11.500 0 0 0 0-23H3",
   В: "M3 0V38H17a10.500 10.500 0 0 0 0-21H3M3 0H15a8.500 8.500 0 0 1 0 17",
+  C: "M27 8A15 19 0 1 0 27 30",
 }
 function block(letter: keyof typeof letters, x: number, y: number, tilt: number, side: string, face: string) {
   return group(
@@ -49,7 +50,7 @@ const pencil = (x: number, y: number, tilt: number) =>
       rect(-9, -110, 18, 14, "#f38a95", 5),
   )
 
-const alphabet = picture(
+const alphabet = (left: keyof typeof letters, right: keyof typeof letters) => picture(
   gradient("sky", "#8fd3f0", "#fff1d2") + gradient("ground", "#b9e39a", "#74c090"),
   rect(0, 0, 360, 200, "url(#sky)") +
     oval(284, 40, 62, 62, "url(#glow)") +
@@ -60,8 +61,8 @@ const alphabet = picture(
     path("M0 146Q90 122 180 142T360 136V200H0Z", "url(#ground)") +
     path("M0 172Q110 156 220 172T360 166V200H0Z", "#63b487") +
     shadow(180, 181, 104) +
-    block("Б", 142, 178, 0, "#5a3fd0", "#8b72f2") +
-    block("В", 218, 178, 0, "#128a86", "#45bfae") +
+    block(left, 142, 178, 0, "#5a3fd0", "#8b72f2") +
+    block(right, 218, 178, 0, "#128a86", "#45bfae") +
     block("А", 181, 105, -5, "#d94f5c", "#ff8a7c") +
     shadow(74, 184, 26) +
     pencil(70, 184, 14) +
@@ -228,4 +229,5 @@ const tests = picture(
     spark(206, 52, 0.9) +
     spark(340, 78, 0.7),
 )
-export const headerArt = { alphabet, chat, vocab, exercises, tests }
+/** Cyrillic А and В look like the Latin letters. */
+export const headerArt = { alphabet: alphabet("Б", "В"), "alphabet-latin": alphabet("В", "C"), chat, vocab, exercises, tests }

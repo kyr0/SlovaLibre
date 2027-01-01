@@ -1,3 +1,4 @@
+import { course } from "./courses/chosen"
 import { sceneries } from "./sceneries"
 
 /** Any other name than the one shown before. */
@@ -9,7 +10,7 @@ export function another(names: string[], before: string | null, random = Math.ra
 export function startBackdrop(area: HTMLElement) {
   const still = matchMedia("(prefers-reduced-motion: reduce)")
   const change = async () => {
-    const name = another(sceneries, localStorage.getItem("volna:scenery"))
+    const name = another(sceneries[course.language], localStorage.getItem("volna:scenery"))
     const next = new Image()
     next.src = `scenery/${name}.svg`
     // Without a connection the scenery before stays.

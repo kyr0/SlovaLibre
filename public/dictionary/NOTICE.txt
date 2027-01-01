@@ -2,5 +2,14 @@ ru.dict is derived from the OpenRussian dictionary (https://en.openrussian.org),
 https://github.com/Badestrand/russian-dictionary at commit 50e210c4803237779cb562bc1abcea529066031c.
 License: Creative Commons Attribution-ShareAlike 4.0 International,
 https://creativecommons.org/licenses/by-sa/4.0/. ru.dict is available under the same license.
-Changes: scripts/dictionary.ts keeps the more frequent words, shortens each
+Changes: scripts/dictionary/openrussian.ts keeps the more frequent words, shortens each
 translation to its first meaning, removes stress marks and compresses the result.
+
+de.dict and en.dict are derived from WikDict (https://www.wikdict.com) by Karl Bartel,
+which takes its data from Wiktionary (https://www.wiktionary.org) through DBnary.
+Sources: https://download.wikdict.com/dictionaries/sqlite/2/de-ru.sqlite3
+and https://download.wikdict.com/dictionaries/sqlite/2/en-ru.sqlite3, loaded on 2027-01-01.
+License: Creative Commons Attribution-ShareAlike 3.0 Unported,
+https://creativecommons.org/licenses/by-sa/3.0/. de.dict and en.dict are available under the same license.
+Changes: scripts/dictionary/wikdict.ts keeps the more useful words, shortens each
+translation to one or two meanings, adds the inflected forms and compresses the result.

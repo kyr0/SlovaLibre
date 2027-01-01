@@ -30,12 +30,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/alphabet.ts learn=test: scripts/illustrate.ts refuses equal pictures
-2026-12-31T19:44:05Z s=8db47078 FINDING src/local/tutor.ts:briefing, englishReply learn=test: test/local-tutor.test.ts and scripts/e2e/talk.ts check both
-2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:startQuick learn=test: scripts/e2e/quick.ts types an M with the microphone on
-2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/challenge.ts:summary learn=test: test/alphabet.test.ts covers the pace, breaks and old scores
-2026-12-31T19:44:05Z s=8db47078 FINDING src/goal.ts, src/theme.css:highscore learn=test: the browser parts check the width of every view
-2026-12-31T21:29:00Z s=8db47078 DONE fp=f914c6b8eac1 cov=87.0% paths=.github/workflows/pages.yml,ARCH.md,README.md,bun.lock(+11)
 2026-12-31T21:29:00Z s=8db47078 FINDING scripts/e2e/redraw.ts learn=test: scripts/e2e/redraw.ts
 2026-12-31T21:29:00Z s=8db47078 FINDING src/ui.ts:sendsSpeech, src/app.ts:expand learn=test: scripts/e2e/lessons.ts and scripts/e2e/chat.ts
 2026-12-31T21:29:00Z s=8db47078 FINDING src/learning/sheets.ts, src/alphabet-view.ts, scripts/sheet-art.ts learn=test: test/sheets.test.ts and scripts/e2e/alphabet.ts
@@ -106,3 +100,9 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T02:45:06Z s=8db47078 DONE fp=84d24543ba4b cov=88.8% paths=ARCH.md,plans/multilang.md,scripts/check-course.ts,scripts/course.ts(+59)
 2027-01-01T02:45:06Z s=8db47078 FINDING src/theme.css, header learn=test: scripts/e2e/vocab.ts clicks the microphone at such a width
 2027-01-01T02:45:06Z s=8db47078 FINDING src/learning/notes.ts learn=test: test/essentials.test.ts
+2027-01-01T03:31:19Z s=8db47078 DONE fp=2ce81beac9b9 cov=88.9% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+69)
+2027-01-01T03:31:19Z s=8db47078 FINDING vendor/defuss-shadcn/dist/components/ws-practice/ws-practice.js, WORDS learn=test: scripts/e2e/courses.ts reads the label of the main button
+2027-01-01T03:31:19Z s=8db47078 FINDING src/exercises/sheet.ts, pickFor learn=test: test/courses.test.ts solves every worksheet of each course
+2027-01-01T03:31:19Z s=8db47078 FINDING src/local/tutor.ts, reply learn=test: scripts/e2e/talk.ts talks at all levels in both languages
+2027-01-01T03:31:19Z s=8db47078 FINDING src/local/tutor.ts, briefing learn=test: scripts/e2e/talk.ts requires 60%
+2027-01-01T03:31:19Z s=8db47078 FINDING src/courses/de/sheets, src/courses/en/sheets learn=none: a measurement of the printed size, read once by eye

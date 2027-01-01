@@ -20,6 +20,8 @@ station-l1 | Eine Fahrkarte nach Berlin, bitte. | Мне билет до Бер�
 teen-test-l5 | Also gut, wer hat Rom gegründet? | Тогда кто основал Рим? | Okay, who founded Rome?
 teen-money-l3 | Zwanzig Euro. | Двадцать евро. | Twenty euros.
 food-checkout-l2 | Ja, das macht zwanzig Euro. | Да, с вас двадцать евро. | Yes, that’s twenty euros.
+food-checkout-l3 | Hier sind fünfzig. | Вот пятьдесят. | Here’s a fifty.
+life-flat-l2 | Tausend im Monat, dazu kommt die Kaution. | Тысяча в месяц, плюс залог. | A thousand a month, plus a deposit.
 food-bill-l3 | Gut, das macht vierzig Euro. | Хорошо, с вас сорок евро. | Okay, that’s forty euros.
 town-post-l2 | Nach Hamburg, hier ist die Adresse. | В Гамбург, вот адрес. | To Hamburg, here’s the address.
 town-repeat-l0 | Entschuldigung, ich spreche nicht so gut Deutsch. | Извините, я плохо говорю по-немецки. | Sorry, I don’t speak German very well.

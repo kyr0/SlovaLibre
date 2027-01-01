@@ -107,5 +107,5 @@ test("every card and conversation has distinct, attributed, self-contained vecto
     check(path)
   }
   // The header pictures were drawn for SlovaLibre and need no attribution.
-  for (const view of ["alphabet", "chat", "vocab", "exercises", "tests"]) check(`/scenes/view-${view}.svg`, "Drawn for SlovaLibre")
+  for (const view of ["alphabet", "alphabet-latin", "chat", "vocab", "exercises", "tests"]) check(`/scenes/view-${view}.svg`, "Drawn for SlovaLibre")
 }, 30000)
