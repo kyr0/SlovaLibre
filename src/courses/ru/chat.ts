@@ -1,4 +1,5 @@
 import type { Level } from "../../learning/level"
+import type { Idioms } from "../../learning/idioms"
 import type { Chat } from "../types"
 
 const how = "(?:а (?:как )?(?:ты|вы|у тебя|у вас)(?: как)?(?: дела)?)"
@@ -18,6 +19,18 @@ const levels: Record<Level, string> = {
   A2: "Он учит русский две недели. Пиши не больше двух коротких предложений, самыми простыми словами. Простое прошедшее и будущее время уже можно.",
   B1: "Он учит русский уже месяц. Пиши не больше двух предложений, иногда бери слова посложнее. Говори о настоящем, прошлом и будущем.",
   B2: "Он учит русский уже три месяца. Пиши живо и подробно, до трёх предложений, с интересными словами и сложной грамматикой.",
+}
+
+const idioms: Idioms = {
+  well: "А у тебя?",
+  day: "А у тебя?",
+  hello: "Как дела?",
+  you: "А ты?",
+  mind: "О чём ты думаешь?",
+  welcome: "Пожалуйста!",
+  glad: "Приятно слышать!",
+  met: "Очень приятно!",
+  metToo: "Мне тоже очень приятно!",
 }
 
 export const chat: Chat = {
@@ -70,5 +83,5 @@ export const chat: Chat = {
   foreign: /[^ а-яё\d!?.,—–«»'"…-]/iu,
   // A foreign name in Latin letters cannot be read aloud.
   unreadable: /\p{Script=Latin}/u,
-  friendly: { hint: "My dear friend, ", lead: /^(?:Мой )?дорогой друг[,!.]?\s*/iu, informal },
+  friendly: { hint: "My dear friend, ", lead: /^(?:(?:Мой )?дорогой друг|дорогой мой(?: друг)?)[,!.]?\s*/iu, informal, idioms },
 }

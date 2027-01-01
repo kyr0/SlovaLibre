@@ -1,4 +1,5 @@
 import type { Level } from "../../learning/level"
+import type { Idioms } from "../../learning/idioms"
 import type { Chat } from "../types"
 
 /** Verbs that change more than their ending after "du". */
@@ -17,7 +18,10 @@ const withDu = (verb: string) => {
 /** "Sie" may remain, although friends say "du". It only follows or precedes a verb in short sentences like these. */
 export const informal = (text: string) =>
   text
-    .replace(/(\p{L}+n|[Ss]ind) Sie(?!\p{L})/gu, (_, verb: string) => withDu(verb) + " du")
+    .replace(/(?<!\p{L})([Ww]ie) gehts(?!\p{L})/gu, "$1 geht’s")
+    // In such a clause the last verb changes: "was Sie wissen wollen", but not "Möchten Sie Kaffee haben?".
+    .replace(/(?<=(?<!\p{L})(?:[Dd]ass|[Ww](?:as|enn|ie|o|ann|arum|eil|er|en|em|omit|oran|orüber|ährend)|[Oo]b|[Bb]evor|[Nn]achdem|[Ff]alls|[Dd]amit|[Aa]ls|[Ss]obald) )Sie (\p{L}+) (haben|sind|werden|wollen|können|müssen|dürfen|sollen|möchten|würden)(?!\p{L})/gu, (_, word: string, verb: string) => `du ${word} ${withDu(verb)}`)
+    .replace(/(?<!\p{L})(?!(?:[Ww](?:enn|ann|en|egen)|[Dd](?:enn|ann)|[Ss](?:chon|ondern)|[Nn](?:un|eben)|[Aa]n|[Ii]n|[Vv]on|[Gg]egen|[Zz]wischen) )(\p{L}+n|[Ss]ind) Sie(?!\p{L})/gu, (_, verb: string) => withDu(verb) + " du")
     .replace(/(?<![.!?] |^)Sie (\p{Ll}+n|sind)(?!\p{L})/gu, (_, verb: string) => "du " + withDu(verb))
     .replace(/(?<!\p{L})Ihnen(?!\p{L})/gu, "dir")
     .replace(/(?<![.!?] |^)Ihr(e[nmrs]?)?(?= \p{Lu})/gu, "dein$1")
@@ -31,6 +35,18 @@ const write: Record<Level, string> = {
   A2: "ein oder zwei kurze Sätze mit einfachen Wörtern",
   B1: "zwei kurze Sätze wie in einer Textnachricht",
   B2: "zwei oder drei Sätze wie in einer Textnachricht",
+}
+
+const idioms: Idioms = {
+  well: "Und dir?",
+  day: "Und bei dir?",
+  hello: "Wie geht es dir?",
+  you: "Und du?",
+  mind: "Woran denkst du gerade?",
+  welcome: "Gern geschehen!",
+  glad: "Das freut mich!",
+  met: "Freut mich!",
+  metToo: "Freut mich auch!",
 }
 
 export const chat: Chat = {
@@ -72,5 +88,5 @@ export const chat: Chat = {
   announcement: /hier ist (?:ein beispiel|eine antwort|die antwort|die übersetzung)|antwort auf die frage/iu,
   foreign: /[^ a-zäöüßàâçéèê\d!?.,—–«»'’‘"„“”…-]/iu,
   unreadable: foreign,
-  friendly: { hint: "My dear friend, ", lead: /^Mein(?:e)? liebe[rs]? Freund(?:in)?[,!.]?\s*/iu, informal },
+  friendly: { hint: "My dear friend, ", lead: /^Mein(?:e)? liebe[rs]? Freund(?:in)?[,!.]?\s*/iu, informal, idioms },
 }

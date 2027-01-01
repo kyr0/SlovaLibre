@@ -1,4 +1,5 @@
 import { course } from "../courses/chosen"
+import { spoken, tidy } from "../learning/idioms"
 import { target } from "../learning/token"
 import { languages, natives, type Language, type Native } from "../languages"
 import { ownTranslator } from "./bergamot"
@@ -60,10 +61,13 @@ export async function translateWords(words: Iterable<string>, lang: Native) {
 /** English has one word for "ты" and "вы". Without a hint the translator mixes them. */
 async function amongFriends(translator: Translator, text: string) {
   if (!friendly) return translator.translate(text)
-  const { hint, lead, informal } = friendly
-  const whole = await translator.translate(hint + text)
-  const said = whole.replace(lead, "")
-  return said === whole ? translator.translate(text) : informal(said.replace(/^./u, (first) => first.toUpperCase()))
+  const { hint, lead, informal, idioms } = friendly
+  const translated = async (text: string) => {
+    const whole = await translator.translate(hint + text)
+    const said = whole.replace(lead, "")
+    return tidy(informal(said === whole ? await translator.translate(text) : said), text)
+  }
+  return (await Promise.all(spoken(text, idioms).map((part) => ("own" in part ? part.own : translated(part.text))))).join(" ")
 }
 /** Lets an English-speaking model hold a conversation in the language of the course. The English course needs no translator for that. */
 let patience = 10_000

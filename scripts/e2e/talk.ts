@@ -157,6 +157,8 @@ await run("talk", { args: gpu }, async ({ page, url, click }) => {
         assert.match(text, /[а-яё]/i)
         // The hint for the translator never reaches the learner.
         assert.doesNotMatch(text, /дорогой друг|\b(?:the|you|is)\b/i)
+        // "How about you?" word by word.
+        assert.doesNotMatch(text, /как насч[её]т (?:тебя|вас)\?/i)
       }
       // The English sentence of the model is the meaning of the line.
       assert(next.every(({ own }) => own?.en))

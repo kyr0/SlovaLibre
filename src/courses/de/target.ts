@@ -77,6 +77,7 @@ export const target: Target = {
   beforeGap: (text) => text,
   // The course knows from its cards which words are nouns, see index.ts.
   inside: (word) => word,
-  byWoman: (text) => text,
+  // VERIFIED: The translator made "Ich bin Lehrer in Boston" of "I'm a teacher in Boston".
+  byWoman: (text) => text.replace(/(?<!\p{L})(ich bin )(?:(ein) )?Lehrer(?!\p{L})/giu, (_, am: string, a?: string) => am + (a ? "eine " : "") + "Lehrerin"),
   toWoman: (text) => text,
 }

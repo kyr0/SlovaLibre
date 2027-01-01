@@ -2,6 +2,7 @@ import type { Analyzer } from "defuss-lexicalsearch"
 import type { Gender } from "../dialogues/script"
 import type { Part, Text } from "../exercises/sheet"
 import type { Language, Native } from "../languages"
+import type { Idioms } from "../learning/idioms"
 import type { Level } from "../learning/level"
 
 /** How the language of a course works. Nothing outside the course looks at its letters. */
@@ -88,8 +89,8 @@ export type Chat = {
   /** Signs that end a sentence of this language, and letters that its voice cannot read. */
   foreign: RegExp
   unreadable: RegExp
-  /** The translator of the browser mixes "ты" and "вы". The hint tells it that friends talk. `lead` is what it makes of the hint. */
-  friendly?: { hint: string; lead: RegExp; informal(text: string): string }
+  /** The translator of the browser mixes "ты" and "вы". The hint tells it that friends talk. `lead` is what it makes of the hint. `idioms` are ready, see learning/idioms.ts. */
+  friendly?: { hint: string; lead: RegExp; idioms: Idioms; informal(text: string): string }
 }
 
 export type SheetId = "numbers" | "clock" | "prices"

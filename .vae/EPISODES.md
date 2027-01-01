@@ -36,10 +36,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T23:23:12Z s=8db47078 FINDING plans/multilang.md:43 P learn=none: a statement about a test run, only a reader can judge it
 2026-12-31T23:45:03Z s=8db47078 FINDING plans/multilang.md, Many languages, L learn=none: a design decision, tested by a probe before the code exists
 2026-12-31T23:45:03Z s=8db47078 FINDING plans/multilang.md, What one more language costs, L learn=none: a statement in a plan, only a reader can judge it
-2026-12-31T23:49:05Z s=8db47078 DONE fp=050e67564074 cov=86.5% paths=plans/multilang.md
-2027-01-01T00:41:24Z s=8db47078 FAIL gitignore,env.example
-2027-01-01T00:43:14Z s=8db47078 FAIL env.example
-2027-01-01T00:45:03Z s=8db47078 DONE fp=3ca76fa00ccd cov=86.5% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+26)
 2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/lids.py:fit_opening learn=none: build.py stops if more than two pixels are left, and only a build with the portraits can check it
 2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/head.py:teeth learn=none: seen in pictures of open mouths, README.md names the poses to look at
 2027-01-01T00:45:03Z s=8db47078 FINDING tutor_models/head.py:tongue learn=none: a matter of looks, seen in pictures
@@ -106,3 +102,7 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T06:59:09Z s=8db47078 FINDING src/local/files.ts learn=test: test/files.test.ts loads right, changed, long and missing files from a server
 2027-01-01T06:59:09Z s=8db47078 FINDING src/courses/ru/chat.ts, informal learn=test: test/local-tutor.test.ts
 2027-01-01T06:59:15Z s=8db47078 DONE fp=cb2106854694 cov=89.7% paths=ARCH.md,ASSETS.md,README.md,bun.lock(+20)
+2027-01-01T08:20:04Z s=8db47078 DONE fp=87889b77be28 cov=89.5% paths=ARCH.md,scripts/e2e/talk.ts,src/courses/de/chat.ts,src/courses/de/target.ts(+5)
+2027-01-01T08:20:04Z s=8db47078 FINDING src/local/translate.ts, src/learning/idioms.ts learn=test: test/idioms.test.ts checks the parts, scripts/e2e/talk.ts looks for the literal form in Russian
+2027-01-01T08:20:04Z s=8db47078 FINDING src/courses/de/chat.ts, informal learn=test: test/idioms.test.ts, with questions such as Möchten Sie Kaffee haben? that must keep their last verb
+2027-01-01T08:20:04Z s=8db47078 FINDING src/courses/de/target.ts, byWoman learn=test: test/idioms.test.ts
