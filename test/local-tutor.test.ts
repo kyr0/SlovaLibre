@@ -132,6 +132,8 @@ test("for a suggestion the model plays the learner and hears the whole chat", ()
 })
 
 test("translated sentences are informal and fit both genders", () => {
+  // Chrome's translator leaves out the first word now and then.
+  for (const lead of ["Мой дорогой друг, ", "Дорогой друг, "]) expect((lead + "ты устал?").replace(course.chat.friendly!.lead, "")).toBe("ты устал?")
   expect(course.chat.friendly!.informal("Какое ваше любимое хобби? Где Ваша книга? Важно!")).toBe("Какое твоё любимое хобби? Где Твоя книга? Важно!")
   expect(target.toWoman("Что ты видел вчера?")).toBe("Что ты видела вчера?")
   expect(target.toWoman("Я устал. Ты любишь футбол?")).toBe("Я устал. Ты любишь футбол?")

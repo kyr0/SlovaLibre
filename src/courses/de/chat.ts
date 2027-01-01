@@ -36,8 +36,9 @@ const write: Record<Level, string> = {
 export const chat: Chat = {
   system: ({ name }, gender, level, scene) =>
     `Dein Name ist ${name}. Du bist ${gender === "f" ? "Lehrerin und wohnst in Berlin" : "ein junger Mann und wohnst in München"}. Wir sind Freunde und schreiben uns. Sag „ich“ über dich und „du“ zu mir. Beantworte meine Fragen und frag nach dem, was ich erzähle.${scene ? ` Die Szene ist: ${scene}.` : ""} Schreib ${write[level]}.`,
-  // VERIFIED: With this exchange in front the model answered all of 80 openings such as "Wie geht's?", and 64 with "Hallo! Lass uns reden!" alone.
-  examples: [["Hallo! Wie geht’s?", "Mir geht es gut, danke! Lass uns reden!"]],
+  // VERIFIED: With this exchange in front the model answered 77 of 80 openings such as "Wie geht's?", and 64 with "Hallo! Lass uns reden!" alone.
+  // With "Hallo! Wie geht's?" it was all 80, but then a quarter of all answers was odd German such as "Wie geht's auch?". Here it is 6%.
+  examples: [["Wie geht es dir heute?", "Mir geht es gut, danke. Ich habe Zeit. Lass uns reden!"]],
   hello: /^\s*(?:Hallo|Hi|Hey|Guten (?:Morgen|Tag|Abend))(?:,? \p{Lu}\p{L}+)?(?:[!.,]+\s*|$)/u,
   fluent: true,
   translate: {

@@ -30,13 +30,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T21:53:17Z s=8db47078 FINDING src/ui.ts, src/theme.css:word-pictures learn=test: the browser parts read them there
-2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:word-pictures learn=test: the browser part redraw found it
 2026-12-31T21:53:17Z s=8db47078 FINDING src/theme.css:heading learn=none: measured on all sceneries with a script, and the pictures only change with the generator
 2026-12-31T21:53:17Z s=8db47078 FINDING scripts/scenery.ts learn=none: seen on a sheet with all sceneries
-2026-12-31T23:09:39Z s=8db47078 DONE fp=ec6dc8e680de cov=86.5% paths=.github/workflows/pages.yml,ARCH.md,ASSETS.md,README.md(+20)
-2026-12-31T23:09:39Z s=8db47078 FINDING src/app.ts:dictate, take, sendWhenHeard, src/ui.ts:interpreting learn=test: scripts/e2e/lessons.ts covers each case with real speech
-2026-12-31T23:09:39Z s=8db47078 FINDING src/learning/level.ts:examples, src/local/tutor.ts:learnerPart learn=test: scripts/e2e/talk.ts and test/local-tutor.test.ts
 2026-12-31T23:09:39Z s=8db47078 FINDING src/local/asr.ts:corrected learn=test: test/asr.test.ts
 2026-12-31T23:09:39Z s=8db47078 FINDING src/app.ts:sendQuick, startQuick, endQuick, src/ui.ts:quicksAfter learn=test: scripts/e2e/quick.ts and scripts/e2e/chat.ts
 2026-12-31T23:09:39Z s=8db47078 FINDING src/learning/level.ts, src/local/tutor.ts:instruction, englishReply learn=test: scripts/e2e/talk.ts checks all four levels with the real model, test/local-tutor.test.ts the cut, scripts/e2e/chat.ts the choice
@@ -106,3 +101,8 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T06:10:07Z s=8db47078 FINDING src/local/tutor.ts, translatedText learn=test: test/local-tutor.test.ts passes the same sentence
 2027-01-01T06:10:07Z s=8db47078 FINDING src/local/speech.ts, voiceOf learn=none: both voices measured once in the browser
 2027-01-01T06:10:13Z s=8db47078 DONE fp=0f82588934cb cov=89.1% paths=ARCH.md,scripts/e2e/chat.ts,scripts/e2e/talk-page.ts,scripts/e2e/talk.ts(+15)
+2027-01-01T06:33:33Z s=8db47078 DONE fp=7a0e4931e42d cov=89.1% paths=ARCH.md,scripts/e2e/talk.ts,src/courses/de/chat.ts
+2027-01-01T06:33:33Z s=8db47078 FINDING src/courses/de/chat.ts, examples learn=test: scripts/e2e/talk.ts counts such sentences in 68 German answers of the real model
+2027-01-01T06:33:44Z s=8db47078 DONE fp=7a0e4931e42d cov=89.1% paths=ARCH.md,scripts/e2e/talk.ts,src/courses/de/chat.ts
+2027-01-01T06:46:26Z s=8db47078 DONE fp=4a6372273cb1 cov=89.1% paths=ARCH.md,scripts/e2e/talk.ts,src/courses/de/chat.ts,src/courses/ru/chat.ts(+1)
+2027-01-01T06:46:26Z s=8db47078 FINDING src/courses/ru/chat.ts, friendly.lead learn=test: test/local-tutor.test.ts removes both forms

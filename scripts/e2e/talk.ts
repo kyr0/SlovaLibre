@@ -61,6 +61,8 @@ const keepsSides = (talks: { user: string; reply: string }[][], expected: Exchan
   return { mixed, share: 1 - mixed.length / expected.length }
 }
 
+/** What the model said in German after an unlucky example in front of the chat. A quarter of its answers sounded like this. */
+const odd = /geht(?:'|’)?s? (?:es )?auch|für dich\?|zu sprechen|Assistent/i
 const sentencesIn = (text: string) => (text.match(/(?:[^.!?]|\.(?=\d))+[.!?]+/g) ?? []).filter((part) => part.trim().split(/\s+/).length > 2).length
 const names = { ru: ["Masha", "Maxim"], de: ["Marie", "Michi"], en: ["Mary", "Max"] }
 const openedWell = (answered: { user: string; reply: string }[][], expected: [string, RegExp][]) => {
@@ -146,6 +148,8 @@ await run("talk", { args: gpu }, async ({ page, url, click }) => {
     await page.reload()
     await load()
     const length: Record<string, number> = {}
+    const strange: string[] = []
+    let replies = 0
     for (const [teacher, level] of [["f", "A1"], ["m", "A2"], ["f", "B1"], ["m", "B2"]] as const) {
       const expected = sides[language as "de" | "en"]
       const answered: { user: string; reply: string }[][] = await page.evaluate(([talks, teacher, level]) => (window as any).speak(talks, teacher, level), [[...talks, ...expected.map(([said]) => said), ...startsOf(language as "de" | "en", teacher)], teacher, level] as const)
@@ -161,9 +165,15 @@ await run("talk", { args: gpu }, async ({ page, url, click }) => {
         assert.doesNotMatch(reply, stranger)
       }
       copied[language]!.push(all.filter(({ user, reply }) => echoes(user, reply)).length / all.length)
+      replies += all.length
+      strange.push(...all.filter(({ reply }) => odd.test(reply)).map(({ reply }) => reply))
       length[level] = all.reduce((sum, { reply }) => sum + reply.split(" ").length, 0) / all.length
     }
     console.log(new Date().toISOString(), "INFO words per answer", language, JSON.stringify(length))
+    if (language === "de") {
+      console.log(new Date().toISOString(), "INFO odd German", strange.length, "of", replies, strange.join(" | "))
+      assert(strange.length < 0.12 * replies, strange.join())
+    }
     assert(length.A1 < length.B2 && length.A1 < 10)
   }
   // The English course needs no translator, so here the chat runs as the learner sees it, with the suggestions of the model.
