@@ -1,5 +1,6 @@
 import { course } from "../courses/chosen"
-import { words as cards } from "./content"
+import { cardOf } from "./content"
+import { letterCues } from "./lexicon"
 import type { Phrase } from "./scene"
 import { target, tokens, wordId } from "./token"
 
@@ -10,16 +11,16 @@ export type Word = Phrase & {
 /** `hint` tells how the letter sounds. */
 export type Letter = { letter: string; hint: string; words: Word[] }
 
-/** What the new pictures show. The other words share their picture with a vocabulary card. */
-export const letterCues = new Map<string, string>()
-const known = new Map(cards.map((card) => [card.text, card]))
 function word(row: string): Word {
   const [stressed, cue] = row.trim().split(" ")
   if (!cue) throw Error("Incomplete row " + row)
-  const text = tokens(stressed).join("")
-  const id = (cue === "-" && known.get(text)?.id) || wordId(text)
-  if (cue !== "-") letterCues.set(id, cue)
-  else if (!known.has(text)) throw Error("No card shows " + text)
+  const text = target.split(stressed).join("")
+  const card = cue === "-" ? cardOf(text) : undefined
+  const id = card?.id ?? wordId(text)
+  if (cue === "-" && !card) throw Error("No card shows " + text)
+  if (cue !== "-") {
+    letterCues.set(id, cue)
+  }
   return { id, text, key: text + "#letter", stressed, mood: "neutral" }
 }
 export const letters: Letter[] = []

@@ -185,7 +185,7 @@ function resultPage(result: Result): View {
   const [view, sign] = practice[weakest]
   const text = passed
     ? level === "A0"
-      ? t("You can read and write Russian letters.")
+      ? t("You can read and write the letters.")
       : t("You have reached level {level}.", { level })
     : t("You need {goal} right answers for {level}. Your weakest part was “{area}”.", { goal, level, area: areaNames()[weakest] })
   return {
@@ -226,7 +226,7 @@ function overview(): View {
         : btn("test-start-" + id, best ? t("Again#test") : t("Start"), state === "next" && !open ? "default" : "outline", `aria-label="${t("Start test")} ${id}"`)
     return `<li class="test-step" data-state="${state}" key="${id}"><b class="test-badge">${passed || included ? icon("Check") : ""}${id}</b><div><strong>${name}</strong><p>${skill}</p>${score ? `<small>${score}</small>` : ""}</div>${action}</li>`
   }
-  const [, skill] = level ? about(level) : ["", t("Start with A0 and take one test after another until you no longer pass. If you already speak some Russian, start with A1 or a higher level.")]
+  const [, skill] = level ? about(level) : ["", t("Start with A0 and take one test after another until you no longer pass. If you already know a little, start with A1 or a higher level.")]
   return {
     head: `<div class="card-header abc-head test-head"><strong>${level ? t("Your level: {level}", { level }) : t("Which level are you?")}</strong></div>`,
     body: `<div id="tests"><p class="test-intro">${skill}</p><ol>${levelIds.map(step).join("")}</ol></div>`,

@@ -3,7 +3,7 @@ import { exercises, parts } from "../../src/exercises"
 import { run, solve, traceOver } from "./page"
 
 // The worksheets in the app: solve them by hand, keep answers and points, hear the words, and take all of it to another browser.
-await run("exercises", { microphone: false }, async ({ page, url, click, find, quiet, reads, noOverflow }) => {
+await run("exercises", { microphone: false }, async ({ page, url, click, choose, find, quiet, reads, noOverflow }) => {
   await page.goto(url)
   await click("exercises")
   const cards = page.locator(".sheet-card")
@@ -101,8 +101,7 @@ await run("exercises", { microphone: false }, async ({ page, url, click, find, q
   const answers = () => page.evaluate(() => JSON.stringify((document.querySelector("#sheet-area .worksheet") as any).api.getState().config.answers))
   const before = await answers()
   await page.reload()
-  await click("language")
-  await click("de")
+  await choose("de")
   await click("exercises")
   await cards.first().waitFor()
   assert.match(await cards.first().locator('.sheet-score[data-done="true"]').innerText(), /^(\d+)\/\1$/)

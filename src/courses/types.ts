@@ -12,6 +12,8 @@ export type Target = {
   knows(text: string): boolean
   /** The name of a word in storage and in the file names of the pictures. It never changes. */
   wordId(word: string): string
+  /** The word of a card without the article that belongs to it, as a sentence has it. Elsewhere the text stays as it is. */
+  headword(text: string): string
   /** In lower case and without marks for the stress. */
   plain(text: string): string
   /** The same, and spellings that count as one are alike, such as ё and е. */
@@ -68,7 +70,7 @@ export type Chat = {
   system(tutor: Tutor, gender: Gender, level: string, scene?: string): string
   examples: Exchange[]
   /** How the model is asked to translate, with an example and letters that no translation has. */
-  translate: Record<Native, { instruction: string; example: Exchange; foreign: RegExp }>
+  translate: Partial<Record<Native, { instruction: string; example: Exchange; foreign: RegExp }>>
   /** What the teacher answers to greetings and thanks. */
   greetings: Replies
   /** The teacher asked how the learner is. Then these answers count. */
@@ -85,7 +87,9 @@ export type Chat = {
   foreign: RegExp
   unreadable: RegExp
   /** The translator of the browser mixes "ты" and "вы". The hint tells it that friends talk. `lead` is what it makes of the hint. */
-  friendly: { hint: string; lead: RegExp; informal(text: string): string }
+  friendly?: { hint: string; lead: RegExp; informal(text: string): string }
+  /** Who the model plays when it writes an answer for the learner, in English. */
+  learner: string
 }
 
 export type SheetId = "numbers" | "clock" | "prices"
@@ -103,9 +107,15 @@ export type Course = {
   target: Target
   /** A woman and a man. */
   tutors: Record<Gender, Tutor>
+  /** Lines of the dialogues that differ in this course, such as the one that names its language: the name of the line and its text in each language. */
+  changes?: Record<string, Record<Language, string>>
   /** Words to learn with each dialogue. */
   highlights: string
   lexicon: Cards[]
+  /** Every card has a drawing of its own. Otherwise words with the same sign share one. */
+  ownPictures?: true
+  /** The symbol of the prices. */
+  currency: "RussianRuble" | "Euro" | "DollarSign"
   firstWords: [group: string, rows: string][]
   letters: string
   rules: string
@@ -116,6 +126,8 @@ export type Course = {
   keyboard: string[]
   /** In an empty text field: "In Russian…" in the language itself. */
   placeholder: string
+  /** The same for a word whose article has to be written too. */
+  withArticle?: string
   /** The card whose picture celebrates a passed test. */
   winner: string
   /** For the pictures of a sentence: how to find the stem of a word, and words such as "and" or "not" whose pictures would hide the others. */
@@ -123,6 +135,6 @@ export type Course = {
   /** The worksheets load with the first visit of their view. */
   sheets(): Promise<{ title: Text; parts: Part[] }>
   /** What the texts of the course mean. The explanations are written in English, so the English file only has the meanings. */
-  told: Record<Native, () => Promise<{ default: Record<string, string> }>>
-  notes: Record<Native, () => Promise<{ default: Notes }>>
+  told: Partial<Record<Native, () => Promise<{ default: Record<string, string> }>>>
+  notes: Partial<Record<Native, () => Promise<{ default: Notes }>>>
 }

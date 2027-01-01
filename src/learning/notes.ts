@@ -61,9 +61,11 @@ export function annotate(text: string, lang: Native, hint: Hint = {}) {
     seen.set(key, nth + 1)
     const written = sense?.inLines.get(hint.line ?? "") ?? (hint.line?.startsWith("a0-") ? sense?.inLines.get("a0") : undefined)
     const listed = (card ? meaningOf(card, lang) : meaning(text, lang))?.split(separator) ?? []
+    // A word with written meanings already has the right one for every line of a dialogue.
+    const sentence = sense && hint.line && !hint.line.startsWith("a0-") ? undefined : hint.sentence
     const note =
       (hint.line && written && (written[nth] ?? written[0])) ||
-      (hint.sentence && meaningIn(hint.sentence, [...listed, ...(sense ? [...sense.usual.split(";"), ...sense.others] : [])])) ||
+      (sentence && meaningIn(sentence, [...listed, ...(sense ? [...sense.usual.split(";"), ...sense.others] : [])])) ||
       (sense?.usual ?? (card ? undefined : hint.words?.get(key)) ?? listed[0])
     out.push({ text, note, missing: card || sense ? undefined : key })
   }

@@ -1,6 +1,6 @@
-import { course } from "./courses/chosen"
-import { inLanguage, language, lessonTitle, loadTexts, meaning, meanings, setLanguage, t, unmarked } from "./i18n"
-import { isNative, type Language, type Native } from "./languages"
+import { course, explaining, from, pairWith, type Pair } from "./courses/chosen"
+import { inLanguage, language, lessonTitle, loadInterface, loadTexts, meaning, meanings, setLanguage, t, unmarked } from "./i18n"
+import { isLanguage, isNative, type Language, type Native } from "./languages"
 import { Recognizer, reread, transcriber } from "./local/asr"
 import { openSheet, tableWord, wordStep } from "./alphabet-view"
 import { blank, onSpeaker, piecesOf, type Piece } from "./exercises/aloud"
@@ -93,7 +93,7 @@ import {
   messageFields,
 } from "./ui"
 import { target, tokens, speechMatches } from "./learning/token"
-import { exampleFor, firstWords, lessons, phrases, sentenceOf, words, type Phrase } from "./learning/content"
+import { cardOf, exampleFor, firstWords, lessons, phrases, sentenceOf, type Phrase } from "./learning/content"
 import type { Rating } from "./learning/schedule"
 import { readBackup, writeBackup } from "./learning/backup"
 import { addPlayed, addProgress, allProgress, reviews, storeScores, storedPlayed, storedScores } from "./progress"
@@ -1100,7 +1100,7 @@ async function listenForSpeech() {
     if (!translates) return micFailed()
     deaf = true
     tune()
-    notify(t("I can’t hear English right now. Type your sentence instead."))
+    notify(t("I can’t hear your language right now. Type your sentence instead."))
   }
   // Serialize decoder start, preroll, live frames and flush. A new VAD onset
   // interrupts playback synchronously, even while the old decoder drains.
@@ -1470,13 +1470,11 @@ function chatForms() {
     for (const word of tokens(m.user + " " + m.reply)) forms.add(word)
   }
   // Only words with a card. Nobody has checked a translation of the others.
-  const known = new Set(words.map((p) => p.text.toLowerCase()))
-  return [...forms].filter((form) => known.has(form))
+  return [...forms].filter((form) => cardOf(form))
 }
 /** Practice the words of the chat. */
 function studyChat() {
-  const known = new Map(words.map((p) => [p.text.toLowerCase(), p]))
-  s.chatDeck = chatForms().map((form) => known.get(form)!)
+  s.chatDeck = chatForms().map((form) => cardOf(form)!)
   s.scope = "chat"
   change("vocab")
 }
@@ -1645,6 +1643,20 @@ async function explainIn(lang: Native) {
   render()
   queueMicrotask(dialogs)
 }
+/** Mark a language in the window. Its text changes to the new language at once. */
+async function pick(chosen: Partial<Pair>) {
+  const pair = pairWith(s.pair, chosen)
+  s.pair = pair
+  await loadInterface(pair.native).catch(() => {})
+  if (s.pair === pair) dialogs()
+}
+function applyLanguages() {
+  const { learning, native } = s.pair
+  if (learning === course.language) return native === language() ? undefined : explainIn(native)
+  localStorage.setItem("learning", learning)
+  localStorage.setItem("native", native)
+  location.reload()
+}
 async function action(button: HTMLButtonElement) {
   const a = button.dataset.action!
   if (pages.includes(a as Page)) {
@@ -1748,7 +1760,9 @@ async function action(button: HTMLButtonElement) {
   if (a.startsWith("teacher-")) return switchTeacher(a === "teacher-" + teachers.m.id ? "m" : "f")
   if (a.startsWith("topic-")) return take(openers[Number(a.slice(6))].text)
   if (a.startsWith("pack-")) return downloadPacks(a.slice(5))
-  if (isNative(a)) return explainIn(a)
+  const [kind, lang] = a.split("-")
+  if (kind === "learn" && isLanguage(lang)) return pick({ learning: lang })
+  if (kind === "explain" && isNative(lang)) return pick({ native: lang })
   switch (a) {
     case "load-model":
       return loadModel(stop)
@@ -1807,9 +1821,14 @@ async function action(button: HTMLButtonElement) {
     case "scene":
     case "choose":
     case "settings":
-    case "language":
       dialog(a)
       break
+    case "language":
+      await pick({ learning: course.language, native: language() })
+      dialog(a)
+      break
+    case "languages-apply":
+      return applyLanguages()
     case "settings-preferences":
     case "settings-models":
     case "settings-licenses":
@@ -2140,6 +2159,10 @@ await sync().catch(() =>
 )
 dialogs()
 render()
+// Whoever reads another language that explains a course decides on the first visit. English and German readers find it in the menu.
+const visitor = navigator.language.split("-")[0]
+if (!localStorage.getItem("native") && isNative(visitor) && explaining(visitor) && !from.includes(visitor))
+  void pick({ native: visitor }).then(() => dialog("language"))
 startBackdrop(document.getElementById("backdrop")!)
 void checkPacks().then(loadNeeded).then(warmVoices)
 void checkCache(stop)

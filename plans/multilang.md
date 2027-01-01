@@ -148,10 +148,10 @@ Every step ends with the full check and leaves the published app usable. A cours
 
 ### 2. Russian interface and the language dialog
 
-- [ ] `src/i18n/ru.ts`: 362 texts plus roles, licenses and the workbook. TypeScript lists what is missing. `src/dialogues/ru.ts` exists already.
-- [ ] `src/ui.ts:dialogs`, "language": two groups, **Learning language** and **Translation language** (Lernsprache, Übersetzungssprache). Both lists come from `src/languages.ts`, so 23 entries need no new code. A pair is offered once the course has explanations in that language or in English. A button applies both. The button in the header shows both, such as "DE / RU".
+- [x] `src/i18n/ru.ts`: 362 texts plus roles, licenses and the workbook. TypeScript lists what is missing. `src/dialogues/ru.ts` exists already.
+- [x] `src/ui.ts:dialogs`, "language": two groups, **Learning language** and **Translation language** (Lernsprache, Übersetzungssprache). Both lists come from `src/languages.ts`, so 23 entries need no new code. A pair is offered once the course has explanations in that language or in English. A button applies both. The button in the header shows both, such as "DE / RU".
 - [ ] First visit with a Russian browser: the dialog opens by itself with Russian as translation language.
-- [ ] Settings, title of the page and description no longer say that the app only teaches Russian.
+- [x] Settings, title of the page and description no longer say that the app only teaches Russian.
 - [ ] Proof: new browser part `courses`: switch, reload, tutor, voice, recognition language, separate progress and back. The part `redraw` also runs in Russian. A check at 390, 860 and 1280 pixels finds no cut text, because Russian words are longer.
 
 ### 3. German course, A0 and A1

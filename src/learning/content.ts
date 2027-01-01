@@ -3,7 +3,7 @@ import { topics as sorted } from "../dialogues/scenes"
 import { lessonTitle, loadedTexts, meaning, topicTitle } from "../i18n"
 import { teachers, version } from "./dialogue"
 import type { Level } from "./level"
-import { additions } from "./lexicon"
+import { additions, pictureFile } from "./lexicon"
 import type { Lesson, Phrase } from "./scene"
 import { target, tokens } from "./token"
 
@@ -32,7 +32,11 @@ export const highlights = lessons.flatMap((l) => l.words)
 export const words = [...highlights, ...additions]
 /** Lines in which the teacher says their name exist in a second version for the man. */
 export const spokenLines = (l: Lesson) => [...l.lines, ...l.lines.filter((p) => p.teacher).map((p) => version(p, "m"))]
-const byForm = new Map(words.map((p) => [target.plain(p.text), p]))
+/** A noun with its article is found by the noun. */
+const form = (text: string) => target.plain(target.headword(text))
+const byForm = new Map(words.map((p) => [form(p.text), p]))
+/** The card of a word in this form. */
+export const cardOf = (word: string) => byForm.get(form(word))
 const sentences = new Map<string, Phrase>()
 /** The words of level A0 in learning order. Each one has a short sentence of its own. */
 export const firstWords = course.firstWords.flatMap(([group, rows]) =>
@@ -40,8 +44,8 @@ export const firstWords = course.firstWords.flatMap(([group, rows]) =>
     .trim()
     .split("\n")
     .map((row, i) => {
-      const [form, text] = row.split("|")
-      const card = byForm.get(form)
+      const [word, text] = row.split("|")
+      const card = cardOf(word)
       if (!card || !text || sentences.has(card.id)) throw Error("Invalid or repeated first word " + row)
       sentences.set(card.id, { id: `a0-${group}-${i}`, text, mood: "neutral" })
       return card
@@ -51,15 +55,15 @@ export const phrases = [...lessons.flatMap(spokenLines), ...words, ...sentences.
 /** The sentence of a word of level A0. */
 export const sentenceOf = (p: Phrase) => sentences.get(p.id)
 export const { plain } = target
-const byLooseForm = new Map(words.map((p) => [target.loose(p.text), p]))
+const byLooseForm = new Map(words.map((p) => [target.loose(target.headword(p.text)), p]))
 // A dialogue line recast to the other gender means the same as the written form.
 for (const [, m, f] of Object.values(script.forms))
-  for (const [form, other] of [
+  for (const [said, other] of [
     [m, f],
     [f, m],
   ]) {
-    const card = byForm.get(plain(form)) ?? byForm.get(plain(other))
-    if (card && !byLooseForm.has(target.loose(form))) byLooseForm.set(target.loose(form), card)
+    const card = byForm.get(plain(said)) ?? byForm.get(plain(other))
+    if (card && !byLooseForm.has(target.loose(said))) byLooseForm.set(target.loose(said), card)
   }
 /** Split a text into its words, each with its card if there is one, and the text between them. */
 export function glossary(text: string) {
@@ -99,11 +103,13 @@ export const spokenWords = (l: Lesson) => spoken.get(l)!
 const sceneImages = new Map(
   lessons.flatMap((l) => spokenLines(l).map((line) => [line.id, "/scenes/" + l.id + ".svg"] as const)),
 )
-export const picture = (p: Phrase) => sceneImages.get(p.id) ?? "/pictures/" + p.id + ".svg"
+export const picture = (p: Phrase) => sceneImages.get(p.id) ?? "/pictures/" + pictureFile(p.id) + ".svg"
 
-/** Replace a word with a gap. Only mask whole forms, including repeats. */
-export const withGap = (text: string, form: string) =>
-  target.split(text).map((part, i) => (i % 2 && part.toLowerCase() === form.toLowerCase() ? "___" : part)).join("")
+/** Replace a word with a gap. Only mask whole forms, including repeats. An article stays, because a sentence often has another one. */
+export const withGap = (text: string, card: string) => {
+  const word = target.headword(card).toLowerCase()
+  return target.split(text).map((part, i) => (i % 2 && part.toLowerCase() === word ? "___" : part)).join("")
+}
 /** Use a real example in the selected lesson/topic. Elsewhere a word of level A0 has its own simple sentence. */
 export function exampleFor(p: Phrase, scope: string, current: Lesson) {
   const simple = sentenceOf(p)

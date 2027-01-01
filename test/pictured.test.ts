@@ -5,7 +5,7 @@ import { pictured, picturesFor } from "../src/learning/pictured"
 
 // The page loads the dictionary from its own address. Here a small file server stands in for the site.
 beforeAll(async () => {
-  const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file("public/dictionary/words.dict")) })
+  const site = Bun.serve({ port: 0, fetch: () => new Response(Bun.file("public/dictionary/ru.dict")) })
   Object.assign(globalThis, { document: { baseURI: site.url.href } })
   await loadDictionary()
   // The other test files run in the same process, and some modules look for a page.

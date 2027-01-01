@@ -1,3 +1,4 @@
+import { course, from } from "../courses/chosen"
 import { notes } from "../i18n"
 import type { Native } from "../languages"
 import { target } from "./token"
@@ -19,7 +20,7 @@ function everydayIn(lang: Native) {
 let forms: Map<string, string> | undefined
 let loading: Promise<void> | undefined
 
-/** One line per word: English, German and all its forms, separated by tabs. */
+/** One line per word: its meaning in each language that explains the course, and all its forms, separated by tabs. */
 export function readDictionary(text: string) {
   const map = new Map<string, string>()
   for (const line of text.split("\n")) for (const form of line.slice(line.lastIndexOf("\t") + 1).split(" ")) map.set(form, line)
@@ -28,7 +29,7 @@ export function readDictionary(text: string) {
 /** Load the dictionary once. A failed download is tried again on the next request. */
 export function loadDictionary() {
   return (loading ??= (async () => {
-    const response = await fetch(new URL("dictionary/words.dict", document.baseURI))
+    const response = await fetch(new URL(`dictionary/${course.language}.dict`, document.baseURI))
     if (!response.ok || !response.body) throw new Error("Dictionary unavailable")
     forms = readDictionary(await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).text())
   })().catch((error) => {
@@ -48,6 +49,6 @@ export function meaning(word: string, lang: Native, source = forms) {
   const key = target.loose(word)
   const known = everydayIn(lang).get(key)
   if (known) return known
-  const [en, de] = source?.get(key)?.split("\t") ?? []
-  return (lang === "en" ? en : de) || undefined
+  const column = from.indexOf(lang)
+  return (column < 0 ? undefined : source?.get(key)?.split("\t")[column]) || undefined
 }

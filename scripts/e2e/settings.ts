@@ -4,7 +4,7 @@ import { run, saidText } from "./page"
 
 // A phone without WebGPU, on a project page as GitHub hosts it. Chrome's test microphone plays a recorded sentence.
 const args = ["--disable-webgl", "--disable-webgpu", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=" + resolve("test/fixtures/russian.wav")]
-await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }, microphone: false }, async ({ page, faults, url, click, noOverflow }) => {
+await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }, microphone: false }, async ({ page, faults, url, click, choose, noOverflow }) => {
   await page.goto(url)
   await page.waitForSelector("#abc")
   await click("lessons")
@@ -58,14 +58,12 @@ await run("settings", { args, base: "/volna/", size: { width: 390, height: 844 }
   await fits()
   // Another language of the app brings its own voice and recognizer.
   await page.keyboard.press("Escape")
-  await click("language")
-  await click("de")
+  await choose("de")
   await openModels()
   for (const id of ["asr-de", "tts-de"]) await list.locator(`[data-pack="${id}"][data-ready="true"]`).waitFor()
   assert.match((await facts())[1], /^Russisch, Englisch · /)
   await page.keyboard.press("Escape")
-  await click("language")
-  await click("en")
+  await choose("en")
   await openModels()
   // Once removed, each model has its own download, and one button loads them all.
   await click("clear-packs")

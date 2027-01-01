@@ -121,7 +121,7 @@ test("for a suggestion the model plays the learner", () => {
 })
 
 test("translated sentences are informal and fit both genders", () => {
-  expect(course.chat.friendly.informal("Какое ваше любимое хобби? Где Ваша книга? Важно!")).toBe("Какое твоё любимое хобби? Где Твоя книга? Важно!")
+  expect(course.chat.friendly!.informal("Какое ваше любимое хобби? Где Ваша книга? Важно!")).toBe("Какое твоё любимое хобби? Где Твоя книга? Важно!")
   expect(target.toWoman("Что ты видел вчера?")).toBe("Что ты видела вчера?")
   expect(target.toWoman("Я устал. Ты любишь футбол?")).toBe("Я устал. Ты любишь футбол?")
   expect(target.byWoman("Вчера я пошел в парк. Что ты видел?")).toBe("Вчера я пошла в парк. Что ты видел?")

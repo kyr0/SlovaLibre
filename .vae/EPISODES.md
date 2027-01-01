@@ -30,9 +30,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2026-12-31T18:52:15Z s=8db47078 FINDING src/local/speech.ts:synthesize learn=none: found by reading all texts of all sheets with the real voice
 2026-12-31T18:52:15Z s=8db47078 FINDING src/theme.css:heading learn=none: layout, measured with a script and seen in screenshots
 2026-12-31T18:52:15Z s=8db47078 FINDING scripts/e2e.ts learn=none: the run itself shows it
-2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/token.ts:inDigits learn=test: test/essentials.test.ts
-2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:selectLine, src/ui.ts:lines learn=test: scripts/e2e/lessons.ts
-2026-12-31T19:44:05Z s=8db47078 FINDING src/voice/note.ts:speechOnly learn=test: test/note.test.ts and test/mic.test.ts
 2026-12-31T19:44:05Z s=8db47078 FINDING src/learning/alphabet.ts learn=test: scripts/illustrate.ts refuses equal pictures
 2026-12-31T19:44:05Z s=8db47078 FINDING src/local/tutor.ts:briefing, englishReply learn=test: test/local-tutor.test.ts and scripts/e2e/talk.ts check both
 2026-12-31T19:44:05Z s=8db47078 FINDING src/app.ts:startQuick learn=test: scripts/e2e/quick.ts types an M with the microphone on
@@ -106,3 +103,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/answers.ts:followAnswers learn=test: scripts/e2e/workbook.ts draws in both windows, then shows the solution and checks
 2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises.css, solution learn=test: scripts/e2e/workbook.ts
 2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/results.ts:addResults learn=test: scripts/e2e/exercises.ts fills the storage
+2027-01-01T02:45:06Z s=8db47078 DONE fp=84d24543ba4b cov=88.8% paths=ARCH.md,plans/multilang.md,scripts/check-course.ts,scripts/course.ts(+59)
+2027-01-01T02:45:06Z s=8db47078 FINDING src/theme.css, header learn=test: scripts/e2e/vocab.ts clicks the microphone at such a width
+2027-01-01T02:45:06Z s=8db47078 FINDING src/learning/notes.ts learn=test: test/essentials.test.ts

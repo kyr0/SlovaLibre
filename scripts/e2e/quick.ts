@@ -2,10 +2,9 @@ import { strict as assert } from "node:assert"
 import { plain, run, saidText, shows } from "./page"
 
 // The quick translator in a dialogue. This browser has no translator of its own, so only the checked sentences of the app get one.
-await run("quick", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow }) => {
+await run("quick", {}, async ({ page, url, click, choose, quiet, rehearse, say, reads, noOverflow }) => {
   await page.goto(url)
-  await click("language")
-  await click("de")
+  await choose("de")
   await click("lessons")
   await quiet()
   const field = page.locator("#lesson-text")

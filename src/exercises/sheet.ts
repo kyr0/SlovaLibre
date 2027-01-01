@@ -34,7 +34,7 @@ const esc = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 /** The first entry wins: a word of the alphabet has the clearest picture. */
 const known = new Map<string, Phrase>()
-for (const phrase of [...letterWords, ...firstWords, ...words, ...phrases]) if (!known.has(phrase.text)) known.set(phrase.text, phrase)
+for (const phrase of [...letterWords, ...firstWords, ...words, ...phrases]) for (const text of [phrase.text, target.headword(phrase.text)]) if (!known.has(text)) known.set(text, phrase)
 export function find(text: string) {
   const phrase = known.get(text)
   if (!phrase) throw Error("No word or sentence of the app: " + text)

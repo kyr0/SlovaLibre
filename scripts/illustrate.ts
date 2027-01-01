@@ -1,12 +1,22 @@
-/** Compile standalone SVGs from local vector artwork. */
+/**
+ * Compile standalone SVGs from local vector artwork.
+ * Usage: bun scripts/illustrate.ts [language]
+ * The Russian course has a drawing for every card and owns the scenes. The others share those and add one picture per new sign.
+ */
 import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { lessons, words, topicOf } from "../src/learning/content"
-import { cues, sceneCues } from "../src/learning/lexicon"
-import { letterCues } from "../src/learning/alphabet"
-import { sheets } from "../src/learning/sheets"
+import { choose } from "./course"
 import { headerArt } from "./header-art"
 import { sceneArt } from "./scene-art"
 import { sheetArt, sheetCues } from "./sheet-art"
+
+const language = Bun.argv[2] ?? "ru"
+choose(language)
+const { lessons, words, topicOf } = await import("../src/learning/content")
+const { cues, letterCues, sceneCues, signFile } = await import("../src/learning/lexicon")
+await import("../src/learning/alphabet")
+const { rowCues, sheets } = await import("../src/learning/sheets")
+const { course } = await import("../src/courses/chosen")
+if (course.language !== language) throw Error("No such course: " + language)
 
 // Twemoji has no skirt. Drawn for SlovaLibre in the same 36 × 36 frame.
 const drawings = new Map([
@@ -16,7 +26,7 @@ const drawings = new Map([
   ],
 ])
 const graphics = new Map(drawings)
-for (const cue of new Set([...cues.values(), ...letterCues.values(), ...Array.from(sceneCues.values()).flat(), ...sheetCues])) {
+for (const cue of new Set([...cues.values(), ...letterCues.values(), ...Array.from(sceneCues.values()).flat(), ...rowCues.values(), ...sheetCues])) {
   if (drawings.has(cue)) continue
   const key = Array.from(cue)
     .filter((ch) => ch !== "\ufe0f" || cue.includes("\u200d"))
@@ -92,12 +102,19 @@ async function save(path: string, svg: string, own = false) {
 }
 await mkdir("public/pictures", { recursive: true })
 await mkdir("public/scenes", { recursive: true })
-for (const p of words) await save("pictures/" + p.id, cardArt(p.id, draw(cues.get(p.id)!, 65, 21, 110)))
-for (const [id, cue] of letterCues) await save("pictures/" + id, cardArt(id, draw(cue, 65, 21, 110)), drawings.has(cue))
-for (const [id, content, own] of sheetArt(draw)) await save("pictures/" + id, cardArt(id, content), own)
-for (const l of lessons)
-  await save("scenes/" + l.id, sceneArt(l.id, topicOf(l).id, sceneCues.get(l.id)!, draw))
-for (const [view, svg] of Object.entries(headerArt)) await save("scenes/view-" + view, svg, true)
+if (course.ownPictures) {
+  for (const p of words) await save("pictures/" + p.id, cardArt(p.id, draw(cues.get(p.id)!, 65, 21, 110)))
+  for (const [id, cue] of letterCues) await save("pictures/" + id, cardArt(id, draw(cue, 65, 21, 110)), drawings.has(cue))
+  for (const [id, content, own] of sheetArt(sheets, draw)) await save("pictures/" + id, cardArt(id, content), own)
+  for (const l of lessons)
+    await save("scenes/" + l.id, sceneArt(l.id, topicOf(l).id, sceneCues.get(l.id)!, draw))
+  for (const [view, svg] of Object.entries(headerArt)) await save("scenes/view-" + view, svg, true)
+} else {
+  for (const cue of new Set([...cues.values(), ...letterCues.values(), ...rowCues.values()]))
+    await save("pictures/" + signFile(cue), cardArt(signFile(cue), draw(cue, 65, 21, 110)), drawings.has(cue))
+  const rows = sheets.map((sheet) => ({ ...sheet, words: sheet.words.filter(({ id }, i, all) => !rowCues.has(id) && all.findIndex((word) => word.id === id) === i) }))
+  for (const [id, content, own] of sheetArt(rows, draw)) await save("pictures/" + id, cardArt(id, content), own)
+}
 console.log(
   "Illustrated",
   words.length,

@@ -5,7 +5,7 @@ import { picturesFor } from "../../src/learning/pictured"
 import { gpu, hasGraphicsChip, plain, run, saidText, shows } from "./page"
 
 const piano = lessons.findIndex((lesson) => lesson.id === "free-piano")
-await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
+await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ page, url, click, choose, quiet, rehearse, say, reads, noOverflow, setting }) => {
   await page.goto(url)
   // The still image fades out above the live model.
   await page.waitForSelector("#avatar[data-teacher=anya] canvas + img", { state: "attached", timeout: 45000 })
@@ -18,8 +18,7 @@ await run("chat", { args: gpu, size: { width: 390, height: 844 } }, async ({ pag
   await quiet()
   assert.equal(await page.locator("#avatar canvas").count(), 1)
   await click("teacher-anya")
-  await click("language")
-  await click("de")
+  await choose("de")
   await page.reload()
 
   const usable = await hasGraphicsChip(page)

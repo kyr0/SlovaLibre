@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { course } from "../src/courses/chosen"
+import { course, from } from "../src/courses/chosen"
 import { linesIn } from "../src/dialogues/script"
 import { exercises } from "../src/exercises"
 import { loadTexts, marked, t } from "../src/i18n"
@@ -13,7 +13,7 @@ import { ownerOf, stored } from "../src/stored"
 
 const languages = Object.keys(known) as Language[]
 for (const lang of natives) await loadTexts(lang)
-const files = await Promise.all(natives.map(async (lang) => ({ lang, texts: (await course.told[lang]()).default })))
+const files = await Promise.all(from.map(async (lang) => ({ lang, texts: (await course.told[lang]!()).default })))
 
 test("every line, title and role change exists in all languages", async () => {
   const script = await linesIn(course.language)

@@ -5,7 +5,7 @@ import { run, saidText } from "./page"
 
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
 const at = (level: string) => words.filter((card) => cardLevel(card) === level)
-await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, reads, setting }) => {
+await run("vocab", {}, async ({ page, url, find, click, choose, quiet, rehearse, say, reads, setting }) => {
   await page.goto(url)
   const open = async (lesson: string) => {
     await page.evaluate((lesson) => localStorage.setItem("lesson", lesson), lesson)
@@ -243,8 +243,7 @@ await run("vocab", {}, async ({ page, url, find, click, quiet, rehearse, say, re
 
   // Reading, in German. Only a grade counts, and it stays in this browser.
   await mode.locator('[data-action="mode-read"]').click()
-  await click("language")
-  await click("de")
+  await choose("de")
   assert.equal(await mode.locator('[aria-selected="true"]').innerText(), "Lesen")
   await click("lessons")
   await page.locator("#app-level").selectOption("A2")

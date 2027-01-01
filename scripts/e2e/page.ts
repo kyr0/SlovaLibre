@@ -148,8 +148,18 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
   const click = async (action: string) => {
     console.log(new Date().toISOString(), "INFO click", action)
     await find(action).click()
-    // The texts of a language are a file of their own.
-    if (action === "de" || action === "en") await page.waitForSelector(`html[lang=${action}]`, { state: "attached" })
+  }
+  /** Choose the language of the explanations and perhaps another one to learn, which loads the page again. */
+  const choose = async (native: string, learning?: string) => {
+    await click("language")
+    if (learning) await click("learn-" + learning)
+    await click("explain-" + native)
+    await page.waitForSelector(`#language [data-action="explain-${native}"][aria-pressed=true]`)
+    const loaded = learning && page.waitForEvent("load")
+    await click("languages-apply")
+    await loaded
+    await page.waitForSelector(`html[lang=${native}]`, { state: "attached" })
+    await page.waitForSelector("#language", { state: "hidden" })
   }
   /** Wait until nothing plays. The app ignores the microphone while the teacher speaks. */
   const quiet = () =>
@@ -183,6 +193,7 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
     url: site.url.origin + base,
     find,
     click,
+    choose,
     quiet,
     rehearse,
     /** Speak into the open microphone as soon as the app listens. */

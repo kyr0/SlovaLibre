@@ -1,6 +1,7 @@
 import { course } from "../courses/chosen"
 import type { SheetId } from "../courses/types"
 import type { Word } from "./alphabet"
+import { signFile } from "./lexicon"
 import { spokenForm, target, tokens, wordId } from "./token"
 
 export type { SheetId }
@@ -9,6 +10,18 @@ export type SheetWord = Word & { sign: string }
 type Group = { rule: string; words: SheetWord[] }
 export type Sheet = { id: SheetId; groups: Group[]; words: SheetWord[] }
 
+/** What a row shows if its sign says nothing about it. ⏰ marks a time at which something starts. */
+export const rowCues = new Map<string, string>()
+/** Without drawings of its own a course shares the numbers and clocks with the others, by their sign. */
+function pictureOf(id: SheetId, sign: string, text: string, cue = "") {
+  if (course.ownPictures) return wordId(tokens(text).join("-")).replace("word", id)
+  if (cue && cue !== "⏰") {
+    const name = signFile(cue)
+    rowCues.set(name, cue)
+    return name
+  }
+  return [id, ...(cue ? ["at"] : []), sign.replace(/\s*€/, "-eur").replace(/\s*¢/, "-cent").replace("$", "usd-").replace(/[^\da-z-]/g, "-")].join("-")
+}
 function sheet(id: SheetId): Sheet {
   const groups: Group[] = []
   for (const row of course.tables[id].trim().split("\n")) {
@@ -16,10 +29,10 @@ function sheet(id: SheetId): Sheet {
       groups.push({ rule: row.slice(2), words: [] })
       continue
     }
-    const [sign, stressed] = row.split(" | ")
+    const [sign, stressed, cue] = row.split(" | ")
     if (!stressed) throw Error("Incomplete row " + row)
     const text = stressed.replaceAll("\u0301", "")
-    const image = wordId(tokens(text).join("-")).replace("word", id)
+    const image = pictureOf(id, sign, text, cue)
     groups.at(-1)!.words.push({ id: image, sign, text, key: text + "#table", stressed, mood: "neutral" })
   }
   return { id, groups, words: groups.flatMap((group) => group.words) }

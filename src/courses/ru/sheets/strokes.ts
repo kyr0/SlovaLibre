@@ -1,9 +1,7 @@
-/**
- * Cyrillic print letters as pen strokes, to draw over. A line per letter: its width and its path with absolute M, L and C.
- * The capital line is at 0, small letters start at 36, both stand on 100. Small letters that look like their capital are
- * scaled down from it.
- */
-const table = `
+import { pen } from "../../../exercises/strokes"
+
+/** Cyrillic print letters. Small letters that look like their capital are scaled down from it. */
+export const strokes = pen(`
 А 70 M0 100L35 0L70 100M14 62L56 62
 Б 58 M54 0L0 0L0 100L28 100C66 100 66 44 28 44L0 44
 В 58 M0 0L0 100L28 100C66 100 66 47 28 47L0 47M0 0L26 0C56 0 56 47 26 47
@@ -44,40 +42,4 @@ const table = `
 р 54 M0 36L0 134M0 56C6 42 15 36 27 36C44 36 54 50 54 68C54 86 44 100 27 100C15 100 6 94 0 80
 у 56 M0 36L29 96M56 36L26 112C20 128 12 134 0 130
 ф 86 M43 0L43 134M43 46C36 38 28 36 22 38C-8 44 -8 92 22 98C28 100 36 98 43 90M43 46C50 38 58 36 64 38C94 44 94 92 64 98C58 100 50 98 43 90
-`
-const letters = new Map(
-  table
-    .trim()
-    .split("\n")
-    .map((row) => {
-      const [letter, width, path] = row.split(/ (.+?) (.+)/)
-      return [letter, { width: Number(width), path }] as const
-    }),
-)
-const small = 0.64
-/** Move and scale a path. Every command has absolute points only. */
-const moved = (path: string, dx: number, scale: number) => {
-  let across = false
-  return path.replace(/-?\d+(?:\.\d+)?/g, (n) => {
-    across = !across
-    return String(Math.round((across ? dx + Number(n) * scale : 100 + (Number(n) - 100) * scale) * 10) / 10)
-  })
-}
-/** The strokes of a text in one drawing, with a number where each stroke begins. */
-export function strokes(text: string) {
-  const gap = 20
-  let x = 0
-  let path = ""
-  for (const char of text) {
-    if (char === " ") {
-      x += 44
-      continue
-    }
-    const own = letters.get(char)
-    const { width, path: shape } = own ?? letters.get(char.toUpperCase())!
-    const scale = own ? 1 : small
-    path += moved(shape, x, scale)
-    x += width * scale + gap
-  }
-  return { path, box: [-14, -34, x - gap + 28, 176] }
-}
+`)

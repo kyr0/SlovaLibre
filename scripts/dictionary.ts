@@ -1,5 +1,5 @@
 /**
- * Build public/dictionary/words.dict from the OpenRussian CSV files (CC BY-SA 4.0).
+ * Build public/dictionary/ru.dict from the OpenRussian CSV files (CC BY-SA 4.0).
  * Usage: bun scripts/dictionary.ts <folder with nouns.csv, verbs.csv, adjectives.csv and others.csv>
  * Each line of the gzipped file holds: English, German and all forms of one word, most useful words first.
  */
@@ -68,5 +68,5 @@ const grouped = new Map<Entry, string[]>()
 for (const [form, { entry }] of best) grouped.set(entry, [...(grouped.get(entry) ?? []), form])
 const lines = [...grouped].map(([entry, forms]) => [entry.en, entry.de, forms.join(" ")].join("\t"))
 const packed = Bun.gzipSync(lines.join("\n"), { level: 9 })
-await Bun.write("public/dictionary/words.dict", packed)
+await Bun.write("public/dictionary/ru.dict", packed)
 console.log(new Date().toISOString(), "INFO dictionary", `words=${lines.length} forms=${best.size} bytes=${packed.length}`)

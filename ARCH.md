@@ -77,13 +77,16 @@ flowchart LR
   M --> V
 ```
 
-The app knows two languages at a time: the one of the course and the one that explains it. Today there is one course, Russian, explained in English or German. The code is ready for more.
+The app knows two languages at a time: the one of the course and the one that explains it. Each course lists the languages that explain it in `src/courses/chosen.ts`.
 
 - VERIFIED: `src/courses/types.ts` lists everything that a course consists of. All of it is data, except for a few functions on the letters, numbers and forms of the language. Asking "is it Russian?" in the code was rejected, because each further language would touch every module. `.vae/checks/languages.py` fails if a module outside the course looks for Cyrillic letters or names the language.
-- VERIFIED: One course is open per page, chosen at the start. Lists such as the cards are built once from it. Switching while the app runs was rejected, because more than 60 values of its state would need a reset.
+- VERIFIED: One course is open per page, chosen at the start. Lists such as the cards are built once from it. Switching while the app runs was rejected, because more than 60 values of its state would need a reset. So the dialog "language" stores the new pair and reloads the page if the course changes. Another explaining language appears at once.
 - VERIFIED: A dialogue has the same line names in each language, one file each in `src/dialogues/`. The same file can be the text to learn or the translation. `test/languages.test.ts` compares the names.
 - VERIFIED: A phrase has a text and a name. `meaning()` in `src/i18n/index.ts` looks up what it means. The page starts with the files of the chosen language. German takes about 100 KB when compressed, and the start takes no longer than with all languages in one file. English follows in the background, about 40 KB, because the search finds English words too and the chat model needs them.
 - VERIFIED: The English text is the name of each text of the interface. The views stay readable, and TypeScript refuses a text that German lacks. Two English texts that are the same but need two German ones carry a note, such as `Friend#woman`. defuss-i18n loads the language, and of two quick choices only the last one counts. Its templates were rejected, because the views are strings.
+- VERIFIED: The interface speaks German, English and Russian. On the first visit it takes the language of the browser, if that one explains the course.
+- VERIFIED: A card can have a note that its text lacks, such as the article of a German noun. `headword` in the course names the word that a sentence contains. So "das Haus" is found in "Mein Haus", and the card still teaches the article.
+- VERIFIED: Courses share the pictures of the dialogues, because their words mean the same. Only the Russian course has pictures for its words in `public/pictures/`. Other courses name an emoji, and `scripts/illustrate.ts` writes one file for each that is missing.
 - VERIFIED: In an explanation, stars mark the words of the course, so that the right voice reads them. The app once told them apart by their letters. That fails for two languages with the same alphabet.
 - VERIFIED: `src/start.ts` loads the texts first and the app afterwards. Both wait for files at the top level of a module, and WebKit can run a module too early if several others wait for it. The build started 16 of 16 times in WebKit 27.2 and in Firefox 159.
 
@@ -119,7 +122,7 @@ VERIFIED: `src/local/packs.ts` lists the VAD, ASR and TTS downloads and asks eac
 
 VERIFIED: `src/local/downloads.ts` loads the speech models without being asked: at the start and after a change of the language, for Russian and the learner's language. Voices come first, because every view reads aloud. A button for it was rejected, because nobody can use the app without these models. A line that needs a voice on its way waits for that download instead of starting a second one. If a download fails, the next use of the model tries again. Removing a model first stops the voices that load in advance, or they would store their files again. TinyASR has one file for Russian, Ukrainian and English, so learners who read English need no second recognizer.
 
-VERIFIED: `src/learning/dictionary.ts` explains words without a card. It loads `public/dictionary/words.dict` (1.2 MB) once, when such a word first appears. The on-device chat model was rejected for this job: in a test on 2026-12-30 it returned wrong words or chatter for most single words.
+VERIFIED: `src/learning/dictionary.ts` explains words without a card. It loads `public/dictionary/ru.dict` (1.2 MB) once, when such a word first appears. The on-device chat model was rejected for this job: in a test on 2026-12-30 it returned wrong words or chatter for most single words.
 
 VERIFIED: Both models are shown as they come, including hair, clothing and jewellery. Only `src/avatar/teeth.ts` changes them: it whitens the teeth and raises Masha's upper row. Maxim's camera sits 60 pixels lower, so his eyes are at the height of Masha's. The camera has no perspective and uses the frame of the still portraits, so the image can fade out above the live model within a second. The model holds still during the fade, or both would show side by side. The light in the textures is painted for this view. The renderer draws up to twice the displayed resolution on a GPU. FXAA was rejected because it blurs hair and lashes.
 

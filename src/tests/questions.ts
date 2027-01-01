@@ -1,7 +1,7 @@
 import { course } from "../courses/chosen"
 import { letterWords } from "../learning/alphabet"
 import { picture, withGap, words as cards } from "../learning/content"
-import { shuffle, typedMatches } from "../learning/practice"
+import { isRight, shuffle, typedMatches } from "../learning/practice"
 import type { Phrase } from "../learning/scene"
 import { speechMatches, spokenForm, target } from "../learning/token"
 import type { Key, Told } from "../i18n"
@@ -46,7 +46,7 @@ const say = (text: Told): Text => ({ say: text })
 const task = (text: Key) => say(text)
 const rows = (text: string) => text.trim().split("\n").map((row) => row.split("|"))
 const how = {
-  choice: task("Choose the Russian translation"),
+  choice: task("Choose the translation"),
   type: task("Write the missing word"),
   speak: task("Say the word or the whole sentence"),
   read: task("What does the marked word mean?"),
@@ -56,7 +56,7 @@ const how = {
   heard: task("Listen. What did you hear?"),
   listen: task("Listen. What does the sentence mean?"),
   reply: task("Which reply fits?"),
-  say: task("Answer in Russian"),
+  say: task("Answer {in}"),
   gap: task("What fits the gap?"),
   form: task("Write the word in the right form"),
   order: task("Put the words in the right order"),
@@ -68,7 +68,7 @@ const how = {
 
 /** The first entry wins: a word of the alphabet has the clearest picture. */
 const pictured = new Map<string, Phrase>()
-for (const card of [...letterWords, ...cards]) if (!pictured.has(card.text)) pictured.set(card.text, card)
+for (const card of [...letterWords, ...cards]) for (const text of [card.text, target.headword(card.text)]) if (!pictured.has(text)) pictured.set(text, card)
 const imageOf = (word: string) => {
   const card = pictured.get(word)
   return card && picture(card).slice(1)
@@ -129,7 +129,8 @@ function wordQuestions(list: Word[], count: number, draw: Draw): Question[] {
     const area = "words"
     // The words of level A0 have no sentence. Their questions are about reading and spelling.
     const cloze = sentence && withGap(sentence, text)
-    const right = (answer: string) => typedMatches(answer, text, sentence)
+    // The sentence may have another article than the card.
+    const right = (answer: string) => typedMatches(answer, text, sentence) || (!!sentence && typedMatches(answer, target.headword(text)))
     switch (i % 4) {
       case 0:
         return { id: "choice-" + text, area, how: how.choice, meaning, image: imageOf(text), mute: !sentence, ...choose(texts([word, ...others].map((entry) => entry.text)), draw) }
@@ -144,7 +145,7 @@ function wordQuestions(list: Word[], count: number, draw: Draw): Question[] {
           input: "speak",
           ...(sentence ? { how: how.speak, meaning, text: cloze } : { how: how.aloud, text, mute: true }),
           solution: text,
-          accepts: (answer, spoken) => (spoken ? speechMatches(answer, text, sentence) : right(answer)),
+          accepts: (answer, spoken) => (spoken ? isRight("speak", answer, text, sentence) : right(answer)),
         }
       default:
         return { id: "read-" + text, area, how: sentence ? how.read : how.meaning, text: sentence ?? text, marked: text, ...choose([word, ...others].map((entry) => entry.meaning), draw) }

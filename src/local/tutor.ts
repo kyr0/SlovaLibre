@@ -96,7 +96,7 @@ export function briefing(past: Turn[], said: string, teacher: Teacher, scene: Le
 
 /** The same chat from the other side. */
 export const learnerPart = (said: string, reply: string, level: Level): Message[] => [
-  { role: "system", content: "You are Alex, a student from Berlin. You are having a normal chat with a friend. Use one very short and simple sentence." },
+  { role: "system", content: `You are Alex, ${chat.learner}. You are having a normal chat with a friend. Use one very short and simple sentence.` },
   ...exchanges(rules(level).examples?.learner),
   ...(said ? [{ role: "assistant" as const, content: clean(said) }] : []),
   { role: "user", content: clean(reply) },
@@ -203,7 +203,7 @@ export function translatedText(raw: string, lang: Native) {
     .trim()
   if (
     !/\p{L}/u.test(text) ||
-    chat.translate[lang].foreign.test(text) ||
+    chat.translate[lang]?.foreign.test(text) ||
     /[<>\n\uFFFD]/u.test(text) ||
     /^(?:I(?:'m| am) sorry|I can(?:not|'t)|Hier ist|Here is|The translation)/i.test(text) ||
     text.length > 300
@@ -212,6 +212,7 @@ export function translatedText(raw: string, lang: Native) {
   return text
 }
 
+const foreign = /(?=\p{L})\P{Script=Latin}/u
 /** The reply of a turn in English, if it is known without a translator. */
 const inEnglish = (turn: Turn) => turn.translations?.en ?? knownTranslation(turn.reply, "en")
 
@@ -324,7 +325,6 @@ export class Tutor {
     level: Level,
   ) {
     const english = async (text: string) => {
-      if (!target.knows(text)) return text
       const known = this.heard.get(text) ?? (await interpreter.english(text))
       this.heard.set(text, known)
       return known
@@ -335,8 +335,8 @@ export class Tutor {
     const said = await english(input)
     const messages = briefing(past, said, teacher, scene, level, (m) => this.engine.encodePrompt(m).length)
     const en = await this.ask(messages, signal, rules(level).sentences, past.length > 0)
-    // The translator would garble a stray answer in the language of the course.
-    if (!en || target.knows(en)) return undefined
+    // The translator would garble a stray answer in another language.
+    if (!en || foreign.test(en)) return undefined
     const spoken = await interpreter.taught(en)
     const own = teacher === "f" ? target.byWoman(spoken) : spoken
     const full = learner === "f" ? target.toWoman(own) : own
@@ -347,8 +347,7 @@ export class Tutor {
   /** What the learner could answer. The model plays the learner, and only the last exchange counts, not the topic before it. */
   suggest(turn: Turn, signal: AbortSignal, interpreter: Interpreter, level: Level): Promise<Phrase | undefined> {
     return this.run(signal, async () => {
-      const english = (text: string) => (target.knows(text) ? interpreter.english(text) : text)
-      const [said, reply] = await Promise.all([english(turn.user), inEnglish(turn) ?? english(turn.reply)])
+      const [said, reply] = await Promise.all([interpreter.english(turn.user), inEnglish(turn) ?? interpreter.english(turn.reply)])
       const en = usableAnswer(await this.ask(learnerPart(said, reply, level), signal), reply)
       const spoken = en && (await interpreter.taught(en))
       const text = spoken && turn.teacher === "f" ? target.toWoman(spoken) : spoken
@@ -360,7 +359,10 @@ export class Tutor {
     return this.run(signal, async () => {
       const known = knownTranslation(reply, lang)
       if (known) return known
-      const { instruction, example } = chat.translate[lang]
+      const way = chat.translate[lang]
+      // The model does not speak every language.
+      if (!way) return undefined
+      const { instruction, example } = way
       const messages: Message[] = [{ role: "system", content: instruction }, ...exchanges([example]), { role: "user", content: reply }]
       let output = ""
       for await (const chunk of this.engine.generate(messages, { maxNewTokens: 80, signal })) {

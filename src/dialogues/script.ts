@@ -49,6 +49,18 @@ export function linesIn(language: Language) {
   return lines
 }
 
+/** The same lines with those that a course says differently. */
+export function changed(lines: Lines, changes: Record<string, Record<Language, string>> | undefined, language: Language): Lines {
+  if (!changes) return lines
+  const [titles, texts] = [new Map(lines.titles), new Map(lines.texts)]
+  for (const [id, said] of Object.entries(changes)) {
+    const place = [titles, texts].find((map) => map.has(id))
+    if (!place) throw Error("No such line: " + id)
+    place.set(id, said[language])
+  }
+  return { ...lines, titles, texts }
+}
+
 const whole = (word: string) => new RegExp(`(?<!\\p{L})${word}(?!\\p{L})`, "u")
 /** The line as these two people say it. It is written for one of them and changes only where the language asks for it. */
 export function recast({ forms, parents }: Pick<Lines, "forms" | "parents">, id: string, text: string, { self, other, parent }: Cast) {

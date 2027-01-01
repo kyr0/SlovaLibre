@@ -747,6 +747,20 @@ h1 {
 .dialog-body p {
   overflow-wrap: anywhere;
 }
+#language .languages {
+  display: grid;
+  gap: 4px;
+}
+#language .languages .btn {
+  justify-content: flex-start;
+}
+#language .languages .btn > svg {
+  margin-left: auto;
+}
+#language .dialog-body > .btn {
+  justify-content: center;
+  margin-top: 8px;
+}
 .expanded {
   overflow: hidden;
 }
@@ -3745,7 +3759,12 @@ body[data-page="lessons"] #heading h1 {
 }
 
 /* Three buttons beside the logo or the menu: the language needs only its letters there */
-@media (max-width: 480px), (min-width: 821px) and (max-width: 1000px) {
+@media (min-width: 821px) and (max-width: 1400px) {
+  #tools .btn[data-action="language"] [data-icon="ChevronDown"] {
+    display: none;
+  }
+}
+@media (max-width: 480px), (min-width: 821px) and (max-width: 1280px) {
   #tools .btn[data-action="language"] svg,
   #tools > span {
     display: none;
@@ -4259,14 +4278,14 @@ form[data-quick] .btn[type="submit"] {
   }
 }
 /* Six entries share the menu with the logo and the tools. */
-@media (min-width: 821px) and (max-width: 1180px) {
+@media (min-width: 821px) and (max-width: 1200px) {
   nav .btn {
     gap: 6px;
     padding-inline: 9px;
     font-size: 13px;
   }
 }
-@media (min-width: 821px) and (max-width: 900px) {
+@media (min-width: 821px) and (max-width: 1000px) {
   nav .btn svg {
     display: none;
   }

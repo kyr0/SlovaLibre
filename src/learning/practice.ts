@@ -25,7 +25,9 @@ export function typedMatches(answer: string, target: string, sentence?: string) 
 export const maxTries = 3
 export function isRight(method: Exercise, answer: string, target: string, sentence?: string) {
   if (method === "choice") return answer === target
-  return (method === "speak" ? speechMatches : typedMatches)(answer, target, sentence)
+  // Recognizers often drop the article, and so do people. Whoever writes the word has to know it.
+  if (method === "speak") return speechMatches(answer, target, sentence) || speechMatches(answer, language.headword(target))
+  return typedMatches(answer, target, sentence)
 }
 
 export function shuffle<T>(items: T[], random: () => number) {

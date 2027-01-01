@@ -76,6 +76,7 @@ export const target: Target = {
       if (index < 0) throw new Error("Unrecognized word character " + c)
       return index.toString(36)
     }).join(""),
+  headword: (text) => text,
   plain,
   loose,
   inDigits,

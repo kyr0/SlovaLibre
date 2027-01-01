@@ -4,7 +4,7 @@ import { glossary } from "../src/learning/content"
 import { meaning, readDictionary } from "../src/learning/dictionary"
 
 await loadTexts("de")
-const packed = await Bun.file("public/dictionary/words.dict").bytes()
+const packed = await Bun.file("public/dictionary/ru.dict").bytes()
 const source = readDictionary(new TextDecoder().decode(Bun.gunzipSync(packed)))
 
 test("inflected words without a card have a meaning in both languages", () => {

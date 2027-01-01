@@ -69,4 +69,5 @@ export const chat: Chat = {
   // A foreign name in Latin letters cannot be read aloud.
   unreadable: /\p{Script=Latin}/u,
   friendly: { hint: "My dear friend, ", lead: /^Мой дорогой друг[,!.]?\s*/iu, informal },
+  learner: "a student from Berlin",
 }

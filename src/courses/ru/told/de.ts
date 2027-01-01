@@ -3801,7 +3801,7 @@ export default {
 
   // Parts of the workbook
   "Alphabet and reading": "Alphabet und Lesen",
-  "read and write all 33 letters": "alle 33 Buchstaben lesen und schreiben",
+  "read and write all letters": "alle 33 Buchstaben lesen und schreiben",
   "read signs, names and menus": "Schilder, Namen und Speisekarten lesen",
   "First sentences": "Erste Sätze",
   "introduce yourself, order, ask for the way": "dich vorstellen, bestellen, nach dem Weg fragen",

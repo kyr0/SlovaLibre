@@ -98,7 +98,7 @@ function hint() {
   if (s.live) return t("Speak now: any word from the table.")
   if (openSheet())
     return t(
-      "Say or type a row in Russian. {perDay} repetitions count per day, the goal is {goal}.", { perDay, goal })
+      "Say or type a row {in}. {perDay} repetitions count per day, the goal is {goal}.", { perDay, goal })
   return t(
     "Say or type a word from the table. {perDay} repetitions count per day, the goal is {goal}.", { perDay, goal })
 }
@@ -135,7 +135,7 @@ function sheetTable({ id, groups, words }: Sheet) {
   const rows = groups
     .map((group, i) => `<tr key="note-${i}" class="abc-note"><td colspan="3">${esc(told(group.rule))}</td></tr>` + group.words.map((word) => sheetRow(word, words.indexOf(word))).join(""))
     .join("")
-  return practiceTable([sign, t("In Russian"), t("Points")], rows)
+  return practiceTable([sign, t("{In}"), t("Points")], rows)
 }
 /** A table of words to repeat, with the microphone and the text field below it. */
 function practiceTable(head: string[], rows: string) {
@@ -148,7 +148,7 @@ function practiceTable(head: string[], rows: string) {
     ${s.live && !s.starting ? `<progress class="progress" id="level" max="1" value="0" aria-label="${t("Microphone")}"></progress>` : ""}
     <form id="abc-composer" aria-label="${t("Practice a word")}">
       ${micButton(t("Speak words"))}
-      <input id="abc-text" type="text" class="input" lang="${taught}" autocomplete="off" maxlength="80" aria-label="${t("A Russian word")}" aria-describedby="abc-status" placeholder="${openSheet() ? t("Type it in Russian…") : t("Type a word…")}" ${keyMode()}>
+      <input id="abc-text" type="text" class="input" lang="${taught}" autocomplete="off" maxlength="80" aria-label="${t("A word {in}")}" aria-describedby="abc-status" placeholder="${openSheet() ? t("Type it {in}…") : t("Type a word…")}" ${keyMode()}>
       ${floatingKeys()}
       <button class="btn" type="submit" data-size="icon" aria-label="${t("Check")}">${icon("Send")}</button>
     </form>
@@ -183,7 +183,7 @@ export function alphabet() {
   const tab = (id: typeof s.tab, sign: Icon, label: string) =>
     btn("tab-" + id, icon(sign) + label, "ghost", `id="tab-${id}" role="tab" aria-selected="${s.tab === id}" aria-controls="abc"`)
   const head = `<div class="card-header abc-head">
-    <div class="tabs" role="tablist" aria-label="${t("Basics")}">${tab("letters", "ALargeSmall", t("Alphabet"))}${tab("rules", "CircleAlert", t("Special rules"))}${tab("numbers", "Hash", t("Numbers"))}${tab("clock", "Clock", t("Time"))}${tab("prices", "RussianRuble", t("Prices"))}</div>
+    <div class="tabs" role="tablist" aria-label="${t("Basics")}">${tab("letters", "ALargeSmall", t("Alphabet"))}${tab("rules", "CircleAlert", t("Special rules"))}${tab("numbers", "Hash", t("Numbers"))}${tab("clock", "Clock", t("Time"))}${tab("prices", course.currency, t("Prices"))}</div>
   </div>`
   const sheet = openSheet()
   return { head, body: sheet ? sheetTable(sheet) : s.tab === "letters" ? table() : guide() }

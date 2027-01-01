@@ -143,7 +143,7 @@ export async function answer(turn: Turn, signal: AbortSignal, speak: (text: stri
   const scene = s.scenario
   try {
     if (!tutor) throw new Error("No model loaded")
-    const help = await interpreter()
+    const help = await interpreter(s.lang)
     const update = (text: string) => {
       if (signal.aborted) return
       speak(text)
@@ -178,7 +178,7 @@ export async function suggestNext(turn: Turn) {
   suggestion?.abort()
   const { signal } = (suggestion = new AbortController())
   if (!model || (s.scenario && nextLine(s.scenario, s.messages)) || quickReply(turn.reply, 0)) return
-  const help = await interpreter()
+  const help = await interpreter(s.lang)
   const line = help && (await model?.suggest(turn, signal, help, s.level).catch(() => undefined))
   const { lang } = s
   const own = line && lang !== "en" ? await fromCourse(line.text, lang).catch(() => undefined) : undefined

@@ -8,7 +8,7 @@ import { target, tokens } from "./token"
 
 const { analyzer, silent } = course.search
 /** Cards of one word with a picture of their own. The lines of a dialogue share the one of their scene. */
-export const pictured = words.filter((card) => !card.text.includes(" ") && !silent.has(target.loose(card.text)) && picture(card).startsWith("/pictures/"))
+export const pictured = words.filter((card) => !target.headword(card.text).includes(" ") && !silent.has(target.loose(target.headword(card.text))) && picture(card).startsWith("/pictures/"))
 const byId = new Map(pictured.map((card) => [card.id, card]))
 
 /**
@@ -21,7 +21,7 @@ function build(withForms: boolean) {
     fields: { word: { analyzer: whitespaceAnalyzer, weight: 4 }, forms: { analyzer: whitespaceAnalyzer }, stem: { analyzer: { ...analyzer, id: course.language + "-all", stopWords: [] } } },
   })
   index.addAll(
-    pictured.map(({ id, text }) => ({ id, fields: { word: target.loose(text), forms: withForms ? (formsOf(text) ?? []).join(" ") : "", stem: text } })),
+    pictured.map(({ id, text }) => ({ id, fields: { word: target.loose(target.headword(text)), forms: withForms ? (formsOf(target.headword(text)) ?? []).join(" ") : "", stem: target.headword(text) } })),
   )
   const by = (...fields: string[]) => createLexicalOnlySearch(index, { lexical: { search: { fields } } })
   return { known: by("word", "forms"), guess: by("stem") }

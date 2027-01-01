@@ -24,6 +24,8 @@ export const course: Course = {
   },
   highlights,
   lexicon,
+  ownPictures: true,
+  currency: "RussianRuble",
   firstWords,
   letters,
   rules,

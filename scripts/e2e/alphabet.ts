@@ -3,13 +3,12 @@ import { rules } from "../../src/learning/rules"
 import { sheets } from "../../src/learning/sheets"
 import { run } from "./page"
 
-await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
+await run("alphabet", {}, async ({ page, url, find, click, choose, quiet, rehearse, say, reads, noOverflow, setting }) => {
   await page.goto(url)
   // The app starts with the basics.
   await page.waitForSelector("#abc")
   assert.equal(await page.locator("nav [aria-current=page]").innerText(), "Basics")
-  await click("language")
-  await click("de")
+  await choose("de")
   // Hear a word, type it, say it without another tap, and stop counting after three a day.
   assert.equal(await page.locator("#abc tbody tr").count(), 33)
   assert.equal(await page.locator("#line-text").innerText(), "арбуз")
@@ -206,8 +205,7 @@ await run("alphabet", {}, async ({ page, url, find, click, quiet, rehearse, say,
   }
   // All five tabs fit, also in the narrow panel beside the portrait, in both languages.
   for (const lang of ["en", "de"]) {
-    await click("language")
-    await click(lang)
+    await choose(lang)
     for (const width of [320, 390, 830, 920, 1280]) {
       await page.setViewportSize({ width, height: 844 })
       const cut = await page.locator(".abc-head .tabs").evaluate((tabs) => {

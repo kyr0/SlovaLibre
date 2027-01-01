@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert"
 import { run } from "./page"
 
 // A redraw changes what differs and leaves the rest of the page alone: no blank frame, no jump, no closed window.
-await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, async ({ page, url, click }) => {
+await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, async ({ page, url, click, choose }) => {
   await page.goto(url)
   await page.waitForSelector("#abc")
   await click("lessons")
@@ -45,9 +45,7 @@ await run("redraw", { size: { width: 920, height: 560 }, microphone: false }, as
   await page.locator("#translation").click()
   await click("save-0")
   await click("teacher-maxim")
-  await click("language")
-  await click("en")
-  await page.waitForSelector("#language", { state: "hidden" })
+  await choose("en")
   assert.equal(await top(), 0)
   // The way back to the newest message is still there, and it speaks the new language.
   const latest = page.locator("#rows .session-scroll-button")

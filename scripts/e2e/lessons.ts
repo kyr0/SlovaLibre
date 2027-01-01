@@ -5,7 +5,7 @@ import { plain, run, saidText, shows } from "./page"
 
 await loadTexts("de")
 const [cafe, hello] = ["cafe", "hello"].map((id) => lessons.find((lesson) => lesson.id === id)!)
-await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads, noOverflow, setting }) => {
+await run("lessons", {}, async ({ page, url, click, choose, quiet, rehearse, say, reads, noOverflow, setting }) => {
   const write = async (text: string) => {
     await page.fill("#lesson-text", text)
     await page.press("#lesson-text", "Enter")
@@ -134,8 +134,7 @@ await run("lessons", {}, async ({ page, url, click, quiet, rehearse, say, reads,
   await page.locator("h1").click()
   assert.equal(await loudness.count(), 0)
 
-  await click("language")
-  await click("de")
+  await choose("de")
   assert.equal(await page.locator("html").getAttribute("lang"), "de")
   await click("choose")
   // Starting a lesson reads its first line aloud without another tap.
