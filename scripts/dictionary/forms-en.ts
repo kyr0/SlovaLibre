@@ -14,11 +14,11 @@ good better best|bad worse worst|far farther further farthest furthest|little le
 can could can't cannot couldn't|will would won't wouldn't|shall should shan't shouldn't|may might|must mustn't`
     .split(/[|\n]/).map((row) => { const [word, ...rest] = row.split(" "); return [word!, rest] as const }),
 )
-const doubled = (word: string) => (/^(?:[^aeiou]*|.*[^aeiou])[aeiou][bdgklmnprt]$/.test(word) && !/(?:en|er|on|it|et|or)$/.test(word.slice(3) ? word : "") ? word + word.at(-1) : word)
+const doubled = (word: string) => (/^(?:[^aeiou]*|.*(?:qu|[^aeiou]))[aeiou][bdgklmnprt]$/.test(word) ? word + word.at(-1) : word)
 const withS = (word: string) => (/(?:s|x|z|ch|sh|o)$/.test(word) ? word + "es" : /[^aeiou]y$/.test(word) ? word.slice(0, -1) + "ies" : word + "s")
 const soft = (word: string, end: string) => (word.endsWith("e") ? word.slice(0, -1) + end : /[^aeiou]y$/.test(word) && end[0] === "e" ? word.slice(0, -1) + "i" + end : doubled(word) + end)
 const known = (word: string) => irregular.get(word) ?? []
 const verb = (word: string) => [word, withS(word), soft(word, "ed"), soft(word, "ing"), word + "ed", word + "ing", ...(word.endsWith("ie") ? [word.slice(0, -2) + "ying"] : []), ...known(word)]
 const noun = (word: string) => [word, withS(word), word + "'s", ...(word.endsWith("o") ? [word + "s"] : []), ...known(word)]
-const adjective = (word: string) => [word, ...(word.length < 9 ? [soft(word, "er"), soft(word, "est")] : []), ...known(word)]
+const adjective = (word: string) => [word, ...(word.length < 9 ? [soft(word, "er"), soft(word, "est"), word + "er", word + "est"] : []), ...known(word)]
 export const forms: Record<string, (word: string) => string[]> = { verb, noun, adjective, name: noun }

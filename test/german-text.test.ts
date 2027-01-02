@@ -85,7 +85,7 @@ im Jahr 1848 → im Jahr achtzehnhundertachtundvierzig
 -0,05 → minus null Komma null fünf
 2,125 → zwei Komma eins zwei fünf
 -7 → minus sieben
-z.B. d. h. u.a. u. U. u.v.m. i.d.R. m. E. o.ä. → zum Beispiel das heißt unter anderem unter Umständen und vieles mehr in der Regel meines Erachtens oder ähnlich
+z.B. d. h. u.a. u. U. u.v.m. i.d.R. m. E. o.ä. → zum Beispiel das heißt unter anderem unter Umständen und vieles mehr in der Regel meines Erachtens oder Ähnliches
 50 v. Chr. und 20 n. Chr. → fünfzig vor Christus und zwanzig nach Christus
 Meier & Co. → Meier und Co
 Dr. Müller, Nr. 5 usw. → Doktor Müller, Nummer fünf und so weiter
@@ -95,7 +95,19 @@ www.test.info → w w w punkt test punkt info
 2 + 2 = 4 → zwei plus zwei gleich vier
 ≥ @ → größer gleich ät
 „Ja“ – [nein] ... → "Ja" — (nein) …
-a -- b <lacht> c → a — b c`)
+a -- b <lacht> c → a — b c
+10-15 °C → zehn bis fünfzehn Grad Celsius
+10-20 % → zehn bis zwanzig Prozent
+10-20 € → zehn bis zwanzig Euro
+1,5-2,5 Millionen → eins Komma fünf bis zwei Komma fünf Millionen
+−5 °C → minus fünf Grad Celsius
+10 − 4 = 6 → zehn minus vier gleich sechs
+Heute ist der 3.5.2024 → Heute ist der dritte Mai zweitausendvierundzwanzig
+beim 1. Versuch → beim ersten Versuch
+mein 1. Tag → mein erster Tag
+Wir fahren ans Kap. → Wir fahren ans Kap.
+Das Auto hat ABS. → Das Auto hat ABS.
+Das läuft im HR. → Das läuft im HR.`)
 })
 
 test("words are told apart from letters that are spelled", () => {
@@ -104,6 +116,7 @@ test("words are told apart from letters that are spelled", () => {
     read(text).map((clause) => (typeof clause === "string" ? clause : clause.map(({ word, spelled }) => (spelled ? word.split("").join(".") : word)).join(" ")))
   expect(show("Ob USA, XYZ? HUT! BERLIN")).toEqual(["Ob u.s.a", ",", "x.y.z", "?", "HUT", "!", "BERLIN"])
   expect(show("E-Mail KI-Modell hbf pst x lol")).toEqual(["e-mail k.i Modell h.b.f pst x l.o.l"])
+  expect(show("UNO TÜV DEKRA DAX PIN TAN IBAN NASA ESA RAM")).toEqual(["UNO TÜV DEKRA DAX PIN TAN IBAN NASA ESA RAM"])
   // An apostrophe within a word is no mark.
   expect(show("geht's 'so' 😀")).toEqual(["geht's", "'", "so", "'"])
 })

@@ -187,7 +187,7 @@ export async function suggestNext(turn: Turn) {
   const { signal } = (suggestion = new AbortController())
   if (!model || (s.scenario && nextLine(s.scenario, s.messages)) || quickReply(turn.reply)) return
   const help = await interpreter(s.lang)
-  const lines = (help && (await model?.suggest(s.messages, signal, help, s.level).catch(() => undefined))) || []
+  const lines = (help && (await model?.suggest(s.messages, signal, help, s.level, learnerGender()).catch(() => undefined))) || []
   const { lang } = s
   const next = await Promise.all(
     lines.map(async (line) => {

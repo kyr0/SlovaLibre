@@ -31,7 +31,7 @@ test("written meanings belong to lines that contain the word", () => {
 
 test("an ambiguous word follows its sentence", () => {
   expect(notes("До пяти, а что?", { line: "teen-plans-l1" })).toEqual(["До=bis", "пяти,=fünf", "а=und", "что?=was"])
-  expect(notes("На следующей, на красную линию.", { line: "trip-metro-l3" }).filter((n) => n.toLowerCase().startsWith("на="))).toEqual(["На=an", "на=auf"])
+  expect(notes("На следующей, на красную линию.", { line: "trip-metro-l3" }).filter((n) => n.toLowerCase().startsWith("на="))).toEqual(["На=an", "на=in"])
   // In chat the translated sentence decides, otherwise the usual meaning.
   expect(notes("Билет на завтра.", { sentence: "Ein Ticket für morgen." })).toContain("на=für")
   expect(notes("Поезд в три часа.", { sentence: "Der Zug fährt um drei Uhr." })).toContain("в=um")

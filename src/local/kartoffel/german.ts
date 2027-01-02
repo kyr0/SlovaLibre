@@ -15,6 +15,7 @@ import { derive } from "./words"
 const pronunciations = (table: string) => new Map(rows(table).map(([word, sounds]) => [word, settled(parsePhones(sounds))]))
 /** Words of the lessons that the dictionary has without stress, or that the network guesses wrong. */
 const corrections = `
+below  b eː l ˈoː f
 belowa  b eː l ˈoː v a
 café  k a f ˈeː
 cafés  k a f ˈeː s

@@ -20,7 +20,11 @@ test("the original cast reproduces every written line, in every language", () =>
 test("each listed form stands once in its line", async () => {
   for (const lang of ["ru", "en", "de"] as const) {
     const { texts, forms } = await linesIn(lang)
-    for (const [id, [, m, f]] of Object.entries(forms)) expect([lang, id, texts.get(id)?.match(/[\p{L}]+/gu)?.filter((word) => word === m || word === f).length]).toEqual([lang, id, 1])
+    for (const [id, [, m, f]] of Object.entries(forms)) {
+      const line = texts.get(id) ?? ""
+      const hits = [...new Set([m, f])].reduce((n, v) => n + (line.match(new RegExp(`(?<!\\p{L})${v}(?!\\p{L})`, "gu"))?.length ?? 0), 0)
+      expect([lang, id, hits]).toEqual([lang, id, 1])
+    }
   }
 })
 
@@ -36,6 +40,8 @@ test("teacher and learner play their own gender in label, grammar and address", 
   expect(written(fall.lines[0])).toEqual(["Пап, я упала!", "Dad, I fell!", "Papa, ich bin hingefallen!"])
   expect(fall.lines[5].text).toBe("Хорошо, я буду осторожен.")
   expect(written(personalize(find("care-clinic"), "f", "m").lines[2]).slice(0, 2)).toEqual(["Иванова. Я у вас впервые.", "Ivanova. It’s my first time here."])
+  expect(written(personalize(find("trip-hotel"), "m").lines[2])).toEqual(["Иван Белов, на две ночи.", "Ivan Belov, for two nights.", "Iwan Below, für zwei Nächte."])
+  expect(written(personalize(find("trip-hotel"), "f").lines[2])).toEqual(["Анна Белова, на две ночи.", "Anna Belova, for two nights.", "Anna Belowa, für zwei Nächte."])
   // The German names of jobs differ, even where the Russian word is the same.
   const job = (teacher: Gender, learner: Gender) => personalize(find("basic-job"), teacher, learner).lines.slice(1, 3).map((p) => [p.text, meaning(p, "de")])
   expect(job("f", "m")).toEqual([["Я врач. А ты?", "Ich bin Arzt. Und du?"], ["Я учительница.", "Ich bin Lehrerin."]])

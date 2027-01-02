@@ -52,15 +52,15 @@ export const letterSheets: Sheet[] = [
       matchPictures(["кот", "мост", "нос", "торт", "рука"]),
       pictureGaps(["{ма}{ма}", "{ру}{ка}", "{му}{ха}", "{мет}{ро}"], { how: syllables, size: "sm" }),
       choose([
-        ["метро", say("+underground"), say("metre"), say("butcher")],
+        ["метро", say("+subway"), say("meter"), say("butcher")],
         ["ресторан", say("+restaurant"), say("rest"), say("race")],
         ["касса", say("+checkout"), say("case"), say("cat")],
-        ["театр", say("+theatre"), say("tea"), say("heart")],
+        ["театр", say("+theater"), say("tea"), say("heart")],
       ], say("What does the word mean?")),
     ],
   },
   {
-    id: "abc-05", title: say("From maths class: *Г Д Л П Ф*"), cover: "дом", tone: "rose",
+    id: "abc-05", title: say("From math class: *Г Д Л П Ф*"), cover: "дом", tone: "rose",
     tasks: [
       rule({
         title: say("Greek relatives"),
@@ -82,7 +82,7 @@ export const letterSheets: Sheet[] = [
     id: "abc-07", title: say("Two sounds in one letter: *Е Ё Ю Я*"), cover: "яблоко", tone: "rose",
     tasks: [
       rule({
-        title: say("A small j in front"),
+        title: say("A small y in front"),
         text: say("Four vowels have a partner with the sound y as in “yes” in front: *а* and *я* (“ya”). After a consonant you hear no y. There the partner makes the consonant soft."),
       }),
       match([["А а", "Я я"], ["О о", "Ё ё"], ["У у", "Ю ю"], ["Э э", "Е е"]], { how: say("Connect each vowel with its partner."), variant: "across" }),
@@ -272,7 +272,7 @@ export const letterSheets: Sheet[] = [
     id: "abc-22", title: say("Names"), cover: "имя", tone: "teal",
     tasks: [
       match([["Анна", say("Anna")], ["Иван", say("Ivan")], ["Ольга", say("Olga")], ["Пётр", say("Peter")], ["Юлия", say("Julia")], ["Михаил", say("Michael")]], { how: say("Who is who? Connect the names.") }),
-      forms(["Tom – {Том}", "Maria – {Мария}", "Max – {Макс}", "Lena – {Лена}", "Paul – {Пауль}", "Nina – {Нина}"], { how: say("Which Russian spelling fits?"), exact: true }),
+      forms(["Tom – {Том}", "Maria – {Мария}", "Max – {Макс}", "Lena – {Лена}", "Mark – {Марк}", "Nina – {Нина}"], { how: say("Which Russian spelling fits?"), exact: true }),
       write({ how: say("How do you write your name in Russian? Sound by sound."), help: ["Меня зовут …", say("b – *б*, d – *д*, f – *ф*, g – *г*, i – *и*, l – *л*, n – *н*"), say("p – *п*, r – *р*, s – *с*, oo – *у*, z – *з*, sh – *ш*, ch – *ч*")], lines: 2, model: "Меня зовут Штефан." }),
     ],
   },
@@ -308,7 +308,7 @@ export const letterSheets: Sheet[] = [
     id: "abc-26", title: say("Your first sentences"), cover: "собака", tone: "green",
     tasks: [
       truth([["кот: Это кот.|This is a cat.", true], ["рыба: Это собака.|This is a dog.", false], ["торт: Это торт.|This is a cake.", true], ["окно: Это дверь.|This is a door.", false]]),
-      fill(["Это мой {дом}.|This is my house.", "Где моя {мама}?|Where is my mum?", "Я пью {сок}.", "Вот наш {автобус}."], { extra: ["нос"] }),
+      fill(["Это мой {дом}.|This is my house.", "Где моя {мама}?|Where is my mom?", "Я пью {сок}.", "Вот наш {автобус}."], { extra: ["нос"] }),
       build(["Я здесь.|I am here.", "Это моя мама.", "Где мой телефон?"]),
     ],
   },

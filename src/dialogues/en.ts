@@ -171,11 +171,11 @@ Water or juice?
 Water, please.
 Here you go, here’s your mug.
 
-kid-toilet | I need the toilet
-Dad, I need the toilet.
+kid-toilet | I need the bathroom
+Dad, I need the bathroom.
 Can you wait?
 No, I really need to go!
-There’s a toilet over there.
+There’s a bathroom over there.
 Will you come with me?
 Of course, take my hand.
 
@@ -352,7 +352,7 @@ What are you saving up for?
 For new headphones.
 How much more do you need?
 Five hundred rubles.
-Would you like your pocket money today?
+Would you like your allowance today?
 Yes, then I’ll have just enough!
 
 couple-morning | How did you sleep?
@@ -438,7 +438,7 @@ In the top drawer.
 home-hands | Washing hands
 Let’s wash our hands.
 Dad, where’s the soap?
-To the left of the tap.
+To the left of the faucet.
 Oh, the water’s cold!
 It’ll get warm in a moment.
 Yeah, that’s better!
@@ -475,8 +475,8 @@ Put it in the washing machine.
 I’ll hang up the laundry after that, okay?
 Great, thanks!
 
-home-clean | Cleaning the flat
-Let’s clean the flat.
+home-clean | Cleaning the apartment
+Let’s clean the apartment.
 Sure, I’ll vacuum.
 And I’ll do the dusting.
 Shall we mop the floor too?
@@ -491,8 +491,8 @@ Where do the books go?
 On the bottom shelf.
 Done, it’s tidy now!
 
-home-rubbish | Taking out the rubbish
-Will you take out the rubbish on your way out?
+home-rubbish | Taking out the trash
+Will you take out the trash on your way out?
 Sure, where’s the bag?
 Under the sink.
 Should I take the bottles too?
@@ -501,16 +501,16 @@ Okay, I’m off then!
 
 food-breakfast | Breakfast
 What would you like for breakfast?
-Can I have porridge with milk?
+Can I have oatmeal with milk?
 Sure, we’ve got oats.
 Do we have a banana?
 Yes, shall I slice it for you?
-Yes, right into the porridge!
+Yes, right into the oatmeal!
 
 food-lunch | Lunch break
 Shall we go for lunch?
 Sure, I’m hungry already.
-How about the canteen?
+How about the cafeteria?
 What are they serving today?
 Chicken soup and fish with rice.
 Great, I love fish!
@@ -563,8 +563,8 @@ Can I have it without sauce?
 Of course. What would you like to drink?
 A glass of still water, please.
 
-food-bill | Asking for the bill
-Could we have the bill, please?
+food-bill | Asking for the check
+Could we have the check, please?
 Together or separately?
 Together, I’m paying for everyone.
 Okay, that’s two thousand rubles.
@@ -576,7 +576,7 @@ Hello, can I order a pizza?
 Yes, would you like delivery?
 Yes, one large mushroom pizza.
 Your address, please.
-Five Peace Street, flat three.
+Five Peace Street, apartment three.
 Okay, we’ll deliver it in half an hour.
 
 food-courier | Meeting the courier
@@ -585,7 +585,7 @@ The second entrance, next to the pharmacy.
 I see it, but the door is closed.
 I’ll open it now.
 Which floor should I come up to?
-The third, we have a lift.
+The third, we have an elevator.
 
 food-cooking | Cooking together
 Will you help me make soup?
@@ -692,10 +692,10 @@ Yes, preferably a blue one.
 Here, try this one.
 
 town-post | At the post office
-I’d like to send a parcel.
+I’d like to send a package.
 To which city?
 To Kazan, here’s the address.
-Do you have the postal code?
+Do you have the ZIP code?
 Yes, at the bottom, below the address.
 That’s all correct, here’s your receipt.
 
@@ -708,7 +708,7 @@ Look in the mirror, is that okay?
 Yes, I love it!
 
 town-work | A quick question at work
-Have you got a minute?
+Do you have a minute?
 Yes, what’s up?
 I can’t find Anna’s email.
 I’ll forward it to you now.
@@ -718,7 +718,7 @@ You’re welcome, see you at lunch.
 town-neighbor | A favor for a neighbor
 Good evening, will you be home tomorrow?
 Yes, until lunchtime.
-Could you take in my parcel?
+Could you take in my package?
 Of course, when will you be back?
 Around six, thank you!
 Then stop by after six.
@@ -773,7 +773,7 @@ Yes, hold my hand.
 
 trip-holiday | Planning a vacation
 Where shall we go on vacation?
-I want to go to the seaside!
+I want to go to the beach!
 How about Sochi?
 Let’s go! When?
 In June, for a week.
@@ -918,7 +918,7 @@ I’ll call an ambulance right away.
 life-interview | A job interview
 Why do you want to work here in particular?
 I like that you can learn a lot here.
-Do you have experience of working with people?
+Do you have experience working with people?
 Yes, I worked in a hotel for three years.
 When could you start?
 In a month, if that suits you.
@@ -928,11 +928,11 @@ I’ve been waiting for you for forty minutes!
 Sorry, the bus broke down right on the bridge.
 Why didn’t you call?
 My phone died, and I couldn’t let you know.
-All right, but the film has already started.
+All right, but the movie has already started.
 Then let’s go to the next showing, my treat!
 
-life-flat | Renting a flat
-The flat is bright, but it’s on the ground floor.
+life-flat | Renting an apartment
+The apartment is bright, but it’s on the first floor.
 And how much is it including heating?
 Thirty thousand a month, plus a deposit.
 That’s more expensive than I had expected.
@@ -947,7 +947,7 @@ I’m very embarrassed, I’ll turn it down right away.
 Thank you, our child just can’t fall asleep.
 I promise it won’t happen again.
 
-life-lost | At the lost property office
+life-lost | At the lost and found
 Where did you last see your backpack?
 I think I left it on the train.
 Please describe what was inside.
@@ -998,9 +998,9 @@ Buy me a coffee, and we’re even!
 life-stress | Too much stress
 How long have you been sleeping badly?
 For over a month now, I think about work all the time.
-Do you find time to rest at the weekend?
+Do you find time to rest on the weekend?
 Hardly, even at home I answer emails.
-I advise you to switch off your phone after eight.
+I advise you to turn off your phone after eight.
 I’ll try, although it won’t be easy.
 
 life-chores | Who does what?
@@ -1028,7 +1028,7 @@ Do you think a ten-year-old child is capable of that?
 Not at once, but with the support of adults, certainly.
 
 view-climate | To fly or not to fly?
-I’ve decided not to fly any more because of the climate.
+I’ve decided not to fly anymore because of the climate.
 I respect that, but one person won’t change much.
 If you think like that, nobody will do anything.
 Fair enough, but industry plays the main role.
@@ -1039,7 +1039,7 @@ view-salary | Talking about pay
 You wanted to discuss your working conditions?
 Yes, my duties have grown noticeably over the past year.
 I don’t dispute that, but the budget has already been approved.
-Then I suggest coming back to the question in autumn.
+Then I suggest coming back to the question in the fall.
 Agreed, and I’ll put it in writing.
 Thank you, that really matters to me.
 
@@ -1057,7 +1057,7 @@ Not at all, it’s just a misunderstanding!
 Then why didn’t you answer my message?
 To be honest, I simply didn’t notice it.
 It’s good that we’ve cleared that up.
-In future tell me straight away if something has hurt you.
+In the future, tell me right away if something has hurt you.
 
 view-art | Is this art?
 And this black blot is considered a masterpiece?
@@ -1067,8 +1067,8 @@ Perhaps, but nobody before him dared to.
 So the most important thing is to be first?
 What matters is rather to make the viewer think.
 
-view-park | Park or car park?
-They’re going to build a car park in place of our park!
+view-park | Park or parking lot?
+They’re going to build a parking lot in place of our park!
 Didn’t they even ask the residents about it?
 The authorities claim that there aren’t enough spaces for cars.
 New spaces will only attract more cars.
@@ -1079,12 +1079,12 @@ view-quit | To quit or to stay?
 I think about quitting my job more and more often.
 What are you most unhappy with?
 My work isn’t valued, however hard I try.
-Before you leave, weigh up all the pros and cons.
+Before you leave, weigh all the pros and cons.
 The main advantage here is of course the steady income.
-But you mustn’t neglect your health for it.
+But you shouldn’t neglect your health for it.
 
 view-film | Is the book better?
-Don’t you think that the film ruined the book?
+Don’t you think that the movie ruined the book?
 I wouldn’t say that, it’s just a different view.
 But they completely changed the main character!
 But that made his actions easier for viewers to understand.
@@ -1151,7 +1151,7 @@ A few years, but now I can joke in Russian!
     "praise-clever": "Clever you!",
     "praise-very-good": "Very good!",
     "praise-magnificent": "Magnificent!",
-    "praise-marvellous": "Marvellous!",
+    "praise-marvellous": "Marvelous!",
     "praise-keep-it-up": "Keep it up!",
     "praise-just-so": "Just like that!",
     "praise-you-did-it": "You did it!",
@@ -1184,6 +1184,7 @@ A few years, but now I can joke in Russian!
   },
   /** Words that agree with the speaker (s) or the person addressed (a): as written for a man, then for a woman. */
   forms: {
+    "trip-hotel-l2": ["s", "Ivan Belov", "Anna Belova"],
     "care-clinic-l2": ["s", "Ivanov", "Ivanova"],
     "kid-school-l5": ["a", "Mom", "Dad"],
   },

@@ -383,7 +383,7 @@ export class Tutor {
   }
 
   /** What the learner could say next, up to two sentences to choose from. The chat ends with the tutor. */
-  suggest(history: Turn[], signal: AbortSignal, interpreter: Interpreter, level: Level): Promise<Phrase[]> {
+  suggest(history: Turn[], signal: AbortSignal, interpreter: Interpreter, level: Level, learner: Gender = "m"): Promise<Phrase[]> {
     return this.run(signal, async () => {
       // Facts about the learner count, such as the name of their dog, but a long chat would take longer to read than the learner waits.
       const chat = await this.inEnglish(history.slice(-6), interpreter)
@@ -396,7 +396,8 @@ export class Tutor {
       const phrases = await Promise.all(
         answers.map(async (en, i): Promise<Phrase> => {
           const spoken = await interpreter.taught(en)
-          return { id: "next-" + i, text: teacher === "f" ? target.toWoman(spoken) : spoken, own: { en }, mood: "neutral" }
+          const own = learner === "f" ? target.byWoman(spoken) : spoken
+          return { id: "next-" + i, text: teacher === "f" ? target.toWoman(own) : own, own: { en }, mood: "neutral" }
         }),
       )
       return phrases.filter(({ text }) => text && !unreadable.test(text))

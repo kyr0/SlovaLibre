@@ -23,7 +23,7 @@ function sensesIn(lang: Native) {
 /** `words` holds translations of single forms, which a dictionary only lists by their base form. */
 type Hint = { line?: string; sentence?: string; words?: Map<string, string> }
 // A 1:1 translation shows one meaning. Dictionaries list the most common one first.
-const separator = /, | oder | or /
+const separator = /[,;] | oder | or /
 const closing = /^[,.!?…:;»)]+/
 
 /**

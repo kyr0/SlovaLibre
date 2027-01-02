@@ -105,7 +105,7 @@ town-repeat learner woman thoughtful encouraging curious neutral curious encoura
 trip-bus passenger driver curious encouraging curious neutral curious happy
 trip-tram woman man curious thoughtful curious neutral surprised happy
 trip-taxi passenger driver neutral curious thoughtful encouraging curious happy
-trip-platform passenger attendant curious neutral curious encouraging thoughtful happy
+trip-platform passenger clerk curious neutral curious encouraging thoughtful happy
 trip-metro woman man curious neutral curious encouraging surprised happy
 trip-holiday man woman curious happy thoughtful curious neutral happy
 trip-packing woman man curious thoughtful neutral curious surprised encouraging
@@ -113,7 +113,7 @@ trip-checkin agent traveler curious neutral curious neutral happy happy
 trip-gate passenger agent curious thoughtful surprised neutral curious encouraging
 trip-flight passenger attendant curious happy neutral encouraging curious happy
 trip-bag traveler agent sad curious neutral curious thoughtful encouraging
-trip-hotel guest reception happy curious neutral happy curious encouraging
+trip-hotel woman reception happy curious neutral happy curious encouraging
 trip-beach man woman curious happy surprised encouraging curious happy
 trip-boat traveler cashier curious neutral curious happy happy encouraging
 trip-sights woman man happy curious curious encouraging surprised happy

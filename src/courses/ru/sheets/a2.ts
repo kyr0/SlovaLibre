@@ -11,7 +11,7 @@ export const a2Sheets: Sheet[] = [
   {
     id: "a2-01", text: "Что ты любишь делать?", title: say("Hobbies"), cover: "гитара", tone: "teal",
     tasks: [
-      rule({ title: say("Two ways to say “play”"), text: say("Sports and games take *играть в*, instruments *играть на* with an *е* at the end."), examples: ["Дима играет в футбол.|Dima plays football.", "Лена играет на гитаре.|Lena plays the guitar."] }),
+      rule({ title: say("Two ways to say “play”"), text: say("Sports and games take *играть в*, instruments *играть на* with an *е* at the end."), examples: ["Дима играет в футбол.|Dima plays soccer.", "Лена играет на гитаре.|Lena plays the guitar."] }),
       sort([["играть в …", ["футбол", "теннис", "шахматы", "карты"]], ["играть на …", ["гитаре", "скрипке", "флейте", "пианино"]]], { how: say("*В* or *на*? Sort.") }),
       fill(["По вечерам я {читаю} книги.|In the evenings I read books.", "Летом мы {плаваем} в озере.|In summer we swim in the lake.", "Дима {фотографирует} город.|Dima takes photos of the city.", "Дети {катаются} на велосипеде.|The children ride their bikes.", "Ты очень вкусно {готовишь}!|You cook very well!"], { extra: ["плаваю"] }),
       write({ how: say("What do you do in your free time?"), help: ["В свободное время я …", "Я люблю …", "Я играю в … / на …"], lines: 3, model: "В свободное время я читаю и слушаю музыку. Я играю на пианино. По субботам мы с братом играем в футбол." }),
@@ -22,7 +22,7 @@ export const a2Sheets: Sheet[] = [
     tasks: [
       rule({ title: say("After *нет, без, для, из, у* and *после*"), text: say("These words take the genitive. *Он* and *оно* words get *а* or *я, она* words *ы* or *и*."), table: { head: ["он", "она", "оно"], rows: [["хлеб – хлеба", "вода – воды", "молоко – молока"], ["чай – чая", "соль – соли", "море – моря"]] } }),
       forms(["сахар – нет {!сахара}", "билет – нет {билета}", "машина – нет {машины}", "соль – нет {соли}", "молоко – нет {молока}", "время – нет {времени}"], { how: genitive }),
-      fill(["Кофе {без} молока, пожалуйста.|A coffee without milk, please.", "Это подарок {для} сестры.|This is a present for my sister.", "Я приехал {из} Германии.|I came from Germany.", "{После} работы мы идём в кино.|After work we are going to the cinema.", "Вчера я был {у} врача.|Yesterday I was at the doctor’s."], { how: say("Which preposition fits?"), extra: ["на"] }),
+      fill(["Кофе {без} молока, пожалуйста.|A coffee without milk, please.", "Это подарок {для} сестры.|This is a present for my sister.", "Я приехал {из} Германии.|I came from Germany.", "{После} работы мы идём в кино.|After work we are going to the movies.", "Вчера я был {у} врача.|Yesterday I was at the doctor’s."], { how: say("Which preposition fits?"), extra: ["на"] }),
       choose([["Это машина моего …", "+брата", "брат", "брату"], ["Чашку …, пожалуйста.", "чай", "+чая", "чаем"], ["Где ключ от …?", "комната", "+комнаты", "комнату"], ["Сегодня нет …", "дождь", "дождю", "+дождя"]], pickForm),
     ],
   },
@@ -39,7 +39,7 @@ export const a2Sheets: Sheet[] = [
     id: "a2-04", text: "Кому?", title: say("The dative: to whom?"), cover: "письмо", tone: "teal",
     tasks: [
       rule({ title: say("Who gets something?"), text: say("*Кому*? asks for this person. *Он* words get *у* or *ю, она* words get *е*."), table: { head: ["кто?", "кому?"], rows: [["брат, учитель", "брату, учителю"], ["мама, Таня", "маме, Тане"]] } }),
-      fill(["Я звоню {маме}.|I am calling Mum.", "Мы помогаем {другу}.|We are helping a friend.", "Он купил {сестре} цветы.|He bought his sister flowers.", "Покажите {врачу} руку.|Show the doctor your hand."], { extra: ["друга"] }),
+      fill(["Я звоню {маме}.|I am calling Mom.", "Мы помогаем {другу}.|We are helping a friend.", "Он купил {сестре} цветы.|He bought his sister flowers.", "Покажите {врачу} руку.|Show the doctor your hand."], { extra: ["друга"] }),
       paradigm(["кто?", "кому?"], [["я", "{!мне}"], ["ты", "{тебе}"], ["он", "{ему}"], ["она", "{ей}"], ["мы", "{нам}"], ["вы", "{вам}"], ["они", "{им}"]]),
       choose([["… нужна помощь.", "Я", "+Мне", "Меня"], ["Сколько … лет?", "ты", "тебя", "+тебе"], ["… нравится этот город.", "+Ему", "Он", "Его"], ["Что подарить …?", "мама", "+маме", "маму"]], pickForm),
     ],
@@ -47,16 +47,16 @@ export const a2Sheets: Sheet[] = [
   {
     id: "a2-05", text: "С кем? Чем?", title: say("The instrumental: with whom, with what?"), cover: "друг", tone: "rose",
     tasks: [
-      rule({ title: say("Company with *с*, tools without"), text: say("*Он* and *оно* words get *ом* or *ем, она* words *ой* or *ей*."), examples: ["Я иду в кино с другом.|I am going to the cinema with a friend.", "Я пишу ручкой.|I write with a pen."] }),
+      rule({ title: say("Company with *с*, tools without"), text: say("*Он* and *оно* words get *ом* or *ем, она* words *ой* or *ей*."), examples: ["Я иду в кино с другом.|I am going to the movies with a friend.", "Я пишу ручкой.|I write with a pen."] }),
       forms(["брат – с {!братом}", "мама – с {мамой}", "сахар – с {сахаром}", "Таня – с {Таней}", "молоко – с {молоком}", "врач – с {врачом}"], { how: say("With whom, with what? Write the form.") }),
       match([["резать хлеб", "ножом"], ["писать письмо", "ручкой"], ["чистить зубы", "щёткой"], ["есть суп", "ложкой"]], { how: say("What do you use? Connect.") }),
-      fill(["Она работает {врачом}.|She works as a doctor.", "Он хочет стать {учителем}.|He wants to become a teacher.", "Мы говорили с {соседкой}.|We talked to the neighbour.", "Чай с {лимоном}, пожалуйста.|Tea with lemon, please.", "Я еду {поездом}.|I am going by train."], { extra: ["лимон"] }),
+      fill(["Она работает {врачом}.|She works as a doctor.", "Он хочет стать {учителем}.|He wants to become a teacher.", "Мы говорили с {соседкой}.|We talked to the neighbor.", "Чай с {лимоном}, пожалуйста.|Tea with lemon, please.", "Я еду {поездом}.|I am going by train."], { extra: ["лимон"] }),
     ],
   },
   {
     id: "a2-06", text: "О чём вы говорите?", title: say("Talking about something"), cover: "книга", tone: "rose",
     tasks: [
-      rule({ title: say("*О* and the prepositional case"), text: say("After *о* the noun looks as in *в городе, на работе*: mostly with *е*. Before *а, и, о, у* and *э* you say *об*."), examples: ["Мы говорим о работе.|We are talking about work.", "Я думаю об отпуске.|I am thinking about my holiday."] }),
+      rule({ title: say("*О* and the prepositional case"), text: say("After *о* the noun looks as in *в городе, на работе*: mostly with *е*. Before *а, и, о, у* and *э* you say *об*."), examples: ["Мы говорим о работе.|We are talking about work.", "Я думаю об отпуске.|I am thinking about my vacation."] }),
       choose([["Расскажи … семье!", "+о", "об"], ["Он думает … экзамене.", "о", "+об"], ["Мы говорили … Италии.", "о", "+об"], ["Это книга … любви.", "+о", "об"]], say("*О* or *об*?")),
       paradigm(["кто?", "о ком?"], [["я", "обо {!мне}"], ["ты", "о {тебе}"], ["он", "о {нём}"], ["она", "о {ней}"], ["мы", "о {нас}"], ["они", "о {них}"]]),
       fill(["Мы говорили о {погоде}.|We talked about the weather.", "Она рассказывает о {детях}.|She talks about the children.", "Статья о {Москве} очень интересная.|The article about Moscow is very interesting.", "Зимой я мечтаю о {море}.|In winter I dream of the sea."], { extra: ["погода"] }),
@@ -76,7 +76,7 @@ export const a2Sheets: Sheet[] = [
     tasks: [
       paradigm(["кто?", "кого?", "кому?", "с кем?"], [["я", "{!меня}", "{мне}", "со {мной}"], ["ты", "{тебя}", "{тебе}", "с {тобой}"], ["он", "{его}", "{ему}", "с {ним}"], ["она", "{её}", "{ей}", "с {ней}"], ["мы", "{нас}", "{нам}", "с {нами}"], ["вы", "{вас}", "{вам}", "с {вами}"]]),
       choose([["Пойдём … в кино!", "со мне", "+со мной", "со меня"], ["Я жду … у входа.", "+тебя", "тебе", "тобой"], ["Можно … помочь?", "вас", "+вам", "вами"], ["Мы давно … не видели.", "+его", "ему", "он"]], pickForm),
-      dialogue(["Лена: Дима, помоги {мне}, пожалуйста.|Dima, help me, please.", "Дима: Конечно! Что {тебе} нужно?|Of course! What do you need?", "Лена: Мама приехала. Я хочу {её} встретить.|Mum has arrived. I want to meet her.", "Дима: Хорошо, я поеду с {тобой}.|Good, I’ll go with you."], { extra: ["меня"] }),
+      dialogue(["Лена: Дима, помоги {мне}, пожалуйста.|Dima, help me, please.", "Дима: Конечно! Что {тебе} нужно?|Of course! What do you need?", "Лена: Мама приехала. Я хочу {её} встретить.|Mom has arrived. I want to meet her.", "Дима: Хорошо, я поеду с {тобой}.|Good, I’ll go with you."], { extra: ["меня"] }),
     ],
   },
   {
@@ -102,7 +102,7 @@ export const a2Sheets: Sheet[] = [
     tasks: [
       rule({ title: say("Two futures"), text: say("For something that lasts or repeats, use *буду* with the verb: *я буду читать*. For a result one word is enough: *я прочитаю*.") }),
       paradigm([nothing, "читать", "прочитать"], [["я", "{!буду} читать", "{прочитаю}"], ["ты", "{будешь} читать", "{прочитаешь}"], ["он, она", "{будет} читать", "{прочитает}"], ["мы", "{будем} читать", "{прочитаем}"], ["вы", "{будете} читать", "{прочитаете}"], ["они", "{будут} читать", "{прочитают}"]]),
-      fill(["Летом мы {будем} жить у моря.|In summer we’ll live by the sea.", "Подожди, я {скажу} маме.|Wait, I’ll tell Mum.", "Когда ты {придёшь} домой?|When will you come home?", "Завтра он {купит} билеты.|Tomorrow he will buy the tickets."], { extra: ["буду"] }),
+      fill(["Летом мы {будем} жить у моря.|In summer we’ll live by the sea.", "Подожди, я {скажу} маме.|Wait, I’ll tell Mom.", "Когда ты {придёшь} домой?|When will you come home?", "Завтра он {купит} билеты.|Tomorrow he will buy the tickets."], { extra: ["буду"] }),
       write({ how: say("What are your plans for the weekend?"), help: ["В субботу я буду …", "Вечером мы …", "Я куплю / приготовлю / посмотрю …"], lines: 3, model: "В субботу я буду отдыхать. Вечером я приготовлю пиццу. В воскресенье мы поедем к бабушке." }),
     ],
   },
@@ -112,7 +112,7 @@ export const a2Sheets: Sheet[] = [
       rule({ title: say("One way or there and back"), text: say("*Идти* and *ехать*: in one direction, right now. *Ходить* and *ездить*: often, there and back, or in general."), table: { head: [nothing, say("now"), say("often")], rows: [[say("on foot"), "я иду", "я хожу"], [say("by car, bus, train"), "я еду", "я езжу"]] } }),
       choose([["Смотри, Маша … к нам!", "+идёт", "ходит"], ["Я каждый день … в школу.", "иду", "+хожу"], ["Летом мы часто … к морю.", "едем", "+ездим"], ["Алло! Я сейчас … в поезде.", "+еду", "езжу"], ["Ребёнку год, и он уже …!", "идёт", "+ходит"]], say("Which verb fits?")),
       paradigm([nothing, "ходить", "ездить"], [["я", "{!хожу}", "{езжу}"], ["ты", "{ходишь}", "{ездишь}"], ["он, она", "{ходит}", "{ездит}"], ["мы", "{ходим}", "{ездим}"], ["они", "{ходят}", "{ездят}"]]),
-      build(["По_субботам мы ходим в_кино.;Мы ходим в_кино по_субботам.;Мы по_субботам ходим в_кино.|On Saturdays we go to the cinema.", "Ты часто ездишь в_Берлин?|Do you often go to Berlin?", "Куда ты сейчас едешь?;Куда ты едешь сейчас?|Where are you going right now?"]),
+      build(["По_субботам мы ходим в_кино.;Мы ходим в_кино по_субботам.;Мы по_субботам ходим в_кино.|On Saturdays we go to the movies.", "Ты часто ездишь в_Берлин?|Do you often go to Berlin?", "Куда ты сейчас едешь?;Куда ты едешь сейчас?|Where are you going right now?"]),
     ],
   },
   {
@@ -120,7 +120,7 @@ export const a2Sheets: Sheet[] = [
     tasks: [
       rule({ title: say("The prefix shows the direction"), text: say("It stands before the verb and changes its meaning."), table: { head: [say("prefix"), say("meaning"), say("examples")], rows: [["при-", say("to arrive"), "прийти, приехать"], ["у-", say("to leave"), "уйти, уехать"], ["в-", say("into"), "войти, въехать"], ["вы-", say("out of"), "выйти, выехать"]] } }),
       match([["прийти", "уйти"], ["войти", "выйти"], ["приехать", "уехать"], ["открыть", "закрыть"]], { how: say("Connect the opposites."), variant: "across" }),
-      fill(["Поезд {приехал} в шесть.|The train arrived at six.", "Мама уже {ушла} на работу.|Mum has already left for work.", "Можно {войти}?|May I come in?", "Вы сейчас {выходите}?|Are you getting off now?"], { extra: ["пришли"] }),
+      fill(["Поезд {приехал} в шесть.|The train arrived at six.", "Мама уже {ушла} на работу.|Mom has already left for work.", "Можно {войти}?|May I come in?", "Вы сейчас {выходите}?|Are you getting off now?"], { extra: ["пришли"] }),
       choose([["Лены нет дома, она …", "пришла", "+ушла"], ["Гости …! Открой дверь!", "+пришли", "ушли"], ["Мы … из дома и сели в такси.", "вошли", "+вышли"], ["Он … из Берлина в Москву навсегда.", "+уехал", "въехал"]], say("Which prefix fits?")),
     ],
   },
@@ -173,9 +173,9 @@ export const a2Sheets: Sheet[] = [
     id: "a2-19", text: "На вокзале", title: say("At the station"), cover: "поезд", tone: "orange",
     tasks: [
       read([{ kind: "notice", text: "Поезд Москва – Казань отправляется с пятого пути." }, { kind: "notice", text: "Поезд из Сочи опаздывает на двадцать минут." }, { kind: "notice", text: "Касса закрыта. Билеты можно купить в автомате." }], [[say("Someone has to wait longer."), "B"], [say("The ticket office is closed."), "C"], [say("You learn where the train leaves from."), "A"]], say("Read the signs. Which one fits?")),
-      fill(["Билет в Казань, {туда} и обратно.|A return ticket to Kazan.", "С какого {пути} отправляется поезд?|Which platform does the train leave from?", "Во {сколько} мы приедем?|What time will we arrive?", "Это {место} свободно?|Is this seat free?"], { extra: ["куда"] }),
+      fill(["Билет в Казань, {туда} и обратно.|A round-trip ticket to Kazan.", "С какого {пути} отправляется поезд?|Which platform does the train leave from?", "Во {сколько} мы приедем?|What time will we arrive?", "Это {место} свободно?|Is this seat free?"], { extra: ["куда"] }),
       build(["Когда отправляется следующий поезд?;Когда следующий поезд отправляется?|When does the next train leave?", "Мне нужно место у_окна.|I need a window seat.", "Поезд опаздывает на_десять_минут.|The train is ten minutes late."]),
-      order(["Я купил билет через интернет.|I bought a ticket on the internet.", "Утром я поехал на вокзал.|In the morning I went to the station.", "Там я нашёл свой вагон.|There I found my carriage.", "У вагона проводник проверил билет.|At the carriage the conductor checked the ticket.", "Вечером я был уже в Казани.|In the evening I was already in Kazan."], say("Put the journey in order.")),
+      order(["Я купил билет через интернет.|I bought a ticket on the internet.", "Утром я поехал на вокзал.|In the morning I went to the station.", "Там я нашёл свой вагон.|There I found my train car.", "У вагона проводник проверил билет.|At the train car the conductor checked the ticket.", "Вечером я был уже в Казани.|In the evening I was already in Kazan."], say("Put the journey in order.")),
     ],
   },
   {
@@ -191,9 +191,9 @@ export const a2Sheets: Sheet[] = [
     id: "a2-21", text: "Что надеть?", title: say("Clothes and sizes"), cover: "джинсы", tone: "red",
     tasks: [
       sort([[say("in winter"), ["шапка", "шарф", "пальто", "перчатки"]], [say("in summer"), ["шорты", "футболка", "сандалии", "купальник"]]], { how: say("When do you wear it? Sort.") }),
-      fill(["Мне нужен {размер} больше.|I need a bigger size.", "Где {примерочная}?|Where is the fitting room?", "Эта юбка мне {мала}.|This skirt is too small for me.", "Эти брюки мне {велики}.|These trousers are too big for me.", "Вам очень {идёт}!|It suits you very well!"], { extra: ["велик"] }),
+      fill(["Мне нужен {размер} больше.|I need a bigger size.", "Где {примерочная}?|Where is the fitting room?", "Эта юбка мне {мала}.|This skirt is too small for me.", "Эти брюки мне {велики}.|These pants are too big for me.", "Вам очень {идёт}!|It suits you very well!"], { extra: ["велик"] }),
       choose([["… куртка мне нравится.", "Этот", "+Эта", "Это"], ["… ботинки удобные.", "Эта", "Это", "+Эти"], ["… свитер очень тёплый.", "+Этот", "Эта", "Эти"], ["… платье мне идёт.", "Эта", "+Это", "Этот"]], say("*Этот, эта, это* or *эти*?")),
-      build(["Можно примерить эту куртку?|Can I try on this jacket?", "У_вас есть другой цвет?|Do you have another colour?", "Я возьму эти джинсы.|I’ll take these jeans."]),
+      build(["Можно примерить эту куртку?|Can I try on this jacket?", "У_вас есть другой цвет?|Do you have another color?", "Я возьму эти джинсы.|I’ll take these jeans."]),
     ],
   },
   {
@@ -218,9 +218,9 @@ export const a2Sheets: Sheet[] = [
     id: "a2-24", text: "Письмо подруге", title: say("A letter to a friend"), cover: "парк", tone: "green",
     tasks: [
       read([{ kind: "mail", title: "Новая квартира", text: "Привет, Аня! Как у тебя дела? В сентябре мы переехали в новую квартиру. Она больше, чем старая, и находится рядом с парком. Каждое утро я гуляю там с собакой. Соседи очень приятные. В субботу они пригласили нас на ужин. Приезжай к нам в гости! Твоя Оля" }], [], say("Read Olya’s mail.")),
-      truth([["Старая квартира была больше.|The old flat was bigger.", false], ["Парк находится рядом.|The park is nearby.", true], ["У Оли есть собака.|Olya has a dog.", true], ["Соседи ей не нравятся.|She doesn’t like the neighbours.", false]]),
+      truth([["Старая квартира была больше.|The old apartment was bigger.", false], ["Парк находится рядом.|The park is nearby.", true], ["У Оли есть собака.|Olya has a dog.", true], ["Соседи ей не нравятся.|She doesn’t like the neighbors.", false]]),
       order(["Дорогая Оля!|Dear Olya!", "Спасибо за письмо!|Thank you for your letter!", "У меня всё хорошо.|I am doing well.", "Напиши мне скоро!|Write to me soon!", "Обнимаю, Аня|Hugs, Anya"], say("Put Anya’s letter in order.")),
-      write({ how: say("Tell a friend about your flat."), points: [say("Where is it?"), say("What do you like about it?"), say("Invite your friend.")], lines: 5, model: "Привет, Дима! Я живу в центре Берлина. Моя квартира маленькая, но светлая. Мне нравится балкон: летом я там завтракаю. Приезжай в гости!" }),
+      write({ how: say("Tell a friend about your apartment."), points: [say("Where is it?"), say("What do you like about it?"), say("Invite your friend.")], lines: 5, model: "Привет, Дима! Я живу в центре Берлина. Моя квартира маленькая, но светлая. Мне нравится балкон: летом я там завтракаю. Приезжай в гости!" }),
     ],
   },
   {

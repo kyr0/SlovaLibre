@@ -1144,7 +1144,7 @@ function lines() {
 }
 const duration = (ms: number) =>
   ms < 86400000
-    ? Math.max(1, Math.round(ms / 60000)) + " min"
+    ? Math.max(1, Math.round(ms / 60000)) + t(" min")
     : Number((ms / 86400000).toFixed(1)) + t(" d")
 export const exerciseNow = () => exercise(s.mode, s.cursor)
 export const recallHidden = () => s.page === "vocab" && !s.all && !s.revealed && exerciseNow() !== "read"

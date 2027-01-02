@@ -8,7 +8,7 @@ const good = "(?:хорошо|отлично|нормально|неплохо|�
 
 const yours: Record<string, string> = { "": "твой", а: "твоя", е: "твоё", и: "твои", у: "твою", его: "твоего", ему: "твоему", ей: "твоей", им: "твоим", ем: "твоём", их: "твоих", ими: "твоими" }
 /** English texts in which "все" means people or several things. */
-const several = /\bevery(?:one|body)\b|\b(?:we|you|they|us|them)(?:'re| are| were)? all\b|\ball (?:of |my |your |his |her |its |our |their |the |these |those |us\b|you\b|\p{L}+s\b)/iu
+const several = /\bevery(?:one|body)\b|\b(?:we|you|they|us|them)(?:'re| are| were)? all\b|\ball (?:of (?!it\b|this\b|that\b)|my |your |his |her |its |our |their |the |these |those |us\b|you\b|people\b|children\b|men\b|women\b|\p{L}+s\b)/iu
 /** "Всё" keeps its dots. Translators write "Все хорошо", and the voice then says "everybody is fine". */
 const dotted = (text: string, english: string) =>
   text.replace(several.test(english.replaceAll("’", "'")) ? /(?<!\p{L})(в)се(?= (?:время|равно|ещё|еще)(?!\p{L})|-таки)/giu : /(?<!\p{L})(в)се(?!\p{L})/giu, "$1сё")

@@ -87,7 +87,7 @@ function spelled(text: string) {
   return [...new Set(letters)].map((letter) => names[letter]).join(", ")
 }
 /** Names, days and languages keep their capital when they do not start the sentence. */
-const proper = /^(?:I(?:'\p{L}+)?|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|English|Russian|German|American|British|French|Russia|Germany|America|England|London|Moscow|Berlin|Boston|Chicago|York|Anna|Ivan|Sasha|Mary|Max|Tom|Emma|Ben|Kate|Jack|Lisa|Alex|Mr|Mrs|Ms|TV|OK)$/u
+const proper = /^(?:I(?:'\p{L}+)?|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|May|June|July|August|September|October|November|December|English|Russian|German|American|British|French|Russia|Germany|America|England|London|Moscow|Berlin|Boston|Chicago|York|Anna|Ivan|Sasha|Belov|Belova|Mary|Max|Tom|Emma|Ben|Kate|Jack|Lisa|Alex|Mr|Mrs|Ms|TV|OK|ZIP)$/u
 
 export const target: Target = {
   split: (text) => even(text).split(word),

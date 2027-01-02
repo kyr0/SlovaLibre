@@ -46,7 +46,7 @@ aufbau|structure
 fussweg|footpath
 stärken|to strengthen
 kohlenstoff|carbon
-deutsche|German woman
+deutsche|German, German woman
 indien|India
 betrieb|company, operation
 anfang|beginning
@@ -88,7 +88,7 @@ kauf|purchase
 leeren|to empty
 iran|Iran
 gratis|free
-steuern|to steer
+steuern|taxes, to steer
 rechner|computer
 schmeissen|to throw
 baumwolle|cotton
@@ -132,7 +132,7 @@ elch|moose
 kuba|Cuba
 je|ever, each
 griechenland|Greece
-sage|legend
+sage|say, legend
 japan|Japan
 ausmachen|to turn off
 ägypten|Egypt
@@ -142,7 +142,7 @@ schnauze|muzzle
 sprachwissenschaft|linguistics
 eingeben|to type in
 fremd|strange, foreign
-fremder|stranger
+fremder|stranger, foreign
 ärger|trouble, anger
 still|quiet
 stoff|fabric, material
@@ -165,7 +165,7 @@ prüfung|exam
 berühren|to touch
 arzneimittel|medicine
 velo|bike
-bekannter|acquaintance
+bekannter|acquaintance, known
 knast|jail
 trinker|drinker
 pfeife|pipe, whistle
@@ -203,16 +203,16 @@ schlau|clever
 papst|pope
 verbessern|to improve
 anwalt|lawyer
-weise|way
+weise|way, wise
 wegnehmen|to take away
 hubschrauber|helicopter
 anschauen|to look at
 schlicht|simple
-wirt|landlord
-verlegen|to mislay, move
+wirt|innkeeper, host
+verlegen|to misplace, move
 schranke|barrier
 niere|kidney
-kranke|sick person
+kranke|sick, sick person
 veranstaltung|event
 erhalten|to receive
 stur|stubborn
@@ -286,7 +286,7 @@ spüren|to feel
 reduzieren|to reduce
 gaststätte|restaurant
 schälen|to peel
-viereck|rectangle
+viereck|quadrilateral
 hageln|to hail
 strahlen|to shine
 ermorden|to murder

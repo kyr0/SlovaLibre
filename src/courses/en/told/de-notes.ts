@@ -2,7 +2,11 @@ import type { Notes } from "../../types"
 
 /** The German words under an English sentence. The cards already name what a word can mean, and the translated line picks one of it. */
 export default {
-  senses: {},
+  senses: {
+    fall: ["fallen", { Herbst: "view-salary-l5" }],
+    going: ["gehen", { wird: "weather-l1", soll: "view-park-l0" }],
+    walked: ["ging zu Fuß", { "ging Gassi": "free-dog-l0" }],
+  },
   /** Two words that mean something else together. `…` at the end asks for a third one. */
   idioms: {
     "of course": "natürlich",
@@ -13,6 +17,7 @@ export default {
     "a few": "ein paar",
     "at home": "zu Hause",
     "thank you": "danke",
+    "to see": "sehen",
     "see you": "bis dann",
     "good morning": "guten Morgen",
     "good evening": "guten Abend",
@@ -24,7 +29,6 @@ export default {
     "each other": "einander",
     "at least": "wenigstens",
     "as well": "auch",
-    "going to": "vorhaben, gleich tun",
     "have to": "müssen",
     "has to": "muss",
     "there is": "es gibt",
@@ -37,7 +41,9 @@ export default {
     "too much": "zu viel",
     "so much": "so viel",
     "next to": "neben",
-    "pick up": "abholen",
+    "pick up": "einsammeln, abholen",
+    "turn off": "ausschalten",
+    "zip code": "Postleitzahl",
     "years old": "Jahre alt",
   },
   /** Short words that a dictionary explains badly. */
@@ -62,7 +68,7 @@ didn't|nicht (früher)
 can|können
 can't|nicht können
 will|werden
-won't|werden nicht
+won't|wird nicht, werden nicht
 i'll|ich werde
 i've|ich habe
 to|zu, nach

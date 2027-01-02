@@ -41,7 +41,7 @@ teen-game | it's late | turn off the computer | one more game | what time are yo
 teen-crush | can I tell you a secret | I'm listening | I like Dima | in your class | I'm too shy | talk to him
 teen-friends | are you upset with me | you didn't show up | sorry | I waited half an hour | can we make up | next time
 teen-privacy | great photo | can I send it | to the group chat | I'd rather you didn't | it's private | I won't show anyone
-teen-money | what are you saving up for | new headphones | how much more do you need | twenty dollars | pocket money | just enough
+teen-money | what are you saving up for | new headphones | how much more do you need | twenty dollars | allowance | just enough
 couple-morning | how did you sleep | she was sitting on me | early | I woke up | because of the cat | breakfast
 couple-day | how are you doing | a lot of work | tired | a little | I finished early | the whole evening
 couple-late | I'll be a little late | at the office | I'm on my way | should I wait for you | without me | I'll save you some soup
@@ -52,7 +52,7 @@ couple-listen | why aren't you saying anything | something | about Saturday | I 
 couple-affection | finally | you're finally home | glad to see you | I missed you | will you give me a hug | I love you
 home-wake | time to get up | is it seven already | alarm | five more minutes | what if we're late | I'm getting up
 home-dress | what should I wear | jeans | sweater | take your sweatshirt | socks | in the top drawer
-home-hands | let's wash our hands | soap | to the left of the tap | the water's cold | cold | warm
+home-hands | let's wash our hands | soap | to the left of the faucet | the water's cold | cold | warm
 home-teeth | toothbrush | yours | blue | we're out of toothpaste | a new tube | brushing our teeth
 home-shower | taking a shower | I'll be quick | wash my hair | shampoo | on the shelf | behind the shower gel
 home-bath | your bath is ready | can I have bubbles | just a little | my duck | under the towel | swim
@@ -60,7 +60,7 @@ home-laundry | doing laundry | just whites | white shirt | put it | in the washi
 home-clean | let's clean the apartment | I'll vacuum | I'll do the dusting | floor | in the kitchen | bucket
 home-tidy | put the toys away | I'll pick up the toy cars | in the box | books | on the bottom shelf | done
 home-rubbish | will you take out the trash | bag | under the sink | bottles | glass | separately
-food-breakfast | for breakfast | porridge | with milk | oats | banana | shall I slice it for you
+food-breakfast | for breakfast | oatmeal | with milk | oats | banana | shall I slice it for you
 food-lunch | for lunch | I'm hungry already | cafeteria | chicken soup | fish | with rice
 food-dinner | dinner | potatoes | meat | in the oven | I'll make a salad | cucumbers
 food-tea | would you like some tea | with lemon | black | green | no sugar | cookies
@@ -84,17 +84,17 @@ free-radio | turn on the radio | news | this song | who's singing | turn it up |
 free-dog | have you walked the dog | I'm looking for | leash | by the door | with us | ball
 free-guest | will you come over | on Sunday | I'd love to | around five | what should I bring | I'll bake a pie
 town-clothes | can I try on this shirt | shirt | fitting room | a little small | a size up | a blue one
-town-post | send a parcel | to which city | here's the address | postal code | at the bottom | that's all correct
+town-post | send a package | to which city | here's the address | ZIP code | at the bottom | that's all correct
 town-hair | how would you like your hair cut | a bit shorter | two centimeters | bangs | in the mirror | I love it
 town-work | do you have a minute | see you at lunch | I can't find | Anna's email | I'll forward it to you | it's already here
-town-neighbor | good evening | until lunchtime | take in my parcel | when will you be back | around six | stop by
+town-neighbor | good evening | until lunchtime | take in my package | when will you be back | around six | stop by
 town-repeat | that's okay | speak English | I understand you | repeat that more slowly | entrance | around the corner
 trip-bus | bus | downtown | hop on | where should I get off | is it much farther | three stops
 trip-tram | tram | we need | number five | according to the schedule | in ten minutes | how lucky we are
 trip-taxi | to the train station | are you in a hurry | train | in an hour | we'll make it | at the main entrance
 trip-platform | which track | from track two | car six | at the back of the train | buy water | twenty minutes
 trip-metro | are we going straight through | change trains | at which station | to the red line | are we getting off | hold my hand
-trip-holiday | on vacation | to the seaside | Sochi | in June | for a week | I'll look for a hotel
+trip-holiday | on vacation | to the beach | Sochi | in June | for a week | I'll look for a hotel
 trip-packing | suitcase | shorts | under the T-shirt | passports | I almost forgot | in the bag
 trip-checkin | where are you flying to | to London | my passport | luggage | carry-on luggage | boarding pass
 trip-gate | boarding | flight | gate | next to the café | not yet | you have time

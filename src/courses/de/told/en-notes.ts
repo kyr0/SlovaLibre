@@ -2,7 +2,12 @@ import type { Notes } from "../../types"
 
 /** The English words under a German sentence. The cards already name what a word can mean, and the translated line picks one of it. */
 export default {
-  senses: {},
+  senses: {
+    meinen: ["to think", { my: "view-office-l5" }],
+    heißt: ["is called", { "are called": "basic-name-l0 a0-people-22", means: "town-repeat-l3" }],
+    steigt: ["rises", { "pulls out": "view-risk-l2" }],
+    essen: ["food", { eat: "food-lunch-l0 a0-can-10 a0-can-11" }],
+  },
   /** Two words that mean something else together. `…` at the end asks for a third one. */
   idioms: {
     "wie geht's": "how are you",
@@ -18,11 +23,11 @@ export default {
     "wie viele": "how many",
     "gar nicht": "not at all",
     "gar nichts": "nothing at all",
-    "auf keinen": "by no",
+    "auf keinen": "in no",
     "bis bald": "see you soon",
     "bis morgen": "see you tomorrow",
     "bis dann": "see you then",
-    "was für": "what kind of",
+    "was für": "what a, what kind of",
     "guten tag": "hello",
     "guten morgen": "good morning",
     "guten abend": "good evening",
@@ -33,7 +38,7 @@ export default {
     "ein bisschen": "a little",
     "ein paar": "a few",
     "es gibt": "there is, there are",
-    "gibt es": "is there, are there",
+    "gibt es": "there is, is there",
   },
   /** Short words that a dictionary explains badly. */
   everyday: `
@@ -71,10 +76,10 @@ nicht|not
 ich|I
 du|you
 er|he
-sie|she, they
+sie|she, they, you
 es|it
 wir|we
-ihr|you, her
+ihr|you, her, your, their
 mich mir|me
 dich dir|you
 ihn ihm|him
@@ -120,14 +125,15 @@ anderer andere anderen anderem anderes|other, different
 man|you, one, people
 alles|everything
 beides|both
-extra|extra
+extra|separately, extra
 gerne|gladly
 niemandem|nobody
 fürs|for the
 ans|to the, at the
 aufs|onto the
-hin|there, towards
-daran dran|on it, of it
+hin|there, toward
+daran|on it, of it
+dran|on it, turn
 darin|in it
 dafür|for it
 daneben|next to it

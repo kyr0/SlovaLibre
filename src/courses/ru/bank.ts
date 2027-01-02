@@ -132,7 +132,7 @@ const levels: Bank["levels"] = {
 скидка|discount|Сегодня в магазине большая скидка.
 опоздать|to be late|Я боюсь опоздать на поезд.
 выходные|weekend|Как прошли выходные?
-соседка|neighbour (woman)|Наша соседка часто поёт.
+соседка|neighbor (woman)|Наша соседка часто поёт.
 удобный|comfortable|Это очень удобный диван.
 забыть|to forget|Не могу забыть этот фильм.
 лестница|stairs|Осторожно, здесь крутая лестница.
@@ -140,7 +140,7 @@ const levels: Bank["levels"] = {
 внимательно|attentively|Слушайте, пожалуйста, внимательно.
 гость|guest|Сегодня у нас важный гость.
 редко|rarely|Мы редко ходим в театр.
-расписание|timetable|Где можно посмотреть расписание поездов?
+расписание|schedule|Где можно посмотреть расписание поездов?
 лёгкий|easy|Это был лёгкий экзамен.
 заболеть|to fall ill|Зимой легко заболеть.
 зарплата|salary|У него хорошая зарплата.
@@ -159,13 +159,13 @@ const levels: Bank["levels"] = {
 Как тебе новая квартира?|Очень нравится, только кухня маленькая.|Это квартира номер пять.|Я живу там с мамой.
 Ты уже купил билеты?|Нет ещё, куплю сегодня вечером.|Билет стоит сто рублей.|Да, я купил хлеб.`,
     say: `
-Что ты делал вчера вечером?|I watched a film at home.|Я смотрел дома фильм.|(Я) (вчера) (вечером) смотрел~смотрела~посмотрел~посмотрела дома фильм~кино
+Что ты делал вчера вечером?|I watched a film at home.|Я смотрел дома фильм.|(Я) (вчера) (вечером) смотрел~смотрела~посмотрел~посмотрела дома фильм~кино/(Я) (вчера) (вечером) смотрел~смотрела~посмотрел~посмотрела фильм~кино дома
 Когда вы приедете?|We’ll arrive on Friday evening.|Мы приедем в пятницу вечером.|(Мы) приедем~приезжаем (в) пятницу вечером
-Что ты любишь есть?|Most of all I like soup with bread.|Больше всего я люблю суп с хлебом.|(Я) (мне) больше всего люблю~нравится (есть) суп с хлебом
-Где мы встретимся?|Let’s meet at the station at six.|Давай встретимся в шесть на вокзале.|(Давай~давайте) (мы) встретимся~встречаемся в шесть (часов) на~у вокзале~вокзала`,
+Что ты любишь есть?|Most of all I like soup with bread.|Больше всего я люблю суп с хлебом.|(Я) (мне) больше всего люблю~нравится (есть) суп с хлебом/Больше всего я~мне люблю~нравится (есть) суп с хлебом
+Где мы встретимся?|Let’s meet at the station at six.|Давай встретимся в шесть на вокзале.|(Давай~давайте) (мы) встретимся~встречаемся в шесть (часов) на~у вокзале~вокзала/(Давай~давайте) (мы) встретимся~встречаемся на~у вокзале~вокзала в шесть (часов)`,
     gap: `
-Я купил подарок {маме,мама,маму}.|I bought a present for Mum.
-Она идёт в театр с {друзьями,друзей,друзьям}.|She is going to the theatre with friends.
+Я купил подарок {маме,мама,маму}.|I bought a present for Mom.
+Она идёт в театр с {друзьями,друзей,друзьям}.|She is going to the theater with friends.
 Вчера я {прочитал,читаю,прочитаю} всю книгу.|Yesterday I read the whole book.
 Москва {больше,большая,большой} Казани.|Moscow is bigger than Kazan.
 Завтра мы {поедем,поехали,ездили} на дачу.|Tomorrow we will go to the dacha.
@@ -187,7 +187,7 @@ const levels: Bank["levels"] = {
     text: `
 Уважаемые пассажиры! Поезд номер двенадцать в Тулу сегодня опаздывает на двадцать минут. Он отправится с третьего пути в 15:40.|When should the train have left?|At 15:20|At 15:40|At 16:00
 Привет, Игорь! Спасибо за приглашение. К сожалению, я не смогу прийти на твой день рождения: в пятницу у меня экзамен. Но в субботу я свободна. Может быть, погуляем в парке? Лена|What does Lena suggest?|A walk on Saturday|A party on Friday|To study together for the exam
-Сдаётся квартира в центре: две комнаты, новая кухня, пятый этаж, лифта нет. До метро пять минут пешком. С животными нельзя.|Who can’t rent this flat?|Someone with a dog|Someone without a car|Someone who works in the centre`,
+Сдаётся квартира в центре: две комнаты, новая кухня, пятый этаж, лифта нет. До метро пять минут пешком. С животными нельзя.|Who can’t rent this apartment?|Someone with a dog|Someone without a car|Someone who works in the center`,
   },
   B1: {
     words: `
@@ -213,7 +213,7 @@ const levels: Bank["levels"] = {
 привлекать|to attract|Музей старается привлекать молодёжь.`,
     listen: `
 Я бы с удовольствием пошёл с вами, но мне надо закончить отчёт.|I would love to come with you, but I have to finish a report.|I’ll come with you as soon as I have finished the report.|I came with you, although I had to finish a report.
-Несмотря на дождь, концерт не отменили.|The concert was not cancelled despite the rain.|The concert was cancelled because of the rain.|It didn’t rain during the concert.
+Несмотря на дождь, концерт не отменили.|The concert was not canceled despite the rain.|The concert was canceled because of the rain.|It didn’t rain during the concert.
 Чем больше я учу русский, тем больше он мне нравится.|The more I study Russian, the more I like it.|I like Russian, but I don’t study it much.|I used to like Russian more than now.
 Он сказал, что позвонит, как только приедет.|He said that he would call as soon as he arrived.|He called and said that he had arrived.|He said that he would call before leaving.
 Мне посоветовали обратиться к другому врачу.|I was advised to see a different doctor.|I advised a friend to see a doctor.|The doctor gave me different advice.`,
@@ -225,7 +225,7 @@ const levels: Bank["levels"] = {
 Я уже третью неделю не могу найти работу.|Не расстраивайся, ты обязательно что-нибудь найдёшь.|Поздравляю, когда ты начинаешь?|Я потерял ключи на работе.`,
     say: `
 Почему ты опоздал?|Because I missed the bus.|Потому что я опоздал на автобус.|(Потому) (что) (я) опоздал~опоздала на автобус/(Потому) (что) (я) пропустил~пропустила~упустил~упустила (свой) автобус/(Потому) (что) (я) не успел~успела на автобус
-Что бы ты сделал с большими деньгами?|I would buy a house by the sea.|Я купил бы дом у моря.|(Я) купил~купила бы (себе) дом у~на (берегу) моря~море
+Что бы ты сделал с большими деньгами?|I would buy a house by the sea.|Я купил бы дом у моря.|(Я) купил~купила бы (себе) дом у~на (берегу) моря~море/(Я) бы купил~купила (себе) дом у~на (берегу) моря~море
 Ты давно учишь русский?|I’ve been learning Russian for two years.|Я учу русский уже два года.|(Я) учу~изучаю (русский) (язык) (его) (уже) два года
 Можно открыть окно?|Better not, I’m cold.|Лучше не надо, мне холодно.|Лучше не~нет (надо) (стоит) (открывай~открывайте) мне холодно`,
     gap: `

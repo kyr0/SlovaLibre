@@ -57,14 +57,18 @@ export const sentenceOf = (p: Phrase) => sentences.get(p.id)
 export const { plain } = target
 const byLooseForm = new Map(words.map((p) => [target.loose(target.headword(p.text)), p]))
 // A dialogue line recast to the other gender means the same as the written form.
-for (const [, m, f] of Object.values(script.forms))
-  for (const [said, other] of [
-    [m, f],
-    [f, m],
-  ]) {
-    const card = byForm.get(plain(said)) ?? byForm.get(plain(other))
-    if (card && !byLooseForm.has(target.loose(said))) byLooseForm.set(target.loose(said), card)
-  }
+for (const [, m, f] of Object.values(script.forms)) {
+  const men = m.split(" ")
+  const women = f.split(" ")
+  for (let i = 0; i < Math.min(men.length, women.length); i++)
+    for (const [said, other] of [
+      [men[i], women[i]],
+      [women[i], men[i]],
+    ]) {
+      const card = byForm.get(plain(said)) ?? byForm.get(plain(other))
+      if (card && !byLooseForm.has(target.loose(said))) byLooseForm.set(target.loose(said), card)
+    }
+}
 /** Split a text into its words, each with its card if there is one, and the text between them. */
 export function glossary(text: string) {
   return target.split(text).flatMap((part, i) => {

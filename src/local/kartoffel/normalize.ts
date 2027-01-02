@@ -15,7 +15,9 @@ const monthNames = [...months, "sept", ...months.map((name) => name.slice(0, 3))
 /** After these words an ordinal ends in -en: am dritten Mai. */
 const dative = "am zum vom im beim seit ab den dem des einem einen eines".split(" ")
 /** After these it ends in -e: der dritte Mai. Otherwise it ends in -er: dritter Mai. */
-const weak = "der die das eine dieser diese dieses jeder jede jedes mein meine sein seine ihr ihre".split(" ")
+const weak = "der die das eine dieser diese dieses jeder jede jedes meine seine ihre".split(" ")
+const datePre = "am|zum|vom|im|beim|seit|ab|den|dem|des|der|die|das"
+const ordPre = [...dative, ...weak, "ein"].join("|")
 function ending(before = "") {
   const word = before.trim().toLowerCase()
   return dative.includes(word) ? "en" : weak.includes(word) ? "e" : "er"
@@ -43,6 +45,7 @@ const currencies: Record<string, string> = {
 const signs: Record<string, string> = {
   "&": "und",
   "+": "plus",
+  "−": "minus",
   "=": "gleich",
   "%": "Prozent",
   "×": "mal",
@@ -63,14 +66,16 @@ const signs: Record<string, string> = {
 }
 /** Read letter by letter, although some of them would also pass as words. */
 const initialisms = new Set(
-  `ARD ZDF NDR WDR SWR MDR BR HR RBB SR ORF SRF SPD CDU CSU FDP AFD BSW EU USA UN UNO WHO EZB IWF BKA BND LKA BGH BGB
-  STGB DSGVO GMBH AG KG OHG UG PKW LKW ICE DB ADAC TÜV DEKRA IHK DAX BIP MWST KI AI IT PC CPU GPU RAM SSD HDD USB HDMI
-  PDF URL HTTP HTTPS HTML CSS API SDK CLI LLM NLP TTS ASR GPS SMS MMS PIN TAN IBAN BIC NFC QR LED LCD OLED TV HD UHD DVD
-  CD LP DJ VIP FAQ DIY DNA RNA HIV SCP RPG FPS NPC PVP CEO CTO CFO COO PR NRW DDR BRD NS SS SA RAF CIA FBI NSA NASA ESA`.split(/\s+/),
+  `ARD ZDF NDR WDR SWR MDR BR HR RBB SR ORF SRF SPD CDU CSU FDP AFD BSW EU USA UN WHO EZB IWF BKA BND LKA BGH BGB
+  STGB DSGVO GMBH AG KG OHG UG PKW LKW ICE DB ADAC IHK BIP MWST KI AI IT PC CPU GPU SSD HDD USB HDMI
+  PDF URL HTTP HTTPS HTML CSS API SDK CLI LLM NLP TTS ASR GPS SMS MMS BIC NFC QR LED LCD OLED TV HD UHD DVD
+  CD LP DJ VIP FAQ DIY DNA RNA HIV SCP RPG FPS NPC PVP CEO CTO CFO COO PR NRW DDR BRD NS SS SA RAF CIA FBI NSA`.split(/\s+/),
 )
+/** Acronyms pronounced as words in German rather than spelled letter by letter. */
+const acronyms = new Set("UNO TÜV DEKRA DAX PIN TAN IBAN NASA ESA RAM".split(" "))
 
 const chat = new Map(rows(chatTable).map(([word, meaning]) => [word, meaning.replace("*", "").toLowerCase()]))
-const abbreviations = new Map(rows(abbreviationTable).map(([short, , full]) => [short, full]))
+const abbreviations = new Map(rows(abbreviationTable).map(([short, when, full]) => [short, { when, full }]))
 const endings = new Map(rows(endingTable).map(([name, mode]) => [name, mode === "letters" ? [...name.toUpperCase()].join(" ") : name]))
 const units = rows(unitTable).map(([short, one, many, exact]) => ({ short, one, many, exact: !!exact }))
 const feminine = /^(Minute|Stunde|Sekunde|Millisekunde|Kilowattstunde)$/
@@ -123,7 +128,7 @@ const rules: Rule[] = [
   [any`\bu\.\s*v\.\s*m\.`, "und vieles mehr"],
   [any`\bi\.\s*d\.\s*R\.`, "in der Regel"],
   [any`\bm\.\s*E\.`, "meines Erachtens"],
-  [any`\bo\.\s*ä\.`, "oder ähnlich"],
+  [any`\bo\.\s*ä\.`, "oder Ähnliches"],
   [any`\bv\.\s*Chr\.`, "vor Christus"],
   [any`\bn\.\s*Chr\.`, "nach Christus"],
   [any`\bChr\.`, "Christus"],
@@ -134,18 +139,21 @@ const rules: Rule[] = [
   [any`\b(?<host>[A-Za-zÄÖÜäöüß0-9_\-]+)\.(?<end>${longestFirst([...endings.keys()])})\b`, ({ host, end }) => `${host} punkt ${endings.get(end.toLowerCase())}`],
   // Dates
   [
-    any`(?<pre>\b(?:am|zum|vom|im|seit|ab|den|dem)\s+)?(?<day>[1-3]?\d)\.(?<mon>[01]?\d)\.(?<year>\d{4})\b`,
+    any`(?<pre>\b(?:${datePre})\s+)?(?<day>[1-3]?\d)\.(?<mon>[01]?\d)\.(?<year>\d{4})\b`,
     ({ pre = "", day, mon, year: y }, match) =>
       +day > 0 && +day < 32 && months[+mon - 1] ? `${pre}${ordinal(+day, ending(pre))} ${months[+mon - 1]} ${year(+y)}` : match,
   ],
   [
-    any`(?<pre>\b(?:am|zum|vom|im|seit|ab|den|dem|der|die|das)\s+)?(?<day>[1-3]?\d)\.\s*(?<mon>${monthNames})\.?(?:\s+(?<year>(?:1\d|20)\d{2}))?\b`,
+    any`(?<pre>\b(?:${datePre})\s+)?(?<day>[1-3]?\d)\.\s*(?<mon>${monthNames})\.?(?:\s+(?<year>(?:1\d|20)\d{2}))?\b`,
     ({ pre = "", day, mon, year: y }, match) =>
       +day > 0 && +day < 32 ? `${pre}${ordinal(+day, ending(pre))} ${month(mon)}${y ? " " + year(+y) : ""}` : match,
   ],
   // Times of day
   [exact`\b(?<h>[0-2]?\d)[:.](?<m>[0-5]\d)\s*Uhr\b`, clock],
   [exact`\b(?<h>[0-2]?\d):(?<m>[0-5]\d)\b`, clock],
+  // Ranges before money, percentages, units and decimals so "10-15 °C" is not read as a negative number
+  [any`(?<![\d,])(?<a>\d{1,4})\s*[\-—]\s*(?=\d{1,4}(?:,\d+)?\s*(?:€|\$|£|¥|%|\b(?:EUR|USD|GBP|CHF|JPY)\b|${longUnits}(?![A-Za-zÄÖÜäöüß0-9\/])))`, ({ a }) => `${whole(a)} bis `],
+  [exact`(?<!\w)(?<num>\d+),(?<frac>\d+)\s*[\-—]\s*(?=\d+,\d+\b)`, ({ num, frac }) => `${decimal(num, frac)} bis `],
   // Money
   [exact`(?<num>${amount})(?:,(?<cents>\d{1,2}))?\s*(?<cur>€|\$|£|¥|\b(?:EUR|USD|GBP|CHF|JPY)\b)`, money],
   [exact`(?<cur>€|\$|£|¥)\s*(?<num>${amount})(?:,(?<cents>\d{1,2}))?\b`, money],
@@ -155,20 +163,30 @@ const rules: Rule[] = [
   [/(?<!\d)1\/4(?!\d)/g, "ein viertel"],
   [/(?<!\d)3\/4(?!\d)/g, "drei viertel"],
   // Amounts with a unit
-  [exact`(?<neg>-)?(?<num>${amount})(?:,(?<frac>\d+))?\s*%`, (g) => measured(g, "Prozent", "Prozent")],
+  [exact`(?<!\w)(?<neg>[-−])?(?<num>${amount})(?:,(?<frac>\d+))?\s*%`, (g) => measured(g, "Prozent", "Prozent")],
   [
-    any`(?<neg>-)?(?<num>${amount})(?:,(?<frac>\d+))?\s*(?<unit>${longUnits})(?![A-Za-zÄÖÜäöüß0-9\/])`,
+    any`(?<!\w)(?<neg>[-−])?(?<num>${amount})(?:,(?<frac>\d+))?\s*(?<unit>${longUnits})(?![A-Za-zÄÖÜäöüß0-9\/])`,
     (g, match) => {
       const unit = units.find(({ short, exact }) => exact && short === g.unit) ?? units.find(({ short, exact }) => !exact && short === g.unit.toLowerCase())
       return unit ? measured(g, unit.one, unit.many) : match
     },
   ],
-  // "Ihr Hund heißt Max." is no "maximal".
-  [exact`\b(?!${endingIn("Max|Min|Jan")})(?<short>[A-Za-zÄÖÜäöüß]{2,5})\.(?=\s+[A-Za-zÄÖÜäöüß0-9]|\s*[,;:!?\)]|$)`, ({ short }, match) => abbreviations.get(short.toLowerCase()) ?? match],
-  // Ranges, ordinals and years
-  [exact`\b(?<a>\d{1,4})\s*[\-—]\s*(?<b>\d{1,4})\b`, ({ a, b }) => `${near(a, 2099)} bis ${near(b, 2099)}`],
+  // "Ihr Hund heißt Max." is no "maximal"; title/number abbreviations only expand in their matching context.
   [
-    any`(?<pre>\b(?:am|zum|vom|im|seit|ab|den|dem|des|der|die|das|einem|einen|eine|ein)\s+)?(?<num>\d{1,3})\.(?=\s+[A-Za-zÄÖÜäöüß])`,
+    exact`\b(?!${endingIn("Max|Min|Jan")})(?<short>[A-Za-zÄÖÜäöüß]{2,5})\.(?=(?<after>\s+[A-Za-zÄÖÜäöüß0-9]|\s*[,;:!?\)]|$))`,
+    ({ short, after }, match) => {
+      if (short === short.toUpperCase() && initialisms.has(short)) return match
+      const entry = abbreviations.get(short.toLowerCase())
+      if (!entry) return match
+      if (entry.when === "title" && !/^\s+[A-ZÄÖÜ]/.test(after)) return match
+      if (entry.when === "number" && !/^\s+\d/.test(after)) return match
+      return entry.full
+    },
+  ],
+  // Ranges, ordinals and years
+  [exact`(?<![\d,])(?<a>\d{1,4})\s*[\-—]\s*(?<b>\d{1,4})(?![\d,])`, ({ a, b }) => `${near(a, 2099)} bis ${near(b, 2099)}`],
+  [
+    any`(?<pre>\b(?:${ordPre})\s+)?(?<num>\d{1,3})\.(?=\s+[A-Za-zÄÖÜäöüß])`,
     ({ pre = "", num }, match) => (+num ? pre + ordinal(+num, ending(pre)) : match),
   ],
   [
@@ -177,8 +195,8 @@ const rules: Rule[] = [
   ],
   // Whatever is left of numbers and signs
   [exact`\b(?<num>\d{1,3}(?:\.\d{3})+)\b`, ({ num }) => whole(num)],
-  [exact`(?<neg>-)?(?<num>\d+),(?<frac>\d+)\b`, ({ neg, num, frac }) => minus(neg) + decimal(num, frac)],
-  [exact`(?<!\w)(?<neg>-)?(?<num>\d+)\b`, ({ neg, num }) => minus(neg) + near(num, 1999)],
+  [exact`(?<!\w)(?<neg>[-−])?(?<num>\d+),(?<frac>\d+)\b`, ({ neg, num, frac }) => minus(neg) + decimal(num, frac)],
+  [exact`(?<!\w)(?<neg>[-−])?(?<num>\d+)\b`, ({ neg, num }) => minus(neg) + near(num, 1999)],
   [new RegExp(`(?<sign>[${Object.keys(signs).map(escaped).join("")}])`, "gu"), ({ sign }) => ` ${signs[sign]} `],
   [/\s+/g, " "],
 ]
@@ -209,7 +227,7 @@ export function reader(isWord: (word: string) => boolean) {
     const spelled =
       word.length === 1 ||
       (capitals && initialisms.has(word)) ||
-      (((capitals && word.length < 6) || (word.length < 5 && !/[aeiouyäöü]/.test(small))) && !isWord(small))
+      (!acronyms.has(word) && ((capitals && word.length < 6) || (word.length < 5 && !/[aeiouyäöü]/.test(small))) && !isWord(small))
     return [{ word: spelled ? small : word, spelled }]
   }
   return (text: string) => {

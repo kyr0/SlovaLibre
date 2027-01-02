@@ -51,7 +51,7 @@ export const rules = `
 хлеб | хлеп
 друг | друк
 нож | нош
-# Neighbours adapt
+# Neighbors adapt
 > In a group of consonants the last one decides: before a voiceless sound the group turns voiceless, before a voiced one it turns voiced. *В, р, л, м, н* do not change the sound before them.
 во́дка | вотка
 вокза́л | вагзал

@@ -26,6 +26,7 @@ food-checkout-l2 | Yes, that’s twenty dollars. | Да, с вас двадца�
 food-bill-l3 | Okay, that’s forty dollars. | Хорошо, с вас сорок долларов. | Gut, das macht vierzig Dollar.
 town-post-l2 | To Chicago, here’s the address. | В Чикаго, вот адрес. | Nach Chicago, hier ist die Adresse.
 town-repeat-l0 | Sorry, I don’t speak English very well. | Извините, я плохо говорю по-английски. | Entschuldigung, ich spreche nicht so gut Englisch.
+trip-platform-l0 | Which track does the train to Chicago leave from? | С какого пути поезд в Чикаго? | Von welchem Gleis fährt der Zug nach Chicago?
 trip-checkin-l1 | To London. Here’s my passport. | В Лондон. Вот мой паспорт. | Nach London. Hier ist mein Reisepass.
 trip-gate-l0 | Is this where we board the flight to London? | Здесь посадка на рейс в Лондон? | Geht es hier zum Flug nach London?
 view-climate-l5 | All right, you’ve convinced me: we’ll go to Boston by train! | Ладно, убедил: в Бостон поедем поездом! | Gut, du hast mich überzeugt: Nach Boston fahren wir mit dem Zug!

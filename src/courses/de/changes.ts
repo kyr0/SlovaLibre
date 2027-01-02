@@ -25,6 +25,7 @@ life-flat-l2 | Tausend im Monat, dazu kommt die Kaution. | Тысяча в ме�
 food-bill-l3 | Gut, das macht vierzig Euro. | Хорошо, с вас сорок евро. | Okay, that’s forty euros.
 town-post-l2 | Nach Hamburg, hier ist die Adresse. | В Гамбург, вот адрес. | To Hamburg, here’s the address.
 town-repeat-l0 | Entschuldigung, ich spreche nicht so gut Deutsch. | Извините, я плохо говорю по-немецки. | Sorry, I don’t speak German very well.
+trip-platform-l0 | Von welchem Gleis fährt der Zug nach Hamburg? | С какого пути поезд в Гамбург? | Which track does the train to Hamburg leave from?
 trip-checkin-l1 | Nach Wien. Hier ist mein Reisepass. | В Вену. Вот мой паспорт. | To Vienna. Here’s my passport.
 trip-gate-l0 | Geht es hier zum Flug nach Wien? | Здесь посадка на рейс в Вену? | Is this where we board the flight to Vienna?
 view-climate-l5 | Gut, du hast mich überzeugt: Nach Wien fahren wir mit dem Zug! | Ладно, убедил: в Вену поедем поездом! | All right, you’ve convinced me: we’ll go to Vienna by train!

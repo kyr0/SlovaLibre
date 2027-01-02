@@ -21,7 +21,9 @@ verzeihen verzeiht verzieh verziehen|wachsen wächst wuchs gewachsen|waschen wä
 wissen weiß wusste gewusst wüsste weißt|wollen will wollte gewollt willst|ziehen zieht zog gezogen|zwingen zwingt zwang gezwungen|sein ist war gewesen wäre bin bist sind seid sei`
   .trim().split(/[|\n]/).map((row) => row.split(" "))
 const inseparable = /^(?:be|emp|ent|er|ge|miss|ver|zer|über|unter|wider|hinter)/
-const separable = /^(?:ab|an|auf|aus|bei|dar|ein|empor|entgegen|entlang|fehl|fern|fest|fort|frei|heim|her|heraus|herein|herum|herunter|hervor|hin|hinaus|hinein|hinzu|hoch|kennen|los|mit|nach|nieder|statt|teil|um|vor|voraus|vorbei|weg|weiter|wieder|zu|zurück|zusammen)(?=.{4})/
+const exactInseparable = new RegExp(inseparable.source + "$")
+const separable = /^(?:ab|an|auf|aus|bei|dar|ein|empor|entgegen|entlang|fehl|fern|fest|fort|frei|heim|heraus|herein|herunter|herum|hervor|her|hinaus|hinein|hinzu|hin|hoch|kennen|los|mit|nach|nieder|statt|teil|um|voraus|vorbei|vor|weg|weiter|wieder|zurück|zusammen|zu)(?=.{4})/
+const mixed = new Set(["hängen", "schaffen", "senden", "wenden"])
 const umlaut = (word: string) => word.replace(/(au|[aou])(?=[^aeiouäöü]*(?:e[lnr])?$)/, (v) => ({ au: "äu", a: "ä", o: "ö", u: "ü" })[v]!)
 /** Endings of an adjective or a participle. */
 const endings = (word: string) => ["e", "en", "em", "er", "es"].map((end) => word.replace(/e$/, "") + end)
@@ -36,34 +38,37 @@ function simple(verb: string) {
   const row = strong.find(([infinitive]) => infinitive === verb)
   const stem = verb.replace(/e?n$/, "")
   const going = verb + "d"
-  if (row) {
-    const [, er, before, done, ...more] = row
-    const you = /(?:ss|ß|z|x|s)t$/.test(er!) ? er! : er!.replace(/t$/, "st")
-    const call = er!.replace(/t$/, "")
-    const maybe = more.find((form) => form.endsWith("e") && !/^(?:tue)$/.test(form)) ?? umlaut(before!).replace(/e?$/, "e")
-    return { finite: [...present(verb), er!, you, call, ...past(before!), ...past(maybe), ...more], done: [done!], going }
-  }
   const link = /(?:[dt]|[^aeiouäöülrh][mn])$/.test(stem) ? "e" : ""
   const weak = stem + link + "t"
+  if (row) {
+    const [, er, before, done, ...more] = row
+    const you = /(?:ss|ß|z|x|s)t$/.test(er!) ? er! : stem.endsWith("t") && !er!.endsWith("et") && er !== "hat" ? er! + "st" : er!.replace(/t$/, "st")
+    const call = er!.replace(/t$/, "")
+    const maybe = more.find((form) => form.endsWith("e") && !/^(?:tue)$/.test(form)) ?? umlaut(before!).replace(/e?$/, "e")
+    const extraFinite = mixed.has(verb) ? past(weak + "e") : []
+    const extraDone = mixed.has(verb) ? ["ge" + weak] : []
+    return { finite: [...present(verb), er!, you, call, ...past(before!), ...past(maybe), ...more, ...extraFinite], done: [done!, ...extraDone], going }
+  }
   return { finite: [...present(verb), ...past(weak + "e")], done: [/^(?:.*ieren)$/.test(verb) || inseparable.test(verb) ? weak : "ge" + weak], going }
 }
 function verb(word: string): string[] {
   const inflected = ({ finite, done, going }: ReturnType<typeof simple>) => [...finite, ...done, ...done.flatMap(endings), going, ...endings(going)]
   if (strong.some(([infinitive]) => infinitive === word)) return inflected(simple(word))
   const base = strong.map(([infinitive]) => infinitive!).filter((infinitive) => word.endsWith(infinitive) && word !== infinitive).sort((a, b) => b.length - a.length)[0]
-  const front = separable.exec(word)?.[0]
+  const front = word === "antworten" ? undefined : separable.exec(word)?.[0]
   if (front && word.length - front.length > 3) {
-    const rest = simple(word.slice(front.length))
-    const inner = base && word.slice(front.length) !== base && inseparable.test(word.slice(front.length)) ? withPrefix(word.slice(front.length), base) : rest
-    return [...inflected({ finite: inner.finite.map((form) => front + form), done: inner.done.map((form) => front + form), going: front + inner.going }), front + "zu" + word.slice(front.length)]
+    const tail = word.slice(front.length)
+    const rest = simple(tail)
+    const inner = base && tail !== base && tail !== "bereiten" && exactInseparable.test(tail.slice(0, -base.length)) ? withPrefix(tail, base) : rest
+    return [...inflected({ finite: inner.finite.map((form) => front + form), done: inner.done.map((form) => front + form), going: front + inner.going }), front + "zu" + tail]
   }
-  if (base && inseparable.test(word)) return inflected(withPrefix(word, base))
+  if (base && word !== "bereiten" && exactInseparable.test(word.slice(0, -base.length))) return inflected(withPrefix(word, base))
   return inflected(simple(word))
 }
 /** "verstehen" goes like "stehen", without "ge" in the participle. */
 function withPrefix(word: string, base: string) {
   const front = word.slice(0, -base.length), { finite, done, going } = simple(base)
-  return { finite: finite.map((form) => front + form), done: done.map((form) => front + (form.startsWith("ge") && !/^ge(?:ben|nießen)/.test(base) ? form.slice(2) : form)), going: front + going }
+  return { finite: finite.map((form) => front + form), done: done.map((form) => front + (form.startsWith("ge") && !/^ge(?:lingen|nießen|schehen|winnen)/.test(base) ? form.slice(2) : form)), going: front + going }
 }
 function noun(word: string) {
   const changed = umlaut(word)

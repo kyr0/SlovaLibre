@@ -2,7 +2,12 @@ import type { Notes } from "../../types"
 
 /** The Russian words under a German sentence. The cards already name what a word can mean, and the translated line picks one of it. */
 export default {
-  senses: {},
+  senses: {
+    meinen: ["считать", { моё: "view-office-l5" }],
+    schwimmen: ["плавание", { плавать: "home-bath-l5" }],
+    vertrauen: ["доверие", { доверять: "view-news-l1" }],
+    essen: ["еда", { есть: "food-lunch-l0 a0-can-10 a0-can-11" }],
+  },
   /** Two words that mean something else together. `…` at the end asks for a third one. */
   idioms: {
     "wie geht's": "как дела",
@@ -18,7 +23,8 @@ export default {
     "wie viele": "сколько",
     "gar nicht": "совсем не",
     "gar nichts": "совсем ничего",
-    "auf keinen": "ни в",
+    "auf keinen": "ни в коем",
+    "auf jeden": "в любом",
     "bis bald": "до скорого",
     "bis morgen": "до завтра",
     "bis dann": "до встречи",
@@ -33,7 +39,7 @@ export default {
     "ein bisschen": "немного",
     "ein paar": "несколько",
     "es gibt": "есть, имеется",
-    "gibt es": "есть ли",
+    "gibt es": "есть, имеется",
   },
   /** Short words that a dictionary explains badly. */
   everyday: `
@@ -69,13 +75,16 @@ nicht|не
 ich|я
 du|ты
 er|он
-sie|она, они
+sie|она, они, вы
 es|это, оно
 wir|мы
-ihr|вы, её
-mich mir|меня, мне
-dich dir|тебя, тебе
-ihn ihm|его, ему
+ihr|вы, её, ей, ваш
+mich|меня
+mir|мне
+dich|тебя
+dir|тебе
+ihn|его
+ihm|ему
 uns|нас, нам
 euch|вас, вам
 ihnen|им, вам
@@ -112,14 +121,15 @@ anderer andere anderen anderem anderes|другой
 man|человек вообще
 alles|всё
 beides|и то и другое
-extra|дополнительно
+extra|отдельно, дополнительно
 gerne|охотно
 niemandem|никому
 fürs|для
-ans|к, у
+ans|на, к
 aufs|на
 hin|туда
-daran dran|на этом, об этом
+daran|об этом, к этому
+dran|на очереди, об этом
 darin|в этом
 dafür|для этого
 daneben|рядом

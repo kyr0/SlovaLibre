@@ -10,7 +10,7 @@ const whole = {
 const back = /^(?:(?:so|and),? )?(?:how about|what about|and) you$/
 const before = {
   /** After "I'm doing well", with the case of "Mir geht es gut". */
-  well: /\bi(?:'m| am) (?:\w+ )?(?:doing |feeling )?(?:well|fine|good|great|okay|ok)\b/,
+  well: /\bi(?:'m| am) (?:(?:not|also|really|pretty|very|just|still|already|always) )?(?:doing |feeling )?(?:well|fine|good|great|okay|ok)(?=$|[,]| (?:too|and|thanks|thank)\b)/,
   /** After a greeting alone. */
   hello: /^(?:hi|hey|hello|good (?:morning|afternoon|evening))\b(?:,? \w+)?$/,
   day: /\bmy (?:\w+ )?(?:day|morning|evening|weekend)\b/,
@@ -23,7 +23,7 @@ const plain = (sentence: string) => sentence.toLowerCase().replaceAll("’", "'"
 /** The same in words that a translator gets right: "I'm good" became "Ich bin gut", and "thanks for asking" a formal "dass Sie gefragt haben". */
 const simpler = (text: string) =>
   text
-    .replace(/\bI(['’]m| am) ((?:also|really|pretty|just) )?(?:good|fine|great|well)(?=[,.!?]|$| too\b| and\b| thanks\b)/g, (_, am: string, how = "") => `I${am} ${how}doing well`)
+    .replace(/\bI(['’]m| am) (?:(also) |((?:really|pretty) )|(?:just ))?(?:good|fine|great|well)(?=[,.!?]|$| too\b| and\b| thanks\b)/g, (_, am: string, also?: string, deg = "") => `I${am} ${also ? "also " : ""}doing ${deg}well`)
     .replace(/\b(thanks|thank you) for asking\b/gi, "$1")
     .replace(/(^|[.!?] )You know, (\p{L})/gu, (_, start: string, first: string) => start + first.toUpperCase())
 

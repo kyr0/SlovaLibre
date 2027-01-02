@@ -28,7 +28,7 @@ export const b2Sheets: Sheet[] = [
     ],
   },
   {
-    id: "b2-03", text: "I wish, if only", title: say("Как жаль, что…"), cover: "seaside", tone: "teal",
+    id: "b2-03", text: "I wish, if only", title: say("Как жаль, что…"), cover: "beach", tone: "teal",
     tasks: [
       rule({ title: say("Желания и сожаления"), text: say("После *I wish* время сдвигается на шаг в прошлое. *If only* говорит о том же, но с большим чувством."), table: { head: [say("о чём жалеем"), say("что стоит после *I wish*"), say("пример")], rows: [[say("о том, что сейчас"), say("прошедшее время"), "I wish I had more time."], [say("о том, что было"), say("*had* и третья форма"), "I wish I had listened to you."], [say("о чужих привычках"), say("*would* и простой глагол"), "I wish he would call more often."]] } }),
       choose([[{ heard: "I wish I had told him the truth." }, "+He doesn’t know the truth.", "He knows the truth from me."], [{ heard: "I wish it weren’t Monday." }, "+It is Monday.", "It was Monday yesterday."], [{ heard: "If only she would stop singing!" }, "She has stopped singing.", "+She is still singing."], [{ heard: "I wish we could stay longer." }, "We are staying another week.", "+We have to leave soon."]], say("Послушай фразу. Как всё обстоит на самом деле?")),

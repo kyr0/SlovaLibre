@@ -42,7 +42,7 @@ export const b1Sheets: Sheet[] = [
       rule({ title: say("Only imagined"), text: say("*Бы* with the past form shows that something is not real or is only a wish. It works for yesterday, today and tomorrow."), examples: ["Если бы у меня было время, я бы пришёл.|If I had time, I would come."] }),
       choose([["Если будет время, я приду.", say("+possible"), say("only imagined")], ["Если бы я знал, я бы сказал.", say("possible"), say("+only imagined")], ["Если пойдёт дождь, останемся дома.", say("+possible"), say("only imagined")]], say("Possible or only imagined?")),
       match([["Если бы я был богатым,", "я бы купил дом у моря."], ["Если бы ты позвонил,", "я бы тебя встретил."], ["Если бы не пробка,", "мы бы не опоздали."], ["Если бы она знала испанский,", "она бы жила в Мадриде."]], { how: halves }),
-      fill(["На твоём месте я {бы} подождал.|In your place I would wait.", "Если бы я {знал} адрес, я бы приехал.|If I knew the address, I would come.", "Я {хотел} бы жить у моря.|I would like to live by the sea.", "Если бы не ты, я бы {заблудился}.|Without you I would have got lost."], { extra: ["знаю"] }),
+      fill(["На твоём месте я {бы} подождал.|In your place I would wait.", "Если бы я {знал} адрес, я бы приехал.|If I knew the address, I would come.", "Я {хотел} бы жить у моря.|I would like to live by the sea.", "Если бы не ты, я бы {заблудился}.|Without you I would have gotten lost."], { extra: ["знаю"] }),
     ],
   },
   {
@@ -57,10 +57,10 @@ export const b1Sheets: Sheet[] = [
   {
     id: "b1-06", text: "Решал и решил", title: say("Both aspects in one story"), cover: "чайник", tone: "rose",
     tasks: [
-      rule({ title: say("In progress or complete"), text: say("*Делать* is imperfective, *сделать* perfective. Two things that go on together are both imperfective. What suddenly happens is perfective."), examples: ["Пока я готовил, она читала.|While I was cooking, she was reading.", "Когда я готовил, позвонила мама.|While I was cooking, Mum called."] }),
+      rule({ title: say("In progress or complete"), text: say("*Делать* is imperfective, *сделать* perfective. Two things that go on together are both imperfective. What suddenly happens is perfective."), examples: ["Пока я готовил, она читала.|While I was cooking, she was reading.", "Когда я готовил, позвонила мама.|While I was cooking, Mom called."] }),
       match([["решать", "решить"], ["вставать", "встать"], ["давать", "дать"], ["собирать", "собрать"], ["помогать", "помочь"], ["выбирать", "выбрать"]], { how: say("Imperfective and perfective: connect the pairs."), variant: "across" }),
       choose([["Когда я …, зазвонил телефон.", "заснул", "+спал"], ["Она закрыла окно и … свет.", "+выключила", "выключала"], ["Пока дети играли, мы …", "поговорили", "+разговаривали"], ["Я долго … ключи.", "+искал", "нашёл"]], pickVerb),
-      fill(["Он долго {решал} задачу.|He worked on the problem for a long time.", "Наконец он {решил} задачу.|At last he solved the problem.", "Мы три часа {сдавали} экзамен.|We sat the exam for three hours.", "Ура, мы все {сдали} экзамен!|Hooray, we all passed the exam!"], { how: say("In progress or complete?") }),
+      fill(["Он долго {решал} задачу.|He worked on the problem for a long time.", "Наконец он {решил} задачу.|At last he solved the problem.", "Мы три часа {сдавали} экзамен.|We took the exam for three hours.", "Ура, мы все {сдали} экзамен!|Hooray, we all passed the exam!"], { how: say("In progress or complete?") }),
     ],
   },
   {
@@ -68,7 +68,7 @@ export const b1Sheets: Sheet[] = [
     tasks: [
       rule({ title: say("Which aspect follows?"), text: say("After *начать, продолжать, перестать* and *привыкнуть* comes the imperfective. After *забыть, успеть* and *удалось* the perfective."), examples: ["Он начал читать.|He started reading.", "Я забыл купить хлеб.|I forgot to buy bread."] }),
       choose([["Он начал … по-русски.", "+говорить", "сказать"], ["Я забыл … дверь!", "закрывать", "+закрыть"], ["Перестань …!", "+кричать", "крикнуть"], ["Мы успели … билеты.", "покупать", "+купить"], ["Она привыкла рано …", "+вставать", "встать"]], pickVerb),
-      fill(["Она бросила {курить}.|She has given up smoking.", "Мне удалось {найти} работу.|I managed to find a job.", "Продолжайте {читать}, пожалуйста.|Please go on reading.", "Не забудь {позвонить} маме!|Don’t forget to call Mum!"], { extra: ["звонить"] }),
+      fill(["Она бросила {курить}.|She has given up smoking.", "Мне удалось {найти} работу.|I managed to find a job.", "Продолжайте {читать}, пожалуйста.|Please go on reading.", "Не забудь {позвонить} маме!|Don’t forget to call Mom!"], { extra: ["звонить"] }),
       write({ how: say("What have you started doing? What have you given up?"), help: ["Я начал / начала …", "Я перестал / перестала …", "Я привык / привыкла …"], lines: 3, model: "Я начала бегать по утрам. Я перестала есть сладкое. Я привыкла рано ложиться спать." }),
     ],
   },
@@ -77,7 +77,7 @@ export const b1Sheets: Sheet[] = [
     tasks: [
       rule({ title: say("Do it! Don’t do it!"), text: say("A single request is perfective, a ban with *не* imperfective."), examples: ["Закрой окно!|Close the window!", "Не закрывай окно!|Don’t close the window!"] }),
       forms(["закрой – не {!закрывай}", "скажи – не {говори}", "купи – не {покупай}", "возьми – не {бери}", "открой – не {открывай}", "встань – не {вставай}"], { how: say("Turn the request into a ban.") }),
-      match([["Осторожно, не упади!", say("The path is icy.")], ["Угощайся!", say("You offer biscuits.")], ["Не волнуйся!", say("Someone is nervous.")], ["Выздоравливай!", say("Someone is ill.")]], { how: say("When do you say it?") }),
+      match([["Осторожно, не упади!", say("The path is icy.")], ["Угощайся!", say("You offer cookies.")], ["Не волнуйся!", say("Someone is nervous.")], ["Выздоравливай!", say("Someone is ill.")]], { how: say("When do you say it?") }),
       choose([["Лена, … мне, пожалуйста!", "+помоги", "помогите"], ["Дети, … руки!", "помой", "+помойте"], ["Доктор, … меня, пожалуйста!", "+послушайте", "послушай"]], say("One friend, several people or politely?")),
     ],
   },
@@ -96,7 +96,7 @@ export const b1Sheets: Sheet[] = [
       rule({ title: say("Three ways to bring something"), text: say("What matters is how it moves."), table: { head: [say("verb"), say("how?"), say("example")], rows: [["нести", say("in the hands"), "Я несу сумку."], ["вести", say("walking along together"), "Я веду сына в школу."], ["везти", say("by car, bus, train"), "Я везу сына в школу."]] } }),
       choose([["Папа … дочь в школу на машине.", "ведёт", "+везёт", "несёт"], ["Она … тяжёлую сумку.", "+несёт", "везёт", "ведёт"], ["Мальчик … собаку на поводке.", "везёт", "+ведёт", "несёт"], ["Поезд … туристов в Казань.", "+везёт", "ведёт", "несёт"]], pickVerb),
       forms(["нести – он {!нёс}", "вести – он {вёл}", "везти – он {вёз}", "принести – она {принесла}", "привести – она {привела}", "привезти – она {привезла}"], { how: say("Write the past form.") }),
-      fill(["{Принеси} мне, пожалуйста, воды.|Please bring me some water.", "Что ты {привёз} из отпуска?|What did you bring back from your holiday?", "Можно {привести} друга?|Can I bring a friend along?", "Она {отвезла} бабушку на вокзал.|She drove Grandma to the station."], { extra: ["несу"] }),
+      fill(["{Принеси} мне, пожалуйста, воды.|Please bring me some water.", "Что ты {привёз} из отпуска?|What did you bring back from your vacation?", "Можно {привести} друга?|Can I bring a friend along?", "Она {отвезла} бабушку на вокзал.|She drove Grandma to the station."], { extra: ["несу"] }),
     ],
   },
   {
@@ -113,7 +113,7 @@ export const b1Sheets: Sheet[] = [
     tasks: [
       rule({ title: say("Three endings for all"), text: say("In the plural *он, она* and *оно* words take the same endings: *ам, ами, ах*. After a soft consonant: *ям, ями, ях*.") }),
       paradigm([nothing, "студенты", "книги", "друзья"], [["кому? чему?", "{!студентам}", "{книгам}", "{друзьям}"], ["кем? чем?", "{студентами}", "{книгами}", "{друзьями}"], ["о ком? о чём?", "о {студентах}", "о {книгах}", "о {друзьях}"]]),
-      fill(["Он помогает {соседям}.|He helps the neighbours.", "Мы гуляем с {детьми}.|We are out for a walk with the children.", "В {магазинах} много людей.|There are many people in the shops.", "Я часто пишу {родителям}.|I often write to my parents."], { extra: ["дети"] }),
+      fill(["Он помогает {соседям}.|He helps the neighbors.", "Мы гуляем с {детьми}.|We are out for a walk with the children.", "В {магазинах} много людей.|There are many people in the shops.", "Я часто пишу {родителям}.|I often write to my parents."], { extra: ["дети"] }),
       choose([["Я говорил с новыми …", "соседи", "+соседями", "соседей"], ["В старых … нет лифта.", "домами", "+домах", "дома"], ["Мы рады … гостям.", "+нашим", "наши", "наших"], ["Это книга для … детей.", "маленькие", "+маленьких", "маленьким"]], pickForm),
     ],
   },
@@ -158,17 +158,17 @@ export const b1Sheets: Sheet[] = [
     tasks: [
       match([["зарплата", say("the money you get every month")], ["отпуск", say("free weeks in the year")], ["коллега", say("someone who works with you")], ["опыт", say("what you have already learned at work")]], { how: say("What does the word mean?") }),
       dialogue(["Начальник: Почему вы хотите у нас {работать}?|Why would you like to work for us?", "Мария: Мне {нравится} ваша команда.|I like your team.", "Начальник: Какой у вас {опыт}?|What experience do you have?", "Мария: Я пять лет {работала} в гостинице.|I worked in a hotel for five years.", "Начальник: Когда вы могли бы {начать}?|When could you start?"], { extra: ["нравлюсь"] }),
-      read([{ kind: "notice", title: "Работа в кафе", text: "Кафе «Весна» ищет официанта. Мы предлагаем бесплатные обеды и гибкий график. Опыт не обязателен. Звоните с десяти до шести." }], [], say("Read the job advert.")),
+      read([{ kind: "notice", title: "Работа в кафе", text: "Кафе «Весна» ищет официанта. Мы предлагаем бесплатные обеды и гибкий график. Опыт не обязателен. Звоните с десяти до шести." }], [], say("Read the job ad.")),
       truth([["Нужен большой опыт.|A lot of experience is needed.", false], ["За обед не нужно платить.|You don’t have to pay for lunch.", true], ["Можно позвонить в девять вечера.|You can call at nine in the evening.", false]]),
       write({ how: say("Apply for the job in the café."), lines: 4, model: "Здравствуйте! Меня зовут Том, я студент. Я хотел бы работать в вашем кафе. Я могу работать по вечерам и в выходные. Когда можно прийти на собеседование?" }),
     ],
   },
   {
-    id: "b1-18", text: "Сдаётся квартира", title: say("Looking for a flat"), cover: "квартира", tone: "orange",
+    id: "b1-18", text: "Сдаётся квартира", title: say("Looking for an apartment"), cover: "квартира", tone: "orange",
     tasks: [
-      read([{ kind: "notice", text: "Сдаётся комната в центре, рядом с метро. Без животных." }, { kind: "notice", text: "Сдаётся двухкомнатная квартира на пятом этаже. Лифта нет." }, { kind: "notice", text: "Сдаётся дом за городом. Есть сад и гараж. Можно с собакой." }], [[say("You have a dog."), "C"], [say("You need two rooms and don’t mind stairs."), "B"], [say("You have no car and want to live in the centre."), "A"]], say("Read the adverts. Which one suits you?")),
-      fill(["Сколько стоит квартира в {месяц}?|How much is the flat per month?", "Вода и свет {включены} в цену?|Are water and electricity included in the price?", "Когда можно {посмотреть} квартиру?|When can I see the flat?", "Мы {подписали} договор на год.|We signed a contract for a year."], { extra: ["месяца"] }),
-      order(["Сначала я нашёл объявление в интернете.|First I found an advert on the internet.", "Потом я позвонил хозяину.|Then I called the landlord.", "Мы вместе посмотрели квартиру.|We looked at the flat together.", "Через два дня мы подписали договор.|Two days later we signed the contract.", "Теперь у меня есть ключи!|Now I have the keys!"], say("Put the story in order.")),
+      read([{ kind: "notice", text: "Сдаётся комната в центре, рядом с метро. Без животных." }, { kind: "notice", text: "Сдаётся двухкомнатная квартира на пятом этаже. Лифта нет." }, { kind: "notice", text: "Сдаётся дом за городом. Есть сад и гараж. Можно с собакой." }], [[say("You have a dog."), "C"], [say("You need two rooms and don’t mind stairs."), "B"], [say("You have no car and want to live in the center."), "A"]], say("Read the ads. Which one suits you?")),
+      fill(["Сколько стоит квартира в {месяц}?|How much is the apartment per month?", "Вода и свет {включены} в цену?|Are water and electricity included in the price?", "Когда можно {посмотреть} квартиру?|When can I see the apartment?", "Мы {подписали} договор на год.|We signed a contract for a year."], { extra: ["месяца"] }),
+      order(["Сначала я нашёл объявление в интернете.|First I found an ad on the internet.", "Потом я позвонил хозяину.|Then I called the landlord.", "Мы вместе посмотрели квартиру.|We looked at the apartment together.", "Через два дня мы подписали договор.|Two days later we signed the contract.", "Теперь у меня есть ключи!|Now I have the keys!"], say("Put the story in order.")),
       write({ how: say("Write to the landlord of the house in the country."), points: [say("Who will live there?"), say("Ask what it costs."), say("Suggest a day to look at it.")], lines: 4, model: "Здравствуйте! Нас двое, и у нас есть собака. Сколько стоит дом в месяц? Можно посмотреть его в субботу? С уважением, Лена Белова" }),
     ],
   },
@@ -186,7 +186,7 @@ export const b1Sheets: Sheet[] = [
     tasks: [
       sort([["полезно", ["рано ложиться спать", "пить больше воды", "ходить пешком"]], ["вредно", ["мало спать", "курить", "весь день сидеть"]]], { how: say("Good or bad for you? Sort.") }),
       rule({ title: say("Giving advice"), text: say("*Советую* and *стоит* take the dative and the infinitive."), examples: ["Советую вам больше спать.|I advise you to sleep more.", "Тебе стоит отдохнуть.|You should have a rest."] }),
-      fill(["Советую тебе {бросить} курить.|I advise you to give up smoking.", "Вам стоит меньше {работать}.|You should work less.", "Я {привык} бегать по утрам.|I am used to running in the morning.", "После спорта я чувствую {себя} лучше.|After sport I feel better."], { extra: ["себе"] }),
+      fill(["Советую тебе {бросить} курить.|I advise you to give up smoking.", "Вам стоит меньше {работать}.|You should work less.", "Я {привык} бегать по утрам.|I am used to running in the morning.", "После спорта я чувствую {себя} лучше.|After exercising I feel better."], { extra: ["себе"] }),
       write({ how: say("A friend sleeps badly. Give three pieces of advice."), help: ["Советую тебе …", "Тебе стоит …", "Попробуй …"], lines: 3, model: "Советую тебе не пить вечером кофе. Тебе стоит больше гулять. Попробуй выключать телефон в девять часов." }),
     ],
   },
@@ -213,7 +213,7 @@ export const b1Sheets: Sheet[] = [
     tasks: [
       read([{ kind: "news", title: "Новый парк", text: "В центре города открыли новый парк. В нём есть озеро и детская площадка." }, { kind: "news", title: "Аэропорт закрыт", text: "Из-за сильного снега аэропорт закрыт до вечера. Пассажиров просят проверить свои рейсы." }, { kind: "news", title: "Курс испанского", text: "Библиотека приглашает всех на бесплатный курс. Занятия начинаются в октябре." }], [[say("You are flying to Sochi today."), "B"], [say("You want to learn something new."), "C"], [say("You want to spend the day outside with children."), "A"]], say("Which news matters to you?")),
       choose([["Почему закрыт аэропорт?", "+из-за снега", "из-за ремонта"], ["Сколько стоит курс?", "тысячу рублей", "+нисколько"], ["Что есть в новом парке?", "+озеро", "кафе"]]),
-      fill(["Концерт {состоится} в субботу.|The concert will take place on Saturday.", "По {словам} врачей, гриппа стало меньше.|According to doctors, there is less flu.", "В центре {произошла} авария.|There was an accident in the centre.", "Город {планирует} новую линию метро.|The city is planning a new metro line."], { how: say("Typical for the news. Complete the sentences."), extra: ["слова"] }),
+      fill(["Концерт {состоится} в субботу.|The concert will take place on Saturday.", "По {словам} врачей, гриппа стало меньше.|According to doctors, there is less flu.", "В центре {произошла} авария.|There was an accident in the center.", "Город {планирует} новую линию метро.|The city is planning a new metro line."], { how: say("Typical for the news. Complete the sentences."), extra: ["слова"] }),
       write({ how: say("Write a short piece of news about your town."), lines: 3, model: "В нашем городе открыли новую библиотеку. В ней есть кафе и комната для детей. По субботам там проходят концерты." }),
     ],
   },

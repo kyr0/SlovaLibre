@@ -12,7 +12,7 @@ import { tables } from "./tables"
 import { target } from "./target"
 
 /** Words that often open a sentence and have no card of their own. */
-const openers = "woher wohin heute morgen gestern wohnt je weder entweder obwohl nachdem bevor trotzdem deshalb falls sobald solange seit trotz wegen aufgrund".split(" ")
+const openers = "woher wohin heute morgen gestern wohnt weißt je weder entweder obwohl nachdem bevor trotzdem deshalb falls sobald solange seit trotz wegen aufgrund".split(" ")
 /** Words that stand small on their card. All others are nouns or names and keep their capital in a sentence. */
 const small = new Set([...openers, ...(analyzer.stopWords ?? []), ...lexicon.flatMap(({ entries }) => entries.trim().split("\n")).map((row) => row.split("|")[0]).filter((word) => word === word.toLowerCase())])
 /** The stop list also holds words that tell something. */

@@ -103,7 +103,7 @@ would|💭
 wouldn't|🙅‍♂️
 should|👆
 shall|💁
-mustn't|🚷
+shouldn't|🚷
 need|❗
 want|🌠
 wants|🌠
@@ -156,6 +156,7 @@ very|‼️
 much|🏔️
 many|🌌
 more|🔺
+anymore|🚫
 most|👑
 few|🤏
 bit|🤏
@@ -240,7 +241,6 @@ weekend|🏕️
 month|🌜
 year|🎄
 years|🎄
-autumn|🍂
 May|🌷
 June|🍓
 Saturday|🎳
@@ -348,7 +348,7 @@ river|🏞️
 island|🏝️
 hill|⛰️
 tower|🗼
-seaside|🌊
+beach|🏖️
 waves|🌊
 shade|🕶️
 climate|🌍
@@ -367,7 +367,7 @@ ride|🎠
 passport|🛂
 tickets|🎫
 pass|🎫
-board|🛹
+board|🪵
 carry-on|👜
 baggage|🛄
 tag|🏷️
@@ -399,7 +399,7 @@ light|🔦
 heating|🔆
 oven|🔥
 sink|🪠
-tap|🚰
+faucet|🚰
 mirror|🪞
 shower|🚿
 bath|🛁
@@ -654,7 +654,7 @@ looking|🔍
 collecting|🐿️
 pack|🧳
 packed|🧳
-spread|🧈
+spread|🧺
 fill|🗒️
 sliced|🍉
 slice|🍉
@@ -785,7 +785,6 @@ radio|📻
 TV|📺
 subtitles|🔤
 episode|🎞️
-film|🎥
 movie|🎥
 movies|🎥
 story|🧚
@@ -804,7 +803,6 @@ version|🆕
 copy|🖨️
 restart|⏯️
 froze|🧊
-switch|🎚️
 math|🧮
 test|📝
 quiz|✔️
@@ -827,8 +825,8 @@ list|📃
 money|💰
 sale|🔖
 income|🏧
-parcel|📫
-postal|📮
+package|📦
+ZIP|📮
 code|📮
 success|🎖️
 guarantee|🛡️
@@ -848,7 +846,7 @@ energy|🐎
 temperature|🌡️
 color|🎨
 kind|🗂️
-model|🛩️
+model|🏷️
 role|🎭
 rule|🚸
 thing|🛸
@@ -961,7 +959,6 @@ view-film-w0|🏚️
 view-film-w3|🎬
 view-risk-w3|🌪️
 view-risk-w5|🫶
-view-languages-w1|🦸
 `,
   },
 ]

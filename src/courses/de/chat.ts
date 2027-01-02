@@ -21,7 +21,8 @@ export const informal = (text: string) =>
     .replace(/(?<!\p{L})([Ww]ie) gehts(?!\p{L})/gu, "$1 geht’s")
     // In such a clause the last verb changes: "was Sie wissen wollen", but not "Möchten Sie Kaffee haben?".
     .replace(/(?<=(?<!\p{L})(?:[Dd]ass|[Ww](?:as|enn|ie|o|ann|arum|eil|er|en|em|omit|oran|orüber|ährend)|[Oo]b|[Bb]evor|[Nn]achdem|[Ff]alls|[Dd]amit|[Aa]ls|[Ss]obald) )Sie (\p{L}+) (haben|sind|werden|wollen|können|müssen|dürfen|sollen|möchten|würden)(?!\p{L})/gu, (_, word: string, verb: string) => `du ${word} ${withDu(verb)}`)
-    .replace(/(?<!\p{L})(?!(?:[Ww](?:enn|ann|en|egen)|[Dd](?:enn|ann)|[Ss](?:chon|ondern)|[Nn](?:un|eben)|[Aa]n|[Ii]n|[Vv]on|[Gg]egen|[Zz]wischen) )(\p{L}+n|[Ss]ind) Sie(?!\p{L})/gu, (_, verb: string) => withDu(verb) + " du")
+    .replace(/(?<!\p{L})(?!(?:[Ww](?:enn|ann|en|egen)|[Dd](?:enn?|ann)|[Ss](?:chon|ondern)|[Nn](?:un|eben)|[Kk]ann|[Mm]an|[Bb]in|[Aa]n|[Ii]n|[Vv]on|[Gg]egen|[Zz]wischen) )(\p{L}+n|[Ss]ind) Sie(?!\p{L})/gu, (_, verb: string) => withDu(verb) + " du")
+    .replace(/(?<=(?<!\p{L})(?:kann|will|möchte|darf|soll|muss|werde|würde|konnte|wollte|sollte|musste|durfte) )Sie(?= \p{Ll}+n(?!\p{L}))/gu, "dich")
     .replace(/(?<![.!?] |^)Sie (\p{Ll}+n|sind)(?!\p{L})/gu, (_, verb: string) => "du " + withDu(verb))
     .replace(/(?<!\p{L})Ihnen(?!\p{L})/gu, "dir")
     .replace(/(?<![.!?] |^)Ihr(e[nmrs]?)?(?= \p{Lu})/gu, "dein$1")

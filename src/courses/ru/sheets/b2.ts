@@ -67,7 +67,7 @@ export const b2Sheets: Sheet[] = [
     tasks: [
       sort([[say("yes"), ["Верно!", "Вы правы.", "Согласен."]], [say("yes and no"), ["Отчасти.", "Не совсем.", "Когда как."]], [say("no"), ["Неправда!", "Я против.", "Ни за что!"]]], { how: say("Does the person agree? Sort.") }),
       match([["Давайте отложим встречу.", "Хорошо, но не дольше чем на неделю."], ["Этот фильм скучный.", "А мне он, наоборот, понравился."], ["Все молодые люди ленивые.", "Нельзя так обобщать."], ["Здесь душно.", "Да, давайте откроем окно."]], { how: say("Which reply fits?") }),
-      order(["Давай поедем в отпуск на машине.|Let’s go on holiday by car.", "Честно говоря, я против: дорога займёт два дня.|To be honest, I am against it: the journey takes two days.", "Зато мы сможем останавливаться где захотим.|But we could stop wherever we like.", "Верно. А если поехать поездом и взять машину там?|True. What if we go by train and rent a car there?", "Отличный компромисс! Так и сделаем.|A great compromise! Let’s do that."], say("Put the discussion in order.")),
+      order(["Давай поедем в отпуск на машине.|Let’s go on vacation by car.", "Честно говоря, я против: дорога займёт два дня.|To be honest, I am against it: the journey takes two days.", "Зато мы сможем останавливаться где захотим.|But we could stop wherever we like.", "Верно. А если поехать поездом и взять машину там?|True. What if we go by train and rent a car there?", "Отличный компромисс! Так и сделаем.|A great compromise! Let’s do that."], say("Put the discussion in order.")),
       write({ how: say("You disagree. Reply politely."), situation: "Я считаю, что летние каникулы слишком длинные.", help: ["Я вас понимаю, но …", "Не могу согласиться, потому что …", "Предлагаю …"], lines: 4, model: "Я вас понимаю, но не могу согласиться. Летом жарко, и учиться трудно. Кроме того, детям нужно время, чтобы отдохнуть. Предлагаю летние кружки для тех, кому скучно." }),
     ],
   },
@@ -95,7 +95,7 @@ export const b2Sheets: Sheet[] = [
       paradigm([nothing, "два", "три", "пять"], [["чего?", "{!двух}", "{трёх}", "{пяти}"], ["чему?", "{двум}", "{трём}", "{пяти}"], ["чем?", "{двумя}", "{тремя}", "{пятью}"], ["о чём?", "о {двух}", "о {трёх}", "о {пяти}"]]),
       choose([["Я живу с … друзьями.", "двух", "+двумя", "двум"], ["На встречу пришло около … человек.", "пятьдесят", "+пятидесяти", "пятьюдесятью"], ["К … часам всё будет готово.", "+трём", "трёх", "тремя"], ["Мы выбирали из … вариантов.", "четыре", "+четырёх", "четырьмя"]], pickForm),
       match([["полтора часа", say("an hour and a half")], ["оба брата", say("both brothers")], ["обе сестры", say("both sisters")], ["двое детей", say("two children")], ["вдвоём", say("just the two of us")]]),
-      fill(["Нам не хватает {двух} стульев.|We are two chairs short.", "Она говорит на {трёх} языках.|She speaks three languages.", "Магазин открыт с {девяти} до семи.|The shop is open from nine to seven.", "Мы ехали больше {полутора} часов.|We travelled for more than an hour and a half."], { extra: ["тремя"] }),
+      fill(["Нам не хватает {двух} стульев.|We are two chairs short.", "Она говорит на {трёх} языках.|She speaks three languages.", "Магазин открыт с {девяти} до семи.|The shop is open from nine to seven.", "Мы ехали больше {полутора} часов.|We traveled for more than an hour and a half."], { extra: ["тремя"] }),
     ],
   },
   {
@@ -113,7 +113,7 @@ export const b2Sheets: Sheet[] = [
       rule({ title: say("It happens to me"), text: say("Many states have no subject in Russian. The person stands in the dative, the verb in the neuter or in the *он* form."), examples: ["Мне удалось.|I managed it.", "Ему приходится ждать.|He has to wait."] }),
       match([["Мне не спится.", say("I can’t get to sleep.")], ["Мне всё равно.", say("I don’t mind either way.")], ["Мне хочется домой.", say("I feel like going home.")], ["Мне повезло.", say("I was lucky.")], ["Мне не до шуток.", say("I am in no mood for jokes.")]]),
       choose([["… удалось найти работу.", "Он", "+Ему", "Его"], ["Нам часто … ждать.", "должны", "+приходится", "можем"], ["Мне сегодня не …", "сплю", "+спится", "спит"], ["Тебе … извиниться.", "+следует", "должен", "обязан"]], pickWord),
-      fill(["В комнате {пахнет} кофе.|The room smells of coffee.", "Зимой рано {темнеет}.|In winter it gets dark early.", "Здесь {дует}, закрой окно!|There is a draught, close the window!", "Мне {пришлось} извиниться.|I had to apologise."], { extra: ["пришёл"] }),
+      fill(["В комнате {пахнет} кофе.|The room smells of coffee.", "Зимой рано {темнеет}.|In winter it gets dark early.", "Здесь {дует}, закрой окно!|There is a draft, close the window!", "Мне {пришлось} извиниться.|I had to apologize."], { extra: ["пришёл"] }),
     ],
   },
   {
@@ -121,7 +121,7 @@ export const b2Sheets: Sheet[] = [
     tasks: [
       sort([["от", ["зависеть", "отказаться", "отличаться"]], ["к", ["привыкнуть", "готовиться", "стремиться"]], ["на", ["надеяться", "жаловаться", "влиять"]]], { how: say("Which preposition belongs to which verb?") }),
       choose([["Всё зависит от …", "погоду", "+погоды", "погоде"], ["Он привык к …", "+шуму", "шума", "шумом"], ["Мы надеемся на твою …", "помощи", "+помощь", "помощью"], ["Она интересуется …", "искусство", "+искусством", "искусству"]], pickForm),
-      fill(["Он отказался {от} помощи.|He refused the help.", "Дети готовятся {к} экзамену.|The children are preparing for the exam.", "Соседи жалуются {на} шум.|The neighbours are complaining about the noise.", "Она участвует {в} конкурсе.|She is taking part in a competition.", "Он следит {за} новостями.|He follows the news."], { how: pickWord, extra: ["о"] }),
+      fill(["Он отказался {от} помощи.|He refused the help.", "Дети готовятся {к} экзамену.|The children are preparing for the exam.", "Соседи жалуются {на} шум.|The neighbors are complaining about the noise.", "Она участвует {в} конкурсе.|She is taking part in a competition.", "Он следит {за} новостями.|He follows the news."], { how: pickWord, extra: ["о"] }),
       build(["Всё зависит от_твоего решения.;От_твоего решения зависит всё.;Всё от_твоего решения зависит.|Everything depends on your decision.", "Я не привык к_такому шуму.;К_такому шуму я не привык.|I am not used to such noise."]),
     ],
   },
@@ -146,7 +146,7 @@ export const b2Sheets: Sheet[] = [
   {
     id: "b2-16", text: "Ни пуха ни пера!", title: say("Idioms and proverbs"), cover: "утка", tone: "violet",
     tasks: [
-      match([["Ни пуха ни пера!", say("Good luck!")], ["До метро рукой подать.", say("The metro is just round the corner.")], ["как две капли воды", say("like two peas in a pod")], ["вешать нос", say("to be downhearted")], ["спать без задних ног", say("to sleep like a log")]], { how: say("What does it mean? Connect.") }),
+      match([["Ни пуха ни пера!", say("Good luck!")], ["До метро рукой подать.", say("The metro is just around the corner.")], ["как две капли воды", say("like two peas in a pod")], ["вешать нос", say("to be downhearted")], ["спать без задних ног", say("to sleep like a log")]], { how: say("What does it mean? Connect.") }),
       choose([["У тебя завтра экзамен? …", "+Ни пуха ни пера!", "Рукой подать!"], ["Сёстры похожи …", "+как две капли воды", "без задних ног"], ["После похода он спал …", "+без задних ног", "как две капли воды"], ["Не … нос, всё получится!", "+вешай", "мой"]], say("Which idiom fits?")),
       fill(["Тише едешь – дальше {будешь}.|More haste, less speed.", "Без труда не вытащишь и {рыбку} из пруда.|No pain, no gain.", "Век живи – век {учись}.|Live and learn.", "Старый {друг} лучше новых двух.|One old friend is better than two new ones.", "Утро {вечера} мудренее.|Sleep on it."], { how: say("Complete the proverbs."), extra: ["вечер"] }),
       write({ how: say("Which proverb suits you? Say why."), lines: 3, model: "Мне нравится пословица «Тише едешь – дальше будешь». Я часто спешу и делаю ошибки. А когда работаю спокойно, всё получается." }),
@@ -157,8 +157,8 @@ export const b2Sheets: Sheet[] = [
     tasks: [
       match([["в связи с ремонтом", "из-за ремонта"], ["принять решение", "решить"], ["оказать помощь", "помочь"], ["в случае опоздания", "если вы опоздаете"], ["осуществлять контроль", "проверять"]], { how: say("How do you say it in plain words? Connect.") }),
       read([{ kind: "notice", title: "Уважаемые жильцы!", text: "В связи с ремонтом десятого мая с девяти до пятнадцати часов будет отключена горячая вода. Просим вас заранее подготовиться. Приносим извинения за неудобства." }], [], say("Read the notice in the hallway.")),
-      truth([["Горячей воды не будет весь день.|There will be no hot water all day.", false], ["Причина – ремонт.|The reason is repair work.", true], ["В шесть вечера можно принять горячий душ.|At six in the evening you can have a hot shower.", true], ["Воду отключат без предупреждения.|The water will be cut off without warning.", false]]),
-      write({ how: say("Tell your neighbour the same in plain words."), lines: 3, model: "Привет, Лена! Десятого мая днём не будет горячей воды: в доме ремонт. После трёх всё снова будет работать." }),
+      truth([["Горячей воды не будет весь день.|There will be no hot water all day.", false], ["Причина – ремонт.|The reason is repair work.", true], ["В шесть вечера можно принять горячий душ.|At six in the evening you can take a hot shower.", true], ["Воду отключат без предупреждения.|The water will be cut off without warning.", false]]),
+      write({ how: say("Tell your neighbor the same in plain words."), lines: 3, model: "Привет, Лена! Десятого мая днём не будет горячей воды: в доме ремонт. После трёх всё снова будет работать." }),
     ],
   },
   {
@@ -173,7 +173,7 @@ export const b2Sheets: Sheet[] = [
   {
     id: "b2-19", text: "Больше половины", title: say("Talking about figures"), cover: "процента", tone: "orange",
     tasks: [
-      match([["половина", say("50 percent")], ["четверть", say("25 percent")], ["каждый десятый", say("10 percent")], ["большинство", say("more than half")]], { how: say("How many are that?") }),
+      match([["половина", say("50 percent")], ["четверть", say("25 percent")], ["каждый десятый", say("10 percent")], ["большинство", say("more than half")]], { how: say("How much is that?") }),
       read([{ kind: "news", title: "Как мы ездим на работу", text: "Мы спросили сто жителей города. Сорок человек ездят на метро, двадцать пять на машине, двадцать ходят пешком, пятнадцать ездят на велосипеде." }], [], say("Read the results of the survey.")),
       choose([["На метро ездит … жителей.", "+больше трети", "меньше трети"], ["На машине ездит … жителей.", "+четверть", "половина"], ["Пешком ходит каждый …", "+пятый", "десятый"], ["Велосипед выбирает … жителей.", "большинство", "+меньшинство"]], say("What fits the survey?")),
       fill(["Число туристов {выросло} на десять процентов.|The number of tourists grew by ten percent.", "Цены {снизились} вдвое.|Prices fell by half.", "По {сравнению} с прошлым годом стало лучше.|Compared with last year, things have improved.", "Опрос {показал}, что люди довольны.|The survey showed that people are satisfied."], { extra: ["сравнение"] }),

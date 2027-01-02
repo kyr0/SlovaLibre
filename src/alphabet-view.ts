@@ -31,7 +31,7 @@ export function basicsScore() {
   // The date is a local day. Noon keeps it from slipping to the day before.
   const start = since && new Date(since + "T12:00").toLocaleDateString(s.lang, { day: "numeric", month: "long", year: "numeric" })
   const about = start
-    ? t("Started on {start}. You manage about {perDay} repetitions a day.", { start, perDay })
+    ? t("Started on {start}. You manage about {perDay} {perDay:repetition|repetitions} a day.", { start, perDay })
     : t("Every word needs 21 repetitions, three a day.")
   return { started, total: words.length, about, standing: [t("{today} done today", { today }), left] }
 }

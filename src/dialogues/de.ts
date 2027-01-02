@@ -1130,7 +1130,7 @@ Ein paar Jahre, aber dafür mache ich jetzt Witze auf Russisch!
     "reply-see": "Verstehe. Und was noch?",
     "reply-really": "Wirklich? Erzähl mehr!",
     "reply-undecided": "Gute Frage! Was denkst du?",
-    "teen-plans-p0": "Willst du dich heute treffen?",
+    "teen-plans-p0": "Willst du dich heute mit mir treffen?",
     "teen-plans-p1": "Ja, gern! Und wann?",
     "teen-plans-p2": "Um drei Uhr, gut?",
     "teen-plans-p3": "Gut. Und wo?",
@@ -1186,6 +1186,7 @@ Ein paar Jahre, aber dafür mache ich jetzt Witze auf Russisch!
   forms: {
     "basic-job-l1": ["s", "Arzt", "Ärztin"],
     "basic-job-l2": ["s", "Lehrer", "Lehrerin"],
+    "trip-hotel-l2": ["s", "Iwan Below", "Anna Belowa"],
     "care-clinic-l2": ["s", "Iwanow", "Iwanowa"],
     "kid-school-l5": ["a", "Mama", "Papa"],
   },

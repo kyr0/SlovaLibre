@@ -88,9 +88,9 @@ await run("exercises", { microphone: false }, async ({ page, url, click, choose,
 
   // The avatar shows and reads a word with its meaning. It keeps the answer of an exercise to itself.
   await reads("мама", () => sheet.locator('.ws-say[data-say="мама"]').first().click())
-  assert.match(await page.locator("#subtitles").innerText(), /мама\s*mum/)
+  assert.match(await page.locator("#subtitles").innerText(), /мама\s*mom/)
   await quiet()
-  await reads("mum", () => sheet.locator('.ws-grammar .ws-say[data-action="sheet-meaning"][data-meaning="mum"]').first().click())
+  await reads("mom", () => sheet.locator('.ws-grammar .ws-say[data-action="sheet-meaning"][data-meaning="mom"]').first().click())
   await quiet()
   await reads("торт", () => sheet.locator('.ws-say[data-secret][data-action="sheet-say"][data-say="торт"]').click())
   assert.equal(await page.locator("#line-text").innerText(), "")

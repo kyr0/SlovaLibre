@@ -96,7 +96,7 @@ export const a1Sheets: Sheet[] = [
     tasks: [
       order(["понедельник|Monday", "вторник|Tuesday", "среда|Wednesday", "четверг|Thursday", "пятница|Friday", "суббота|Saturday", "воскресенье|Sunday"], say("Put the days in order. Start with Monday.")),
       choose([["Сегодня среда. Завтра …", "вторник", "+четверг", "пятница"], ["Сегодня пятница. Вчера был …", "+четверг", "вторник", "понедельник"], ["Сегодня воскресенье. Завтра …", "суббота", "+понедельник", "среда"]], say("Which day is it?")),
-      fill(["В {пятницу} я иду в кино.|On Friday I am going to the cinema.", "В {субботу} мы дома.|On Saturday we are at home.", "Во {вторник} я работаю.|On Tuesday I work.", "В {среду} у меня урок.|On Wednesday I have a lesson."], { how: say("On which day? A final *а* becomes *у*.") }),
+      fill(["В {пятницу} я иду в кино.|On Friday I am going to the movies.", "В {субботу} мы дома.|On Saturday we are at home.", "Во {вторник} я работаю.|On Tuesday I work.", "В {среду} у меня урок.|On Wednesday I have a lesson."], { how: say("On which day? A final *а* becomes *у*.") }),
     ],
   },
   {
@@ -153,7 +153,7 @@ export const a1Sheets: Sheet[] = [
     id: "a1-17", text: "Что ты делаешь?", title: say("Verbs like *работать*"), cover: "книга", tone: "orange",
     tasks: [
       paradigm([nothing, say("to work"), say("to read")], [["я", "{!работаю}", "{читаю}"], ["ты", "{работаешь}", "{читаешь}"], ["он, она", "{работает}", "{читает}"], ["мы", "{работаем}", "{читаем}"], ["вы", "{работаете}", "{читаете}"], ["они", "{работают}", "{читают}"]]),
-      fill(["Я {слушаю} музыку.|I listen to music.", "Ты {знаешь}, кто это?", "Мама {читает} книгу.|Mum is reading a book.", "Они {играют} в футбол.|They play football."], { extra: ["читаю"] }),
+      fill(["Я {слушаю} музыку.|I listen to music.", "Ты {знаешь}, кто это?", "Мама {читает} книгу.|Mom is reading a book.", "Они {играют} в футбол.|They play soccer."], { extra: ["читаю"] }),
       choose([["Что ты …?", "делаю", "+делаешь", "делает"], ["Мы … в школе.", "+работаем", "работает", "работаю"], ["Вы меня …?", "понимаю", "понимаешь", "+понимаете"]], pickForm),
     ],
   },
@@ -183,12 +183,12 @@ export const a1Sheets: Sheet[] = [
     ],
   },
   {
-    id: "a1-21", text: "Моя квартира", title: say("My flat"), cover: "дом", tone: "red",
+    id: "a1-21", text: "Моя квартира", title: say("My apartment"), cover: "дом", tone: "red",
     tasks: [
-      match([["кухня", say("Here you cook.")], ["ванная", say("Here you have a shower.")], ["спальня", say("Here you sleep.")], ["балкон", say("Here you see the street.")]], { how: say("Which part of the flat is it?") }),
+      match([["кухня", say("Here you cook.")], ["ванная", say("Here you take a shower.")], ["спальня", say("Here you sleep.")], ["балкон", say("Here you see the street.")]], { how: say("Which part of the apartment is it?") }),
       pictureGaps(["ванна: Это {ванна}.", "диван: Это {диван}.", "лампа: Это {лампа}.", "зеркало: Это {зеркало}."], { how: nameIt, size: "sm", extra: ["стол"] }),
       story("У меня новая {квартира}. Кухня большая, а комната {маленькая}. На {столе} стоит лампа. Мой кот спит на {диване}. Мне очень {нравится}!", { extra: ["дома"] }),
-      truth([["Квартира новая.|The flat is new.", true], ["Кухня маленькая.|The kitchen is small.", false], ["Кот спит на диване.|The cat sleeps on the sofa.", true]]),
+      truth([["Квартира новая.|The apartment is new.", true], ["Кухня маленькая.|The kitchen is small.", false], ["Кот спит на диване.|The cat sleeps on the sofa.", true]]),
     ],
   },
   {
@@ -209,12 +209,12 @@ export const a1Sheets: Sheet[] = [
     ],
   },
   {
-    id: "a1-24", text: "Какой? Какая? Какое?", title: say("Colours and adjectives"), cover: "мяч", tone: "teal",
+    id: "a1-24", text: "Какой? Какая? Какое?", title: say("Colors and adjectives"), cover: "мяч", tone: "teal",
     tasks: [
       rule({ title: say("The adjective follows the noun"), text: say("*он*: -*ый, -ий* or -*ой, она*: -*ая, оно*: -*ое*, plural: -*ые* or -*ие*."), table: { head: ["он", "она", "оно", say("plural")], rows: [["новый дом", "новая книга", "новое окно", "новые часы"]] } }),
       fill(["{красный} шар|a red balloon", "{красная} машина|a red car", "{красное} яблоко|a red apple", "{красные} розы|red roses"], { how: say("Red, but in which form?") }),
       choose([["… город", "+большой", "большая", "большое"], ["… погода", "хороший", "+хорошая", "хорошее"], ["… молоко", "холодный", "холодная", "+холодное"], ["… друзья", "старый", "старая", "+старые"]], pickForm),
-      match([["белый", say("white")], ["чёрный", say("black")], ["синий", say("blue")], ["зелёный", say("green")], ["жёлтый", say("yellow")]], { how: say("Connect the colours.") }),
+      match([["белый", say("white")], ["чёрный", say("black")], ["синий", say("blue")], ["зелёный", say("green")], ["жёлтый", say("yellow")]], { how: say("Connect the colors.") }),
     ],
   },
   {

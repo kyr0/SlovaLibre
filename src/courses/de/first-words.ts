@@ -195,7 +195,7 @@ zwei|Zwei Kaffee, bitte.
 drei|Ich habe drei Kinder.
 vier|Meine Tochter ist vier.
 fünf|Mein Sohn ist fünf.
-sechs|Wir sind sechs.
+sechs|Ich habe sechs Euro.
 sieben|Ist das Haus Nummer sieben?
 acht|Das ist Bus Nummer acht.
 neun|Wo ist Haus Nummer neun?

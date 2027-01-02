@@ -9,7 +9,7 @@ const find = (id: string) => rehearsal(lessons.find((l) => l.id === id)!)
 
 test("meeting after school starts simply and settles time and place", () => {
   const scene = personalize(find("teen-plans"), "f", "m")
-  expect([scene.lines[0].text, meaning(scene.lines[0], "de")]).toEqual(["Хочешь встретиться сегодня?", "Willst du dich heute treffen?"])
+  expect([scene.lines[0].text, meaning(scene.lines[0], "de")]).toEqual(["Хочешь встретиться сегодня?", "Willst du dich heute mit mir treffen?"])
   const turns = [{ user: "", reply: scene.lines[0].text }]
   const said: string[] = []
   for (let line = nextLine(scene, turns); line; line = nextLine(scene, turns)) {

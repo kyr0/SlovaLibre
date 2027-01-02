@@ -154,7 +154,7 @@ patch|Flicken
 iris|Iris
 keen|begeistert
 stir|umrühren
-control|kontrollieren
+control|Kontrolle, steuern, beherrschen
 mask|Maske
 chameleon|Chamäleon
 lamb|Lamm
