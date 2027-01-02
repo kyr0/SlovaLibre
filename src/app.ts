@@ -162,8 +162,7 @@ async function speakLocal(
           )
         else speechStatus(t("Preparing speech…"))
       },
-      language,
-      s.page === "alphabet" || s.page === "vocab",
+      { language, drill: s.page === "alphabet" || s.page === "vocab", mood },
     )
     signal.throwIfAborted()
     if (!learner) player.mood(mood)
@@ -2228,7 +2227,7 @@ async function loadTeacher() {
     player.attach(a)
   } catch {
     if (seq === avatarGeneration)
-      notify(t("WebGL unavailable. Showing a still portrait."))
+      notify(t("3D view unavailable. Showing a still portrait."))
   }
 }
 void loadTeacher()

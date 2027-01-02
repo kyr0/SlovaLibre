@@ -2,7 +2,13 @@
 import "./bun-version"
 import { readdir, rm } from "node:fs/promises"
 import { availableParallelism } from "node:os"
+import { models } from "../src/avatar/files"
+import { mirrored, ownFile } from "../src/local/mirror"
+import { modelFile } from "./model-cache"
+import { addresses } from "./model-list"
 
+// The parts share the models on this disk. After a change each of them would download everything at once and run out of time.
+await Promise.all([...(await addresses()), ...Object.keys(models).map((file) => ownFile(`avatars/${file}.glb.br`))].map((address) => modelFile(mirrored(address))))
 const parts = (await readdir("scripts/e2e")).filter((file) => file.endsWith(".ts") && !file.endsWith("page.ts")).map((file) => file.slice(0, -3))
 for (const file of await readdir("output").catch(() => [])) if (file.startsWith("e2e-")) await rm("output/" + file)
 // Every part starts a browser with voices of its own. With too many at once a card is gone before a test can look at it.

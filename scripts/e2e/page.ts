@@ -4,8 +4,9 @@ import { modelFile } from "../model-cache"
 import { serveSite } from "../site"
 
 const models = "models/"
-/** Text without stress marks. The voices get them for some lines. */
-const unstressed = (text: string) => text.replaceAll("\u0301", "")
+const repository = "https://huggingface.co/kyr0/slovalibre/resolve/"
+/** Text without the marks for stress and melody. The voices get them for some lines. */
+const unstressed = (text: string) => text.replace(/[\u0301^]/g, "")
 /** Words only, for comparing what the recognizer wrote. */
 export const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\d ]/gu, "").trim()
 /** What the learner said, without the translations under the words. */
@@ -100,20 +101,23 @@ export async function openSite({ args = ["--disable-webgl"], size = { width: 920
   page.on("response", (response) => {
     if (response.status() >= 400) faults.push(response.status() + " " + response.url())
   })
-  // Everything comes from the site itself. Only the models come from Hugging Face.
+  // Everything comes from the site itself. Only the models come from Hugging Face, and all of them from the repository of the app.
   page.on("request", (request) => {
-    if (!/^(blob|data):/.test(request.url()) && ![site.url.origin, "https://huggingface.co"].includes(new URL(request.url()).origin)) faults.push(request.url())
+    if (!/^(blob|data):/.test(request.url()) && new URL(request.url()).origin !== site.url.origin && !request.url().startsWith(repository)) faults.push(request.url())
   })
   page.on("websocket", (socket) => faults.push(socket.url()))
   // The workbook opens a window of its own, so this goes for every page.
   const context = page.context()
   await context.addInitScript((microphone) => {
     const w = window as any
-    // Every text that goes to a voice, in order.
+    // Every text that goes to a voice, in order, and how the last one is to sound.
     w.spoken = []
     const post = Worker.prototype.postMessage
     Worker.prototype.postMessage = function (this: Worker, message: any, ...rest: any[]) {
-      if (message?.text && typeof message.text === "string") w.spoken.push(message.text)
+      if (message?.text && typeof message.text === "string") {
+        w.spoken.push(message.text)
+        if (message.speed) w.manner = message
+      }
       return post.call(this, message, ...(rest as []))
     }
     if (!microphone) return

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { blinking, sway } from "../src/avatar/motion"
-import { delivery } from "../src/local/delivery"
+import { delivery, tones } from "../src/local/delivery"
 
 /** The same random numbers in every run. */
 function dice(seed: number) {
@@ -58,4 +58,15 @@ test("every line gets its own pace, pitch, melody and seed within narrow limits"
     expect(Math.min(...values)).toBeWithin(low, low + width / 20)
     expect(Math.max(...values)).toBeWithin(high - width / 20, high + 1e-9)
   }
+})
+
+test("no mood leaves the limits of the speech library", () => {
+  const extremes = [delivery(() => 0), delivery(() => 1)]
+  for (const [mood, tone] of Object.entries(tones))
+    for (const line of extremes)
+      // The man starts three semitones lower.
+      for (const start of [0, -3]) {
+        const [pitch, range] = [start + line.pitch + tone.pitch, line.range * tone.range]
+        expect([mood, Math.abs(pitch) <= 6, range >= 0.5 && range <= 1.5]).toEqual([mood, true, true])
+      }
 })

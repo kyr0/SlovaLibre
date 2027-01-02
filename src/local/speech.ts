@@ -4,7 +4,7 @@ import type { Language } from "../languages"
 import { teachers, type Teacher } from "../learning/dialogue"
 import type { Mood } from "../learning/scene"
 import { stored } from "../stored"
-import { delivery } from "./delivery"
+import { delivery, tones } from "./delivery"
 import { speakGerman, warmGerman, type Report } from "./kartoffel"
 import { missingBytes } from "./kartoffel/files"
 import { habits } from "./habits"
@@ -100,16 +100,16 @@ export async function synthesize(
   teacher: Teacher,
   signal: AbortSignal,
   onProgress: Report,
-  language?: Language,
-  /** For practice of single words. */
-  drill = false,
+  /** `drill` is for practice of single words. */
+  { language, drill = false, mood = "neutral" }: { language?: Language; drill?: boolean; mood?: Mood } = {},
 ) {
   const lang = language ?? (await identify(text))
   signal.throwIfAborted()
   if (!lang) throw new Error("Unidentified speech")
   await awaitVoice(lang, signal, onProgress)
   const manner = delivery()
-  if (lang === "de") return speakGerman(text, teacher, { ...manner, drill }, signal, onProgress)
+  const { joy, pitch: higher, range: livelier } = tones[mood]
+  if (lang === "de") return speakGerman(text, teacher, { ...manner, joy, drill }, signal, onProgress)
   const lib = await speechLibrary()
   signal.throwIfAborted()
   const engine = engineFor(lib, teacher, lang)
@@ -122,8 +122,8 @@ export async function synthesize(
     ...voiceOf(lib, teacher, lang),
     speed: pace * manner.speed,
     // The English voices have no control for pitch and melody and ignore both. The Russian ones ignore the seed.
-    pitch: pitch[teacher] + manner.pitch,
-    range: manner.range,
+    pitch: pitch[teacher] + manner.pitch + higher,
+    range: manner.range * livelier,
     seed: manner.seed,
     signal,
     onProgress,

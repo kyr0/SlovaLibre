@@ -1,6 +1,8 @@
 // One immutable cache entry per compressed ASR pack. No auth, runtime download or audio upload.
 const REVISION = '0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239';
 const CACHE = 'tinyasr-int4-v1';
+// SlovaLibre: its own repository holds the same files. The address of the author stays the name in the cache.
+const MIRROR = 'https://huggingface.co/kyr0/slovalibre/resolve/b07de8c104ed2474491d2033e1336a1cba82ad00/TelegramMessenger/TinyASR/models/';
 const pack = (id, bytes, sha256) => Object.freeze({
   id, bytes, sha256,
   url: `https://huggingface.co/TelegramMessenger/TinyASR/resolve/${REVISION}/models/${id}.tzf.gz`,
@@ -115,7 +117,7 @@ export async function getPack(lang, { signal, onProgress } = {}) {
       }
     }
     signal?.throwIfAborted();
-    const response = await fetch(model.url, { signal, credentials: 'omit', cache: 'no-store' });
+    const response = await fetch(`${MIRROR}${model.id}.tzf.gz`, { signal, credentials: 'omit', cache: 'no-store' });
     const gzip = await verified(response, model, 'download', signal, onProgress);
     let cached = false;
     if (cache) {

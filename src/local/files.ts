@@ -1,3 +1,5 @@
+import { mirrored } from "./mirror"
+
 /** A published model file at a fixed revision. */
 export type ModelFile = { url: string; bytes: number; sha256: string }
 
@@ -14,7 +16,7 @@ export function fileStore<Name extends string>(cacheName: string, what: string, 
   const bytes = names.reduce((sum, name) => sum + files[name].bytes, 0)
 
   async function download(file: ModelFile, received: (bytes: number) => void, signal?: AbortSignal) {
-    const response = await fetch(file.url, {
+    const response = await fetch(mirrored(file.url), {
       credentials: "omit",
       referrerPolicy: "no-referrer",
       cache: "no-store",
@@ -38,6 +40,7 @@ export function fileStore<Name extends string>(cacheName: string, what: string, 
 
   return {
     bytes,
+    urls: names.map((name) => files[name].url),
     /** Read the model from storage. Download and check whatever is missing. */
     async load(report: (loaded: number, total: number) => void, signal?: AbortSignal) {
       // Storage can be disabled. A verified model still works in memory.

@@ -1,33 +1,25 @@
 import type { Gender } from "../../dialogues/script"
 
-/** One of the four speaking styles of the model, how strong it may get, and how much slower it speaks at full strength. */
-type Style = { emotion: number; most: number; slower: number }
+/** Numbers of two emotions in the model. It also knows anger, which no tutor needs. */
+const happy = 2
+const sad = 3
+/** How much slower the model speaks at full strength. */
+const slower: Record<Gender, Record<typeof happy | typeof sad, number>> = {
+  f: { [happy]: 0.38, [sad]: 0.06 },
+  m: { [happy]: 0.17, [sad]: 0.43 },
+}
+/** How far the seed moves the joy of a line up or down. */
+const spread = 0.15
 
 /**
+ * The emotion for a line. `joy` from -1 to 1 goes from sad over neutral to happy. The model takes one emotion at a time.
  * VERIFIED: The model draws random numbers, but they only change a noise that nobody hears. Pace, melody and stress stay
- * the same every time. A small dose of a speaking style changes all three and keeps the voice. So the seed picks a dose.
- * The limits and paces were measured with 80 words and lines per voice. The woman's voice reacts more to styles 1 and 3.
+ * the same every time. A little more or less joy changes all three and keeps the voice, so the `seed` from 0 to 1 does
+ * that. `pace` takes back what the emotion changes in the pace.
  */
-const styles: Record<Gender, Style[]> = {
-  f: [
-    { emotion: 1, most: 0.2, slower: -0.47 },
-    { emotion: 2, most: 0.3, slower: 0.27 },
-    { emotion: 3, most: 0.2, slower: -0.29 },
-    { emotion: 4, most: 0.3, slower: -0.09 },
-  ],
-  m: [
-    { emotion: 1, most: 0.3, slower: 0 },
-    { emotion: 2, most: 0.3, slower: 0.16 },
-    { emotion: 3, most: 0.3, slower: 0.42 },
-    { emotion: 4, most: 0.3, slower: 0.08 },
-  ],
-}
-
-/** The style for a seed from 0 to 1. `pace` takes back what the style changes in the pace. */
-export function styled(speaker: Gender, seed: number) {
-  const place = seed * styles[speaker].length
-  const pick = Math.min(Math.floor(place), styles[speaker].length - 1)
-  const { emotion, most, slower } = styles[speaker][pick]
-  const strength = (place - pick) * most
-  return { emotion, strength, pace: 1 + slower * strength }
+export function styled(speaker: Gender, joy: number, seed: number) {
+  const felt = joy + (2 * seed - 1) * spread
+  const emotion = felt < 0 ? sad : happy
+  const strength = Math.abs(felt)
+  return { emotion, strength, pace: 1 + slower[speaker][emotion] * strength }
 }

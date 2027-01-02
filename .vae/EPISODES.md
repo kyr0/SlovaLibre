@@ -54,21 +54,7 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T01:54:04Z s=8db47078 FINDING src/local/chat.ts, src/local/tutor.ts learn=none: a comparison with the version before, which only makes sense once
 2027-01-01T01:54:04Z s=8db47078 FINDING src learn=none: a comparison with the version before
 2027-01-01T01:54:04Z s=8db47078 FINDING .vae/checks/languages.py learn=none: it is the rule itself
-2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/answers.ts:followAnswers learn=test: scripts/e2e/workbook.ts draws in both windows, then shows the solution and checks
-2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises.css, solution learn=test: scripts/e2e/workbook.ts
-2027-01-01T02:22:33Z s=8db47078 FINDING src/exercises/results.ts:addResults learn=test: scripts/e2e/exercises.ts fills the storage
-2027-01-01T02:45:06Z s=8db47078 DONE fp=84d24543ba4b cov=88.8% paths=ARCH.md,plans/multilang.md,scripts/check-course.ts,scripts/course.ts(+59)
-2027-01-01T02:45:06Z s=8db47078 FINDING src/theme.css, header learn=test: scripts/e2e/vocab.ts clicks the microphone at such a width
-2027-01-01T02:45:06Z s=8db47078 FINDING src/learning/notes.ts learn=test: test/essentials.test.ts
-2027-01-01T03:31:19Z s=8db47078 DONE fp=2ce81beac9b9 cov=88.9% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+69)
-2027-01-01T03:31:19Z s=8db47078 FINDING vendor/defuss-shadcn/dist/components/ws-practice/ws-practice.js, WORDS learn=test: scripts/e2e/courses.ts reads the label of the main button
-2027-01-01T03:31:19Z s=8db47078 FINDING src/exercises/sheet.ts, pickFor learn=test: test/courses.test.ts solves every worksheet of each course
-2027-01-01T03:31:19Z s=8db47078 FINDING src/local/tutor.ts, reply learn=test: scripts/e2e/talk.ts talks at all levels in both languages
-2027-01-01T03:31:19Z s=8db47078 FINDING src/local/tutor.ts, briefing learn=test: scripts/e2e/talk.ts requires 60%
 2027-01-01T03:31:19Z s=8db47078 FINDING src/courses/de/sheets, src/courses/en/sheets learn=none: a measurement of the printed size, read once by eye
-2027-01-01T04:00:57Z s=8db47078 DONE fp=866d04f94522 cov=89.0% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+21)
-2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/chosen.ts, courses learn=test: test/courses.test.ts chooses the pair, scripts/check-course.ts looks for missing texts, and scripts/e2e/courses.ts opens every view
-2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/de/sheets/letters.ts, abc-23 learn=test: scripts/check-course.ts fails on Cyrillic letters in a worksheet for English
 2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/de/told/ru-notes.ts, everyday learn=none: wordings, read once by eye
 2027-01-01T05:07:59Z s=8db47078 DONE fp=fd2e63f0e1ed cov=89.1% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+41)
 2027-01-01T05:07:59Z s=8db47078 FINDING src/local/tutor.ts, src/courses/levels.ts learn=test: test/local-tutor.test.ts compares what the model hears, and scripts/e2e/talk.ts checks with the real model that answers keep the sides apart and do not repeat t
@@ -106,3 +92,17 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T19:01:14Z s=8db47078 DONE fp=874f2213ba0e cov=88.5% paths=ARCH.md,scripts/e2e/lessons.ts,scripts/e2e/quick.ts,src/app.ts(+3)
 2027-01-01T19:01:14Z s=8db47078 FINDING src/ui.ts, src/app.ts, src/theme.css learn=test: scripts/e2e/lessons.ts checks what lies on top, the animation, blocked keys and both ways to give up
 2027-01-01T19:01:14Z s=8db47078 FINDING src/app.ts, dictate learn=none: seen in the review, a change of the view stops the recognition first
+2027-01-01T19:37:16Z s=8db47078 DONE fp=4b27f98c9913 cov=88.6% paths=ARCH.md,ASSETS.md,scripts/e2e/courses.ts,scripts/e2e/page.ts(+18)
+2027-01-01T19:37:16Z s=8db47078 FINDING src/local/speech.ts, src/local/delivery.ts, src/local/kartoffel/style.ts learn=test: test/german-voice.test.ts and scripts/e2e/courses.ts
+2027-01-01T19:37:16Z s=8db47078 FINDING src/local/delivery.ts learn=test: test/motion.test.ts checks every mood against the limits
+2027-01-01T19:37:16Z s=8db47078 FINDING src/courses/ru/questions.ts, src/local/habits.ts learn=test: test/questions.test.ts, melody measured for all lines
+2027-01-01T19:37:16Z s=8db47078 FINDING src/courses/ru/chat.ts, src/local/translate.ts learn=test: test/idioms.test.ts
+2027-01-01T19:37:16Z s=8db47078 FINDING scripts/models.ts learn=none: ran once, all 74 files compared again after the upload
+2027-01-01T20:29:45Z s=8db47078 FAIL tests.e2e.1
+2027-01-01T20:33:49Z s=8db47078 DONE fp=2e290ad4b2f0 cov=87.3% paths=ARCH.md,ASSETS.md,scripts/build.ts,scripts/e2e.ts(+31)
+2027-01-01T20:33:49Z s=8db47078 FINDING src/local/mirror.ts, src/local/files.ts, src/voice/silero.ts, src/local/language.ts, src/local/lfm.ts, vendor/tinyasr, vendor/speech learn=test: test/mirror.test.ts, scripts/e2e/page.ts, and a visit with the models of the version before
+2027-01-01T20:33:49Z s=8db47078 FINDING src/avatar/files.ts, scripts/build.ts learn=test: test/tutors.test.ts compares size and checksum with the originals
+2027-01-01T20:33:49Z s=8db47078 FINDING src/app.ts, loadTeacher learn=none: a text, seen in the review
+2027-01-01T20:33:49Z s=8db47078 FINDING scripts/e2e.ts, scripts/model-list.ts learn=none: the gate failed that way once, the models are fetched before the parts now
+2027-01-01T20:43:58Z s=8db47078 DONE fp=029f10cd0dd0 cov=87.3% paths=ARCH.md,ASSETS.md,plans/multilang.md,scripts/build.ts(+33)
+2027-01-01T20:43:58Z s=8db47078 FINDING ARCH.md, plans/multilang.md learn=test: test/docs.test.ts, seen failing with a planted tag

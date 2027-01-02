@@ -80,7 +80,7 @@ export default {
   "No matching cards in your deck yet.": "Подходящих карточек пока нет.",
   "Could not complete the action.": "Не получилось.",
   "Local storage unavailable. Check site permissions.": "Хранилище браузера недоступно. Проверь разрешения сайта.",
-  "WebGL unavailable. Showing a still portrait.": "WebGL недоступен. Вместо анимации показан портрет.",
+  "3D view unavailable. Showing a still portrait.": "3D-вид недоступен. Вместо анимации показан портрет.",
   "Next sheet": "Следующий лист",
   "Next": "Дальше",
   "All sheets": "Все листы",

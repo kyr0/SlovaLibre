@@ -40,8 +40,8 @@ function start() {
   return created
 }
 
-type Manner = Delivery & { drill?: boolean }
-function run(text: string | undefined, teacher: Gender, { drill, seed, ...manner }: Manner, signal?: AbortSignal, report?: Report) {
+type Manner = Delivery & { joy: number; drill?: boolean }
+function run(text: string | undefined, teacher: Gender, { drill, joy, seed, ...manner }: Manner, signal?: AbortSignal, report?: Report) {
   const id = ++last
   const post = (request: Request) => (worker ??= start()).postMessage(request)
   return new Promise<Float32Array<ArrayBuffer>>((resolve, reject) => {
@@ -60,7 +60,7 @@ function run(text: string | undefined, teacher: Gender, { drill, seed, ...manner
       report,
     })
     const { speaker, softR, ...base } = speakers[teacher]
-    const { pace, ...style } = styled(teacher, seed)
+    const { pace, ...style } = styled(teacher, joy, seed)
     post({ id, text, speaker, softR, ...style, ...manner, speed: (drill ? base.drill : base.speed) * manner.speed * pace })
   })
 }
@@ -70,4 +70,4 @@ export async function speakGerman(text: string, teacher: Gender, manner: Manner,
   return { samples: await run(text, teacher, manner, signal, report), sampleRate }
 }
 /** Load the model before it is needed. */
-export const warmGerman = (signal?: AbortSignal) => run(undefined, "f", { speed: 1, pitch: 0, range: 1, seed: 0 }, signal).then(() => {}).catch(() => {})
+export const warmGerman = (signal?: AbortSignal) => run(undefined, "f", { speed: 1, pitch: 0, range: 1, joy: 0, seed: 0.5 }, signal).then(() => {}).catch(() => {})

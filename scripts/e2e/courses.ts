@@ -58,6 +58,15 @@ await run("courses", { size: { width: 1280, height: 800 }, locale: "ru-RU" }, as
     await click("lessons")
     await quiet()
     assert.equal(await page.locator("#lesson-text").getAttribute("lang"), language)
+    if (language === "de") {
+      // The tutor is happy to meet the learner, and the voice knows it: 2 is joy in the German model.
+      await click("line-0")
+      await page.waitForFunction(() => (window as any).manner.text.startsWith("Hallo"))
+      await quiet()
+      const { emotion, strength } = await page.evaluate(() => (window as any).manner)
+      assert.equal(emotion, 2)
+      assert(strength > 0.2)
+    }
     await rehearse(said)
     await click("mic")
     await say(said)

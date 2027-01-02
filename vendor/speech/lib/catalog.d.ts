@@ -18,6 +18,8 @@ type Asset = {
 };
 export declare const assets: Record<string, Asset>;
 export declare const urlFor: (key: string) => string;
+/** SlovaLibre: its own repository holds the same files. The address of the author stays the name in the cache. */
+export declare const sourceOf: (key: string) => string;
 export declare function checkLanguage(lang: Language): void;
 export declare function speakerFor(language: Language, voice: string): Speaker;
 export declare function resolveVoice(language: Language, speaker?: Speaker, voice?: string): string;

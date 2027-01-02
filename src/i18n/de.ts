@@ -80,7 +80,7 @@ export default {
   "No matching cards in your deck yet.": "Noch keine passenden Karten im Wortschatz.",
   "Could not complete the action.": "Aktion fehlgeschlagen.",
   "Local storage unavailable. Check site permissions.": "Lokaler Speicher nicht verfügbar. Websiteberechtigungen prüfen.",
-  "WebGL unavailable. Showing a still portrait.": "WebGL nicht verfügbar. Standbild aktiv.",
+  "3D view unavailable. Showing a still portrait.": "3D-Ansicht nicht verfügbar. Standbild aktiv.",
   "Next sheet": "Nächstes Blatt",
   "Next": "Weiter",
   "All sheets": "Alle Blätter",

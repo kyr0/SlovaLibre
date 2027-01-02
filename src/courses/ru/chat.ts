@@ -7,9 +7,14 @@ const lead = "(?:(?:ну|да|спасибо|у меня|я|всё|все|тож
 const good = "(?:хорошо|отлично|нормально|неплохо|прекрасно|замечательно|супер|в порядке|ок|окей)(?: спасибо)?"
 
 const yours: Record<string, string> = { "": "твой", а: "твоя", е: "твоё", и: "твои", у: "твою", его: "твоего", ему: "твоему", ей: "твоей", им: "твоим", ем: "твоём", их: "твоих", ими: "твоими" }
+/** English texts in which "все" means people or several things. */
+const several = /\bevery(?:one|body)\b|\b(?:we|you|they|us|them)(?:'re| are| were)? all\b|\ball (?:of |my |your |his |her |its |our |their |the |these |those |us\b|you\b|\p{L}+s\b)/iu
+/** "Всё" keeps its dots. Translators write "Все хорошо", and the voice then says "everybody is fine". */
+const dotted = (text: string, english: string) =>
+  text.replace(several.test(english.replaceAll("’", "'")) ? /(?<!\p{L})(в)се(?= (?:время|равно|ещё|еще)(?!\p{L})|-таки)/giu : /(?<!\p{L})(в)се(?!\p{L})/giu, "$1сё")
 /** "Ваше" may remain, although the sentence says "ты". */
-export const informal = (text: string) =>
-  text.replace(/(з)дравствуйте/giu, (_, first: string) => (first === "З" ? "Привет" : "привет")).replace(/(?<![а-яё])(в)аш(его|ему|ими|ей|им|ем|их|а|е|и|у|)(?![а-яё])/giu, (_, first: string, end: string) => (first === "В" ? yours[end.toLowerCase()].replace("т", "Т") : yours[end.toLowerCase()]))
+export const informal = (text: string, english?: string) =>
+  (english ? dotted(text, english) : text).replace(/(з)дравствуйте/giu, (_, first: string) => (first === "З" ? "Привет" : "привет")).replace(/(?<![а-яё])(в)аш(его|ему|ими|ей|им|ем|их|а|е|и|у|)(?![а-яё])/giu, (_, first: string, end: string) => (first === "В" ? yours[end.toLowerCase()].replace("т", "Т") : yours[end.toLowerCase()]))
 
 /** Any letter that is not Latin. */
 const foreign = /(?=\p{L})\P{Script=Latin}/u

@@ -7,7 +7,7 @@ const words = (text: string) => target.loose(text).replace(/[^\p{L}\d]/gu, "")
 let recognizer: any
 /** Runs in the browser: one line in the voice of a tutor as 16-bit samples, and what the recognizer hears in it. */
 export async function record(text: string, teacher: Teacher) {
-  const { samples, sampleRate: rate } = await synthesize(text, teacher, new AbortController().signal, () => {}, course.language)
+  const { samples, sampleRate: rate } = await synthesize(text, teacher, new AbortController().signal, () => {}, { language: course.language, mood: "happy" })
   recognizer ??= new (await import(new URL("asr/index.js", document.baseURI).href)).TinyASR()
   await recognizer.start(course.language)
   const offline = new OfflineAudioContext(1, Math.ceil((samples.length / rate + 0.8) * 16000), 16000)

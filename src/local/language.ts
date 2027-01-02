@@ -1,5 +1,6 @@
 import { LidModel, type Prediction } from "defuss-lid"
 import { isLanguage, languages as known, type Language } from "../languages"
+import { mirrored } from "./mirror"
 
 export type { Language }
 const languages = Object.keys(known) as Language[]
@@ -44,7 +45,7 @@ async function load() {
     }
   }
   const { data, predict } = await verified(
-    await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" }),
+    await fetch(mirrored(url), { credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" }),
   )
   await cache?.put(url, new Response(data)).catch(() => {})
   return predict

@@ -25,8 +25,8 @@ async function checkModels(root: string) {
   }
 }
 await checkModels("public")
-// Backups such as _tutor.glb, archives and .DS_Store stay out of the app.
-await cp("public", dest, { recursive: true, filter: (path) => !/^[._]|\.zip$/.test(basename(path)) })
+// Backups such as _tutor.glb, archives and .DS_Store stay out of the app, and so do the 3D models, which it loads from Hugging Face.
+await cp("public", dest, { recursive: true, filter: (path) => !/^[._]|\.(?:zip|glb\.br)$/.test(basename(path)) })
 await cp("LICENSE", dest + "/LICENSE.txt")
 await buildTTS(dest)
 await cp("vendor/tinyasr/asr", dest + "/asr", { recursive: true })

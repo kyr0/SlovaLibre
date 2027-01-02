@@ -37,3 +37,13 @@ test("German friends say du at the end of a clause as well", () => {
 test("Marie is a Lehrerin", () => {
   expect(target.byWoman("Ich bin Lehrer in Berlin. Du bist Lehrer.")).toBe("Ich bin Lehrerin in Berlin. Du bist Lehrer.")
 })
+test("everything has its dots and everybody has none", () => {
+  const { informal } = russian.friendly!
+  expect(informal("Все хорошо.", "It's all good.")).toBe("Всё хорошо.")
+  expect(informal("Я все понимаю.", "I understand everything.")).toBe("Я всё понимаю.")
+  expect(informal("Я работаю все время.", "I work all the time.")).toBe("Я работаю всё время.")
+  expect(informal("Все мои друзья здесь.", "All my friends are here.")).toBe("Все мои друзья здесь.")
+  expect(informal("Все любят пиццу.", "Everyone likes pizza.")).toBe("Все любят пиццу.")
+  expect(informal("Мы все любим музыку. Все равно.", "We all love music. All the same.")).toBe("Мы все любим музыку. Всё равно.")
+  expect(informal("Весь день все спали.", "They're all asleep.")).toBe("Весь день все спали.")
+})

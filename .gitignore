@@ -35,6 +35,9 @@ __pycache__/
 *.tzf.gz
 *.onnx.gz
 
+# The copy of all models, see scripts/models.ts.
+/models/
+
 # Intermediate files of the tutor models. tutor_models/make.sh writes them again.
 /tutor_models/work/
 

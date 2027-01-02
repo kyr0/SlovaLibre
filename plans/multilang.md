@@ -25,16 +25,16 @@ Each open one has a recommendation, so a plain "yes" is enough.
 
 ## What the code looked like before step 1
 
-- VERIFIED: Every phrase already has three fields, `ru`, `en` and `de` (`src/learning/scene.ts:Phrase`). All 136 dialogues with 816 lines exist in all three languages. Only their direction is fixed.
-- VERIFIED: "Russian" is written into the logic. About 120 places read `.ru`, 25 lines look for Cyrillic letters, and more than 100 lines name the language `"ru"`.
-- VERIFIED: The interface calls `t(en, de)` 443 times with 362 different texts, 26 of them with values inside. There is no Russian interface. With 23 languages each call would need 23 arguments, and every visitor would load all of them.
-- VERIFIED: The vocabulary cannot simply be turned around. Its 2,001 cards are Russian word forms. Turned around, 360 of them share only 170 German texts, and 582 of the 1,249 German word forms in the dialogues have no card. English is similar: 393 cards share 176 texts, and 464 of 1,071 forms have none.
-- VERIFIED: The pictures hold no text, so all 2,116 word pictures and 141 scenes fit every course.
-- VERIFIED: Worksheets (133 with 479 tasks), rules, letters and tests explain Russian grammar. They must be written anew. The code that draws and checks them can stay.
-- VERIFIED: Voices for all three languages exist for a woman and a man. `src/local/speech.ts` picks them by tutor, but it assumes that the main voice is Russian.
-- VERIFIED: Speech recognition takes the language as an option (`src/local/asr.ts:Recognizer`). Only the default is Russian.
-- VERIFIED: The chat model speaks English and German, but not Russian. A short test with LFM2.5-350M gave usable answers in both, without the translator of the browser. With an instruction in English, six of seven German answers fitted and one only repeated the greeting. With an instruction in German, two more were odd. So chat in these courses gets simpler than in Russian. Only the translation under a message still needs the browser.
-- VERIFIED: `src/local-data.ts` runs as a worker and imports all phrases to check card names. A worker cannot read localStorage, so it could not know the chosen course.
+- Every phrase already has three fields, `ru`, `en` and `de` (`src/learning/scene.ts:Phrase`). All 136 dialogues with 816 lines exist in all three languages. Only their direction is fixed.
+- "Russian" is written into the logic. About 120 places read `.ru`, 25 lines look for Cyrillic letters, and more than 100 lines name the language `"ru"`.
+- The interface calls `t(en, de)` 443 times with 362 different texts, 26 of them with values inside. There is no Russian interface. With 23 languages each call would need 23 arguments, and every visitor would load all of them.
+- The vocabulary cannot simply be turned around. Its 2,001 cards are Russian word forms. Turned around, 360 of them share only 170 German texts, and 582 of the 1,249 German word forms in the dialogues have no card. English is similar: 393 cards share 176 texts, and 464 of 1,071 forms have none.
+- The pictures hold no text, so all 2,116 word pictures and 141 scenes fit every course.
+- Worksheets (133 with 479 tasks), rules, letters and tests explain Russian grammar. They must be written anew. The code that draws and checks them can stay.
+- Voices for all three languages exist for a woman and a man. `src/local/speech.ts` picks them by tutor, but it assumes that the main voice is Russian.
+- Speech recognition takes the language as an option (`src/local/asr.ts:Recognizer`). Only the default is Russian.
+- The chat model speaks English and German, but not Russian. A short test with LFM2.5-350M gave usable answers in both, without the translator of the browser. With an instruction in English, six of seven German answers fitted and one only repeated the greeting. With an instruction in German, two more were odd. So chat in these courses gets simpler than in Russian. Only the translation under a message still needs the browser.
+- `src/local-data.ts` runs as a worker and imports all phrases to check card names. A worker cannot read localStorage, so it could not know the chosen course.
 
 ## The central idea: one course per page load
 
@@ -61,7 +61,7 @@ flowchart LR
 | Reload (chosen) | 25 modules use lists that are built when the page loads. They keep working unchanged. No state of the old course can leak into the new one. | The page starts anew, about as fast as today. An open chat is lost, but it was in another language. |
 | Switch while running | No reload. | All these lists become functions, and more than 60 state fields need a reset. One forgotten field mixes two languages. |
 
-VERIFIED: A test with Bun 1.5.0 built a page that awaits `import()` of the chosen course. The browser loaded only that course, and all constants worked. The texts of three courses therefore do not triple the download.
+A test with Bun 1.5.0 built a page that awaits `import()` of the chosen course. The browser loaded only that course, and all constants worked. The texts of three courses therefore do not triple the download.
 
 ## Many languages
 
@@ -74,9 +74,9 @@ One rule keeps the work and the download small: every language has files of its 
 | Words | card with three languages | card in the course, meanings in one file per translation language |
 | Rules and exercises | `say(en, de)`, 944 times | instructions in one file per course and translation language |
 
-VERIFIED: All phrases of the Russian course take about 20 KB per language when compressed, the interface about 9 KB before compression. A visitor therefore loads the same amount with 3 or with 23 languages.
+All phrases of the Russian course take about 20 KB per language when compressed, the interface about 9 KB before compression. A visitor therefore loads the same amount with 3 or with 23 languages.
 
-**English is the key.** The views stay readable, and `t("{name} is speaking…", { name })` fills in values. VERIFIED: Only four English texts have two different German ones, such as "Continue". They get one wording or a note in the key. For German and Russian, TypeScript refuses to build when a text is missing. A later language may be incomplete and shows English in the gaps. A test reports how much is missing.
+**English is the key.** The views stay readable, and `t("{name} is speaking…", { name })` fills in values. Only four English texts have two different German ones, such as "Continue". They get one wording or a note in the key. For German and Russian, TypeScript refuses to build when a text is missing. A later language may be incomplete and shows English in the gaps. A test reports how much is missing.
 
 **Phrases have one text and one meaning.** `Phrase` loses its fields `ru`, `en` and `de`. `phrase.text` is what the learner studies, and `meaning(phrase)` looks up the chosen translation by name.
 
@@ -88,13 +88,13 @@ Recommendation: use its core, `defuss-i18n/core`, but not its HTML templates.
 
 | Need with many languages | What the core offers |
 | --- | --- |
-| Load one language on demand | `loadLocale`. VERIFIED: Of two quick choices only the last one counts. |
-| Plural forms | `plural`. VERIFIED: It gives three forms in Russian and four in Arabic for the tested numbers. |
+| Load one language on demand | `loadLocale`. Of two quick choices only the last one counts. |
+| Plural forms | `plural`. It gives three forms in Russian and four in Arabic for the tested numbers. |
 | Arabic or Hebrew from right to left | `direction` |
 | "de-AT" should find German | `resolveLocale`, with fallbacks |
 | Numbers and dates | `formatNumber`, `formatDate` |
 
-VERIFIED: The core works beside our versions of defuss-morph and defuss-query and adds about 2 KB. The full package asks for older versions of both, `^0.1.1` and `^0.1.0`. As its author you may want to widen them.
+The core works beside our versions of defuss-morph and defuss-query and adds about 2 KB. The full package asks for older versions of both, `^0.1.1` and `^0.1.0`. As its author you may want to widen them.
 
 The templates do not fit. The views are strings built from the current state, so each text would have to move away from the place that uses it. The design page of the library also recommends a catalog for thousands of short texts. Our function `t` on top of the core is such a catalog in a few lines.
 
@@ -106,7 +106,7 @@ The templates do not fit. The views are strings built from the current state, so
 | Code | One entry in `src/languages.ts` | One entry and one folder in `src/courses/` |
 | Speech | No speaker buttons on translations if no voice exists | Needs a voice, recognition and tutors |
 
-The voices are the real limit, not the texts. VERIFIED: Our voices speak Russian, German and English only. The recognizer supports 75 languages and the chat model nine, according to their model pages. Every further learning language first needs a voice that runs in the browser. Arabic, Chinese or Hindi also need another font, because Manrope has no such letters.
+The voices are the real limit, not the texts. Our voices speak Russian, German and English only. The recognizer supports 75 languages and the chat model nine, according to their model pages. Every further learning language first needs a voice that runs in the browser. Arabic, Chinese or Hindi also need another font, because Manrope has no such letters.
 
 ## Contracts
 
@@ -200,12 +200,12 @@ One new course is about as much text as the Russian one without the dialogues, r
 
 | Assumption | Result |
 | --- | --- |
-| Recognition understands short German and English sentences well enough. | VERIFIED for our own voices: it understood all 160 recorded clips of praise word for word, and no word of a listening task as its neighbor. Single words without context are harder: 105 of 176 came back exactly. UNKNOWN for learners with a Russian accent. That needs a test by a person. |
-| The German chat asks a question in most answers. | VERIFIED: 44 of 44 in German and 43 of 44 in English after a greeting. The part `talk` requires 60%. Some German answers do not fit, because the model is small. |
-| A script can mark the words to learn in the Russian course. | VERIFIED in step 1. |
-| Chrome translates German into Russian on the device. | HYPOTHESIS: The browser of the tests has no translator. Wrong if `Translator.availability` refuses the pair. |
+| Recognition understands short German and English sentences well enough. | Confirmed for our own voices: it understood all 160 recorded clips of praise word for word, and no word of a listening task as its neighbor. Single words without context are harder: 105 of 176 came back exactly. Not tested for learners with a Russian accent. That needs a test by a person. |
+| The German chat asks a question in most answers. | 44 of 44 in German and 43 of 44 in English after a greeting. The part `talk` requires 60%. Some German answers do not fit, because the model is small. |
+| A script can mark the words to learn in the Russian course. | Confirmed in step 1. |
+| Chrome translates German into Russian on the device. | Not tested, because the browser of the tests has no translator. Wrong if `Translator.availability` refuses the pair. |
 | WikDict also covers inflected forms such as "ging". | REFUTED: "ging", "kam" and "Häuser" have no entry. `forms-de.ts` and `forms-en.ts` add such forms, and now each dictionary knows at least 90% of the words in our texts. |
-| The level of a dialogue in Russian fits German and English too. | HYPOTHESIS: The same levels are in use. Wrong if a teacher finds grammar of a higher level in the A1 dialogues. |
+| The level of a dialogue in Russian fits German and English too. | Assumed, because the same levels are in use. Wrong if a teacher finds grammar of a higher level in the A1 dialogues. |
 
 ## Risks
 

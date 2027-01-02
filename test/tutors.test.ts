@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from "bun:test"
 import { decompress, init } from "defuss-brotli/decompressor"
+import { models } from "../src/avatar/files"
 
 type Model = {
   nodes: { name: string }[]
@@ -41,3 +42,14 @@ for (const file of ["ru/male", "de/female", "de/male", "en/female", "en/male"]) 
     expect([(view.getUint32(24, true) & 0xffffff) + 1, (view.getUint32(26, true) >>> 8) + 1]).toEqual([1334, 1179])
   })
 }
+
+test("the app knows size and checksum of every 3D model that it downloads", async () => {
+  const files = [...new Bun.Glob("*/*.glb.br").scanSync("public/avatar")].sort()
+  const known = await Promise.all(
+    files.map(async (file) => {
+      const data = await Bun.file("public/avatar/" + file).bytes()
+      return [file.replace(".glb.br", ""), { bytes: data.length, sha256: new Bun.CryptoHasher("sha256").update(data).digest("hex") }]
+    }),
+  )
+  expect(models).toEqual(Object.fromEntries(known))
+})

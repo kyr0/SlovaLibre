@@ -109,7 +109,7 @@ async function read(button: HTMLButtonElement) {
     for (const [i, { text, lang: spoken }] of piecesOf(button, lang).entries()) {
       const { samples, sampleRate } = await synthesize(text, teacher, signal, (event) => {
         if (!signal.aborted && event.stage === "loading" && event.total) voice.textContent = t("Loading voice") + " · " + Math.round((100 * event.loaded) / event.total) + "%"
-      }, spoken)
+      }, { language: spoken })
       signal.throwIfAborted()
       voice.textContent = ""
       if (i) player.rest(0.5)

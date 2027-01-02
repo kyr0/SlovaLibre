@@ -1,3 +1,5 @@
+import { mirrored } from "./mirror"
+
 // Pinned weights and mobile kernels. The runtime is the one of the standalone LFM WebGPU demo.
 export const MODEL = Object.freeze({
   id: "LiquidAI/LFM2.5-350M-GGUF",
@@ -72,6 +74,7 @@ interface Loader {
       maxLength: number
       cacheName: string
       cache: boolean
+      fetch(address: string, init?: RequestInit): Promise<Response>
     },
   ): Promise<Mobile>
 }
@@ -106,7 +109,7 @@ async function importRuntime(cache: Cache | undefined, signal: AbortSignal): Pro
   if (!bytes) {
     // A damaged copy is replaced at once.
     if (cached) await cache?.delete(MODEL.runtime).catch(() => {})
-    const response = await fetch(MODEL.runtime, { signal, credentials: "omit" })
+    const response = await fetch(mirrored(MODEL.runtime), { signal, credentials: "omit" })
     if (!response.ok) throw new Error("Hugging Face runtime download failed (HTTP " + response.status + ").")
     bytes = await checked(response)
     if (!bytes) throw new Error("WebGPU runtime checksum mismatch. Retry the download.")
@@ -145,6 +148,7 @@ export async function loadLfm({ signal, onProgress, onDeviceLost }: Options): Pr
       signal,
       cacheName,
       cache: Boolean(cache),
+      fetch: (address, init) => fetch(mirrored(address), init),
       onProgress(event) {
         signal.throwIfAborted()
         if (event.kind === "tensors") preparing = true

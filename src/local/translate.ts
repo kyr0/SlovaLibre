@@ -65,7 +65,7 @@ async function amongFriends(translator: Translator, text: string) {
   const translated = async (text: string) => {
     const whole = await translator.translate(hint + text)
     const said = whole.replace(lead, "")
-    return tidy(informal(said === whole ? await translator.translate(text) : said), text)
+    return tidy(informal(said === whole ? await translator.translate(text) : said, text), text)
   }
   return (await Promise.all(spoken(text, idioms).map((part) => ("own" in part ? part.own : translated(part.text))))).join(" ")
 }

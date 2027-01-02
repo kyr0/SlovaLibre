@@ -89,8 +89,8 @@ export type Chat = {
   /** Signs that end a sentence of this language, and letters that its voice cannot read. */
   foreign: RegExp
   unreadable: RegExp
-  /** The translator of the browser mixes "ты" and "вы". The hint tells it that friends talk. `lead` is what it makes of the hint. `idioms` are ready, see learning/idioms.ts. */
-  friendly?: { hint: string; lead: RegExp; idioms: Idioms; informal(text: string): string }
+  /** The translator of the browser mixes "ты" and "вы". The hint tells it that friends talk. `lead` is what it makes of the hint. `informal` corrects the translation of the text `english`. `idioms` are ready, see learning/idioms.ts. */
+  friendly?: { hint: string; lead: RegExp; idioms: Idioms; informal(text: string, english?: string): string }
 }
 
 export type SheetId = "numbers" | "clock" | "prices"

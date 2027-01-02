@@ -1,3 +1,4 @@
+import { modelCache } from "../avatar/files"
 import { forgetSilero, sileroUrl, SILERO } from "../voice/silero"
 import { extraBytes, stopTranslator, translators } from "./bergamot"
 import { allBytes, loadFiles, missingBytes, removeFiles } from "./kartoffel/files"
@@ -199,13 +200,14 @@ export const speechPacks = packs.filter((p) => p.kind !== "MT")
 /** What to list: the translator only where the chat uses it or while it takes up space. */
 export const inList = (pack: Pack, found?: Status) => pack.kind !== "MT" || !!extraBytes || (!!found && found.missing < found.bytes)
 
-/** Remove every downloaded model, the chat models included. */
+/** Remove every downloaded model, the chat models and the 3D models of the tutors included. */
 export async function clearPacks() {
   const lib = await speechLibrary()
   const worker = new lib.BrowserTTS()
   try {
     await Promise.all([
       worker.clearCache(),
+      caches.delete(modelCache),
       ...packs.map((p) => p.remove()),
       ...chatModels.map((model) => clearLfmCache(model)),
     ])

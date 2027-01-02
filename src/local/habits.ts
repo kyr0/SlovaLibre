@@ -1,3 +1,4 @@
+import { asked } from "../courses/ru/questions"
 import { withStress } from "../courses/ru/stress"
 import type { Language } from "../languages"
 import { endingIn } from "./names"
@@ -26,7 +27,7 @@ export const habits: Partial<Record<Language, Habits>> = {
     // The voices speak too fast for learners.
     pace: 0.85,
     // The voice takes a plus for its own accent mark and rejects "шесть + шесть".
-    say: (text) => withStress(text).replace(/\s*\+\s*/g, " плюс ").replace(/\s*−\s*/g, " минус "),
+    say: (text) => asked(withStress(text)).replace(/\s*\+\s*/g, " плюс ").replace(/\s*−\s*/g, " минус "),
     // Nearly every chat starts with "Как дела?", and the recognizer sometimes writes "Как деда?", which is no sentence.
     // "Как деда зовут?" is one, so only the end of a sentence counts.
     heard: (text) => text.replace(/(?<!\p{L})(как (?:у тебя |у вас |твои |ваши )?)(?:деда|дело|тела)(?=\s*(?:[.,?!…]|$))/giu, "$1дела"),

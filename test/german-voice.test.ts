@@ -2,18 +2,20 @@ import { expect, test } from "bun:test"
 import { germanFrontend } from "../src/local/kartoffel/german"
 import { clear } from "../src/local/kartoffel/clear"
 import { softened } from "../src/local/kartoffel/edges"
+import { tones } from "../src/local/delivery"
 import { styled } from "../src/local/kartoffel/style"
 import { melody } from "../src/local/kartoffel/melody"
 import { symbols } from "../src/local/kartoffel/phones"
 import { files } from "../src/local/kartoffel/files"
+import { mirrored } from "../src/local/mirror"
 import { modelFile } from "../scripts/model-cache"
 import { loadTexts, meaning } from "../src/i18n"
-import { phrases } from "../src/learning/content"
+import { moods, phrases, type Mood } from "../src/learning/content"
 
 await loadTexts("de")
 // The real dictionary and the real network for unknown words. The network is downloaded once.
 const lexicon = new TextDecoder().decode(Bun.gunzipSync(await Bun.file("vendor/kartoffel/lexicon.tsv.gz").bytes()))
-const parts = germanFrontend(lexicon, await Bun.file(await modelFile(files.g2p.url)).arrayBuffer())
+const parts = germanFrontend(lexicon, await Bun.file(await modelFile(mirrored(files.g2p.url))).arrayBuffer())
 const spoken = (text: string) =>
   parts(text)
     .map(({ symbols, stress }) => symbols.map((s, i) => ["", "ˈ", "ˌ"][stress[i]] + s).join(" "))
@@ -138,17 +140,20 @@ test("the melody moves as a whole and swings wider around its middle", () => {
   expect(melody(curve, new Float32Array(4), 12, 2)).toBe(curve)
 })
 
-test("each seed gives a small dose of one of four styles, and the pace makes up for it", () => {
+test("a mood gives the German voice its emotion, and the seed a little more or less of it", () => {
+  const [happy, sad] = [2, 3]
   for (const teacher of ["f", "m"] as const) {
-    const seeds = Array.from({ length: 101 }, (_, i) => styled(teacher, i / 100))
-    expect(new Set(seeds.map((style) => style.emotion))).toEqual(new Set([1, 2, 3, 4]))
-    for (const { emotion, strength, pace } of seeds) {
-      expect(strength).toBeWithin(0, 0.3 + 1e-9)
-      // Masha's voice changes too much with a strong dose of these two.
-      if (teacher === "f" && emotion % 2) expect(strength).toBeLessThanOrEqual(0.2)
-      expect(Math.abs(pace - 1)).toBeLessThan(0.13)
+    const felt = (mood: Mood) => Array.from({ length: 101 }, (_, i) => styled(teacher, tones[mood].joy, i / 100))
+    for (const mood of ["happy", "surprised", "encouraging"] as const) expect(new Set(felt(mood).map((style) => style.emotion))).toEqual(new Set([happy]))
+    for (const mood of ["sad", "thoughtful"] as const) expect(new Set(felt(mood).map((style) => style.emotion))).toEqual(new Set([sad]))
+    for (const mood of moods) {
+      const strengths = felt(mood).map((style) => style.strength)
+      expect(Math.max(...strengths) - Math.min(...strengths)).toBeGreaterThan(0.14)
+      // Stronger sadness made Marie harder to understand.
+      expect(Math.max(...strengths)).toBeLessThanOrEqual(0.65 + 1e-9)
     }
+    // A single word and a plain sentence stay close to the plain voice.
+    for (const { strength } of felt("neutral")) expect(strength).toBeLessThanOrEqual(0.15 + 1e-9)
   }
-  // A seed of 0 is the plain voice.
-  expect(styled("f", 0)).toMatchObject({ strength: 0, pace: 1 })
+  expect(styled("f", 0, 0.5)).toMatchObject({ strength: 0, pace: 1 })
 })

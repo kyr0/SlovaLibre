@@ -1,3 +1,5 @@
+import { mirrored } from "../local/mirror"
+
 // The pinned mirror has exactly the Silero bytes used by defuss-vad 2.0.3.
 export const SILERO = {
   url: "https://huggingface.co/Narsil/silero/resolve/6a6e2d12b4f62f743fa364976313aaf36170762a/silero_vad.onnx",
@@ -27,7 +29,7 @@ async function download(signal?: AbortSignal) {
     await cache?.delete(SILERO.url).catch(() => {})
   }
   signal?.throwIfAborted()
-  const response = await fetch(SILERO.url, {
+  const response = await fetch(mirrored(SILERO.url), {
     credentials: "omit",
     referrerPolicy: "no-referrer",
     cache: "no-store",
