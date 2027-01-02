@@ -100,6 +100,9 @@ a -- b <lacht> c → a — b c
 10-20 % → zehn bis zwanzig Prozent
 10-20 € → zehn bis zwanzig Euro
 1,5-2,5 Millionen → eins Komma fünf bis zwei Komma fünf Millionen
+1,5-2 Liter, 1-1,5 Stunden → eins Komma fünf bis zwei Liter, eins bis eins Komma fünf Stunden
+Von 10-12, dann Pause. → Von zehn bis zwölf, dann Pause.
+Die Jahre 2020-2024, danach nicht. → Die Jahre zweitausendzwanzig bis zweitausendvierundzwanzig, danach nicht.
 −5 °C → minus fünf Grad Celsius
 10 − 4 = 6 → zehn minus vier gleich sechs
 Heute ist der 3.5.2024 → Heute ist der dritte Mai zweitausendvierundzwanzig

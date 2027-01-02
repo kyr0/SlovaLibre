@@ -168,7 +168,7 @@ export default {
     "посадочный талон": "boarding pass",
     "ручная кладь": "carry-on luggage",
     "багажную бирку": "baggage tag",
-    "почтовый индекс": "postal code",
+    "почтовый индекс": "ZIP code",
   },
   /**
    * Short words whose dictionary entries describe grammar instead of a meaning, or favour a rare one.

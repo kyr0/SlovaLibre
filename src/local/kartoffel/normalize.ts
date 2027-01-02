@@ -152,8 +152,9 @@ const rules: Rule[] = [
   [exact`\b(?<h>[0-2]?\d)[:.](?<m>[0-5]\d)\s*Uhr\b`, clock],
   [exact`\b(?<h>[0-2]?\d):(?<m>[0-5]\d)\b`, clock],
   // Ranges before money, percentages, units and decimals so "10-15 °C" is not read as a negative number
-  [any`(?<![\d,])(?<a>\d{1,4})\s*[\-—]\s*(?=\d{1,4}(?:,\d+)?\s*(?:€|\$|£|¥|%|\b(?:EUR|USD|GBP|CHF|JPY)\b|${longUnits}(?![A-Za-zÄÖÜäöüß0-9\/])))`, ({ a }) => `${whole(a)} bis `],
-  [exact`(?<!\w)(?<num>\d+),(?<frac>\d+)\s*[\-—]\s*(?=\d+,\d+\b)`, ({ num, frac }) => `${decimal(num, frac)} bis `],
+  [any`(?<!\w|,)(?<a>\d{1,4})\s*[\-—]\s*(?=\d{1,4}(?:,\d+)?\s*(?:€|\$|£|¥|%|\b(?:EUR|USD|GBP|CHF|JPY)\b|${longUnits}(?![A-Za-zÄÖÜäöüß0-9\/])))`, ({ a }) => `${whole(a)} bis `],
+  [exact`(?<!\w|,)(?<num>\d+),(?<frac>\d+)\s*[\-—]\s*(?=\d+(?:,\d+)?\b)`, ({ num, frac }) => `${decimal(num, frac)} bis `],
+  [exact`(?<!\w|,)(?<a>\d{1,4})\s*[\-—]\s*(?=\d+,\d)`, ({ a }) => `${whole(a)} bis `],
   // Money
   [exact`(?<num>${amount})(?:,(?<cents>\d{1,2}))?\s*(?<cur>€|\$|£|¥|\b(?:EUR|USD|GBP|CHF|JPY)\b)`, money],
   [exact`(?<cur>€|\$|£|¥)\s*(?<num>${amount})(?:,(?<cents>\d{1,2}))?\b`, money],
@@ -183,8 +184,8 @@ const rules: Rule[] = [
       return entry.full
     },
   ],
-  // Ranges, ordinals and years
-  [exact`(?<![\d,])(?<a>\d{1,4})\s*[\-—]\s*(?<b>\d{1,4})(?![\d,])`, ({ a, b }) => `${near(a, 2099)} bis ${near(b, 2099)}`],
+  // Ranges, ordinals and years. A comma may follow a range: "von 10-12, dann Pause".
+  [exact`(?<!\w|,)(?<a>\d{1,4})\s*[\-—]\s*(?<b>\d{1,4})(?!\d|,\d)`, ({ a, b }) => `${near(a, 2099)} bis ${near(b, 2099)}`],
   [
     any`(?<pre>\b(?:${ordPre})\s+)?(?<num>\d{1,3})\.(?=\s+[A-Za-zÄÖÜäöüß])`,
     ({ pre = "", num }, match) => (+num ? pre + ordinal(+num, ending(pre)) : match),

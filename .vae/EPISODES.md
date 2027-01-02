@@ -56,10 +56,6 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T01:54:04Z s=8db47078 FINDING .vae/checks/languages.py learn=none: it is the rule itself
 2027-01-01T03:31:19Z s=8db47078 FINDING src/courses/de/sheets, src/courses/en/sheets learn=none: a measurement of the printed size, read once by eye
 2027-01-01T04:00:57Z s=8db47078 FINDING src/courses/de/told/ru-notes.ts, everyday learn=none: wordings, read once by eye
-2027-01-01T05:07:59Z s=8db47078 DONE fp=fd2e63f0e1ed cov=89.1% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+41)
-2027-01-01T05:07:59Z s=8db47078 FINDING src/local/tutor.ts, src/courses/levels.ts learn=test: test/local-tutor.test.ts compares what the model hears, and scripts/e2e/talk.ts checks with the real model that answers keep the sides apart and do not repeat t
-2027-01-01T05:07:59Z s=8db47078 FINDING src/courses/chosen.ts, courses learn=test: test/courses.test.ts chooses every pair, scripts/check-course.ts looks for missing texts, and scripts/e2e/courses.ts opens every view of both
-2027-01-01T05:07:59Z s=8db47078 FINDING src/courses/en/sheets/letters.ts, abc-23 learn=test: scripts/check-course.ts fails on Cyrillic letters in a worksheet for German
 2027-01-01T05:07:59Z s=8db47078 FINDING scripts/dictionary/through-russian.ts, cards learn=none: counted once in both built files: none left
 2027-01-01T05:07:59Z s=8db47078 FINDING src/theme.css, #teacher learn=none: a color, looked at once
 2027-01-01T05:08:13Z s=8db47078 DONE fp=fd2e63f0e1ed cov=89.1% paths=ARCH.md,ASSETS.md,DEVELOPMENT.md,README.md(+41)
@@ -106,3 +102,7 @@ Wrap: EVERY lead becomes a test | .vae/VERIFY.py rule | one MEMORY line with BC,
 2027-01-01T20:33:49Z s=8db47078 FINDING scripts/e2e.ts, scripts/model-list.ts learn=none: the gate failed that way once, the models are fetched before the parts now
 2027-01-01T20:43:58Z s=8db47078 DONE fp=029f10cd0dd0 cov=87.3% paths=ARCH.md,ASSETS.md,plans/multilang.md,scripts/build.ts(+33)
 2027-01-01T20:43:58Z s=8db47078 FINDING ARCH.md, plans/multilang.md learn=test: test/docs.test.ts, seen failing with a planted tag
+2027-01-02T04:27:06Z s=8db47078 DONE fp=3de1161528c0 cov=87.3% paths=src/courses/de/told/en.ts,src/courses/ru/gender.ts,src/courses/ru/told/en-notes.ts,src/courses/ru/told/en.ts(+3)
+2027-01-02T04:27:06Z s=8db47078 FINDING src/courses/ru/gender.ts learn=test: test/followup.test.ts, and every sentence of the courses compared with the version before the review
+2027-01-02T04:27:06Z s=8db47078 FINDING src/local/kartoffel/normalize.ts learn=test: test/german-text.test.ts
+2027-01-02T04:27:06Z s=8db47078 FINDING src/courses/ru/told/en.ts, src/courses/ru/told/en-notes.ts, src/courses/de/told/en.ts learn=none: texts, compared with the dialogues
